@@ -620,6 +620,7 @@
   });
 
   // Form sayfalarında başlık + düğmeler kaydırırken sabit kalır; sekmeler onun altına oturur
+  const baslikSabitle = () => {
   const heads = [...document.querySelectorAll('.page > .page-head:has(+ .tabs), #viewForm > .page-head')];
   if (heads.length) {
     const root = document.documentElement;
@@ -629,6 +630,9 @@
     const kay = () => { const on = window.scrollY > 8; heads.forEach((h) => h.classList.toggle('is-stuck', on)); };
     window.addEventListener('scroll', kay, { passive: true }); window.addEventListener('resize', olc); kay(); olc();
   }
+  };
+  // Betik menünün hemen ardından çalışır; sayfanın kalanı hazır olunca başlıklar bağlanır
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslikSabitle); else baslikSabitle();
 
   render();
   if (!narrow() && read(KEY_OPEN, false)) setOpen(true, false);

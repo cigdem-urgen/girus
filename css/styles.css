@@ -1947,7 +1947,8 @@ button.side-item--sub { width: 100%; border: 0; background: none; font: inherit;
 /* Form başlığı ve düğmeleri: kaydırırken üst barın altında sabit (sidebar.js .is-sticky ekler) */
 :root { --head-h: 0px; }
 @media (min-width: 761px) {
-  .page-head.is-sticky { position: sticky; top: var(--topbar-h); z-index: 10; background: var(--bg); margin: -12px -24px 0; padding: 12px 24px; }
+  /* Sınıf sonradan eklense de ilk çizimde aynı ölçü geçerlidir; sayfa oynamaz */
+  .page-head:where(.is-sticky, .page > :has(+ .tabs), #viewForm > *) { position: sticky; top: var(--topbar-h); z-index: 10; background: var(--bg); margin: -12px -24px 0; padding: 12px 24px; }
   .page-head.is-sticky.is-stuck { padding: 10px 24px; box-shadow: 0 1px 0 var(--gray-200); }
   .page-head.is-sticky.is-stuck p { display: none; }
   .page-head.is-sticky.is-stuck h1 { font-size: 18px; }
@@ -1955,3 +1956,5 @@ button.side-item--sub { width: 100%; border: 0; background: none; font: inherit;
   .page-head.is-sticky + .tabs { top: calc(var(--topbar-h) + var(--head-h)); }
   .fatura-side { top: calc(var(--topbar-h) + var(--head-h) + var(--tabs-h) + 16px); max-height: calc(100vh - var(--topbar-h) - var(--head-h) - var(--tabs-h) - 32px); }
 }
+/* Kaydırma çubuğu çıkınca içerik yana kaymaz */
+html { scrollbar-gutter: stable; }

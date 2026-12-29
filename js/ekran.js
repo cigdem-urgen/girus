@@ -161,7 +161,7 @@
     const suz = {}, secTip = (c) => c.sec || c.t === 'durum' || c.t === 'bool';
     let isW = 0;
     // İşlem kolonu, satırlarda aynı anda görünen en geniş düğme takımı kadar yer kaplar
-    const isGenis = () => (satirda.length ? rows.reduce((m, r) => Math.max(m, satirda.filter((b) => !b.uygun || b.uygun(r)).reduce((t, b) => t + (b.kisa ? 40 : 46 + b.ad.length * 7.4), 16)), 0) : 0);
+    const isGenis = () => (satirda.length ? rows.reduce((m, r) => Math.max(m, satirda.filter((b) => !b.uygun || b.uygun(r)).reduce((t, b) => t + (b.kisa ? 40 : 46 + b.ad.length * 6.6), 16)), 0) : 0);
     function basligi() {
       isW = isGenis(); if (isW <= 16) isW = 0;
       const g = gor(), T = $('#ekTablo');
