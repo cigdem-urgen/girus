@@ -1995,3 +1995,15 @@ html { scrollbar-gutter: stable; }
 #tevkRow[hidden] { display: none; }
 .menu__sep:has(+ .km-eski) { display: none; }
 @media (max-width: 760px) { .page-head:has(.km) .page-head__title { min-width: 0; } .page-head:has(.km) h1 { white-space: normal; overflow-wrap: anywhere; } }
+
+/* ---------- Adres: tek satır, "+" ile en çok üç satır (js/adres.js) ---------- */
+.form__fields.adres { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.adres__s { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.adres__s[hidden], .adres__ekle[hidden] { display: none; }
+.adres__s > .input, .adres__s > .input-group { flex: 1; min-width: 0; }
+.adres__s > .btn { flex: none; width: var(--control-h); height: var(--control-h); }
+.adres__sil { color: var(--gray-500); }
+.adres__sil:hover { color: #B42318; border-color: #FECDCA; background: #FEF3F2; }
+.form__label--adres, .frow--adres > .form__label { align-self: start; line-height: var(--control-h); }
+.frow--adres { align-items: start; }
+.is-view-only .adres__s > .btn { display: none; }

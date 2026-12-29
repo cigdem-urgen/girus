@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270109a">
+  <link rel="stylesheet" href="css/styles.css?v=20270109b">
 </head>
 <body>
 
@@ -79,6 +79,7 @@
     </button>
   </nav>
   <script src="js/sidebar.js?v=20270108w"></script>
+  <script src="js/sekme-hatirla.js?v=20270109c"></script>
 
   <div class="main">
 
@@ -205,9 +206,7 @@
           <header class="card__head"><h2 id="h-adres">Adres Bilgileri</h2></header>
           <div class="form-flow">
           <div class="fi-stack">
-            <div class="frow"><label class="form__label" for="adres1">Adres 1</label><div class="form__fields form__fields--1"><input class="input" id="adres1" autocomplete="off"></div></div>
-            <div class="frow"><label class="form__label" for="adres2">Adres 2</label><div class="form__fields form__fields--1"><input class="input" id="adres2" autocomplete="off"></div></div>
-            <div class="frow"><label class="form__label" for="adres3">Adres 3</label><div class="form__fields form__fields--1"><input class="input" id="adres3" autocomplete="off"></div></div>
+            <div class="frow frow--adres"><label class="form__label" for="adres1">Adres</label><div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="adres1" autocomplete="off"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="adres2" autocomplete="off" aria-label="Adres 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="adres3" autocomplete="off" aria-label="Adres 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div></div>
           </div>
           <div class="fi-stack">
             <div class="frow"><label class="form__label" for="ulke">Ülke</label><div class="form__fields"><div class="input-group lk"><input class="input" id="ulke" data-lk="ulke" autocomplete="off" aria-label="Ülke"><button type="button" class="input-group__btn" data-lk-btn aria-label="Ülke listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><input class="input" data-lk-name="ulke" readonly tabindex="-1" aria-label="Ülke adı"></div></div>
@@ -245,6 +244,7 @@
 
 <div class="menu ms-lk-menu" id="lkMenu" role="listbox" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/adres.js?v=20270109b"></script>
 <script src="js/ortak.js?v=20270108u"></script>
 <script src="js/irsaliye-data.js?v=20270109a"></script>
 <script src="js/fatura-data.js?v=20270109a"></script>

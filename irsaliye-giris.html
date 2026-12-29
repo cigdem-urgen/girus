@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270109a">
+  <link rel="stylesheet" href="css/styles.css?v=20270109b">
 </head>
 <body data-doc="irsaliye">
 
@@ -69,6 +69,7 @@
     </button>
   </nav>
   <script src="js/sidebar.js?v=20270108w"></script>
+  <script src="js/sekme-hatirla.js?v=20270109c"></script>
 
   <div class="main">
 
@@ -538,14 +539,8 @@
                 <div class="input-group"><input class="input" id="sevkAdresTipi" type="text" value=""><button type="button" class="input-group__btn" aria-label="Sevk adres tipi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
-              <label class="form__label" for="sevkAdres1">Sevk Adres1</label>
-              <div class="form__fields form__fields--1"><input class="input" id="sevkAdres1" type="text" value="" data-addr="adres1"></div>
-
-              <label class="form__label" for="sevkAdres2">Sevk Adres2</label>
-              <div class="form__fields form__fields--1"><input class="input" id="sevkAdres2" type="text" data-addr="adres2"></div>
-
-              <label class="form__label" for="sevkAdres3">Sevk Adres3</label>
-              <div class="form__fields form__fields--1"><input class="input" id="sevkAdres3" type="text" data-addr="adres3"></div>
+              <label class="form__label form__label--adres" for="sevkAdres1">Sevk Adresi</label>
+              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="sevkAdres1" type="text" value="" data-addr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres2" type="text" data-addr="adres2" aria-label="Sevk Adresi 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres3" type="text" data-addr="adres3" aria-label="Sevk Adresi 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
 
               <label class="form__label" for="sevkUlke">Sevk Ülkesi</label>
               <div class="form__fields form__fields--1">
@@ -607,14 +602,8 @@
               </div>
             </header>
             <div class="card__body form">
-              <label class="form__label" for="fAdres1">Adres1</label>
-              <div class="form__fields form__fields--1"><input class="input" id="fAdres1" type="text" value="" data-faddr="adres1"></div>
-
-              <label class="form__label" for="fAdres2">Adres2</label>
-              <div class="form__fields form__fields--1"><input class="input" id="fAdres2" type="text" data-faddr="adres2"></div>
-
-              <label class="form__label" for="fAdres3">Adres3</label>
-              <div class="form__fields form__fields--1"><input class="input" id="fAdres3" type="text" data-faddr="adres3"></div>
+              <label class="form__label form__label--adres" for="fAdres1">Adres</label>
+              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="fAdres1" type="text" value="" data-faddr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres2" type="text" data-faddr="adres2" aria-label="Adres 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres3" type="text" data-faddr="adres3" aria-label="Adres 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
 
               <label class="form__label" for="fUlke">Ülke</label>
               <div class="form__fields form__fields--1">
@@ -896,6 +885,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/adres.js?v=20270109b"></script>
 <script src="js/ortak.js?v=20270108u"></script>
 <script src="js/kart-modu.js?v=20270109a"></script>
 <script src="js/irsaliye-data.js?v=20270109a"></script>
