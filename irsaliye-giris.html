@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270108x">
+  <link rel="stylesheet" href="css/styles.css?v=20270109a">
 </head>
 <body data-doc="irsaliye">
 
@@ -808,6 +808,7 @@
             <div><dt>ÖTV Tutar</dt><dd data-t="otv">0,00</dd><dd class="totals__local" data-tl="otv">0,00</dd></div>
             <div><dt>ÖİV Tutar</dt><dd data-t="oiv">0,00</dd><dd class="totals__local" data-tl="oiv">0,00</dd></div>
             <div><dt id="tKdvLabel">KDV Tutar</dt><dd data-t="kdv">0,00</dd><dd class="totals__local" data-tl="kdv">0,00</dd></div>
+            <div id="tevkRow" hidden><dt id="tTevkLabel">KDV Tevkifatı</dt><dd data-t="tevk">0,00</dd><dd class="totals__local" data-tl="tevk">0,00</dd></div>
             <div><dt>Diğer Vergiler</dt><dd data-t="diger">0,00</dd><dd class="totals__local" data-tl="diger">0,00</dd></div>
             <div><dt><label for="yuvarlatma">Yuvarlatma</label></dt><dd><input class="input num totals__input" id="yuvarlatma" type="text" value="0,00" inputmode="decimal"></dd><dd class="totals__local" data-tl="yuv">0,00</dd></div>
           </dl>
@@ -818,11 +819,6 @@
               <small class="totals__local" id="tGenelLocal">0,00&nbsp;₺</small>
             </span>
           </div>
-          <!-- KDV tevkifatı (Genel Bilgiler) varsa ödenecek tutar -->
-          <dl class="totals__list totals__tevk" id="tevkBox" hidden>
-            <div><dt id="tTevkLabel">KDV Tevkifatı</dt><dd id="tTevk">0,00</dd></div>
-            <div class="totals__pay"><dt>Ödenecek Tutar</dt><dd id="tOdenecek">0,00</dd></div>
-          </dl>
         </section>
       </aside>
       </div>
@@ -901,13 +897,14 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/ortak.js?v=20270108u"></script>
-<script src="js/irsaliye-data.js?v=20270108u"></script>
-<script src="js/fatura-data.js?v=20270108u"></script>
+<script src="js/kart-modu.js?v=20270109a"></script>
+<script src="js/irsaliye-data.js?v=20270109a"></script>
+<script src="js/fatura-data.js?v=20270109a"></script>
 <script src="js/siparis-data.js?v=20270108u"></script>
 <script src="js/tanim-data.js?v=20270108u"></script>
 <script src="js/sistem-data.js?v=20270108u"></script>
-<script src="js/e-belge-data.js?v=20270108u"></script>
+<script src="js/e-belge-data.js?v=20270109a"></script>
 <script src="js/stok-data.js?v=20270108u"></script>
-<script src="js/app.js?v=20270108u"></script>
+<script src="js/app.js?v=20270109a"></script>
 </body>
 </html>

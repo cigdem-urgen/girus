@@ -9,13 +9,15 @@
   const O = window.ORTAK, X = window.EKRAN, E = window.EBELGE, F = window.FATURA, I = window.IRSALIYE, M = window.MUSTAHSIL, S = window.SMM;
   const { ISY, TARIH, arada, yilBasi, KALEM, kalem } = window.EORTAK, { toast, round2, read, write, fmt2 } = O;
   const git = (u) => { location.href = u; };
+  // Formdaki önceki/sonraki düğmeleri listenin o anki sırasını izler
+  const sirala = (form, c) => { if (window.KARTMODU) window.KARTMODU.sirala(form, c.shown.map((x) => x.id)); };
   // sil: (r) => silinemezse neden, silinirse '' ; yazdir: kaydı depodan çıkarır
   const islemler = (form, silinir, duzelir, cikar, ek = {}) => ({
-    dugme: [{ id: 'yeni', ad: ek.yeni, ikon: 'plus', cls: 'btn--primary' }, ...(ek.dugme || []), { id: 'kopya', ad: 'Kopyala', ikon: 'copy', tek: true, kisa: true }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, kisa: true, uygun: silinir }],
-    ac: (r) => git(`${form}?id=${r.id}${duzelir(r) ? '' : '&mod=incele'}`),
+    dugme: [{ id: 'yeni', ad: ek.yeni, ikon: 'plus', cls: 'btn--primary' }, { id: 'duzelt', ad: 'Düzelt', ikon: 'duzelt', tek: true, kisa: true, uygun: duzelir }, ...(ek.dugme || []), { id: 'kopya', ad: 'Kopyala', ikon: 'copy', tek: true, kisa: true }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, kisa: true, uygun: silinir }],
+    ac: (r, c) => { sirala(form, c); git(`${form}?id=${r.id}&mod=incele`); },
     islem: {
       ...ek.islem,
-      yeni: () => git(`${form}?yeni`), kopya: (c) => git(`${form}?kopya=${c.cur.id}`), duzelt: (c) => git(`${form}?id=${c.cur.id}`), bak: (c) => git(`${form}?id=${c.cur.id}&mod=incele`),
+      yeni: () => git(`${form}?yeni`), kopya: (c) => git(`${form}?kopya=${c.cur.id}`), duzelt: (c) => { sirala(form, c); git(`${form}?id=${c.cur.id}`); }, bak: (c) => git(`${form}?id=${c.cur.id}&mod=incele`),
       async sil(c) { const r = c.cur, ad = r.no || r.kod; if (!(await c.sor({ baslik: `${ad} silinsin mi?`, metin: ek.silMetni || 'Bu işlem geri alınamaz.', onay: 'Sil', ikon: 'trash', cls: 'btn--danger' }))) return; cikar(r); c.yenile(); toast(`${ad} silindi`, 'success'); },
     },
   });
@@ -31,7 +33,7 @@
     veri: (f, id) => sirali(F.load().filter((r) => uy(r, f) && (!f.tip || F.tipOf(r.hareket) === f.tip) && (!id || r.durum === id)).map((r) => ({ ...r, tip: F.tipOf(r.hareket), cariAd: E.cariAd(r.cari), hareketAd: F.HAREKET[r.hareket], toplam: round2(F.total(r)) }))),
     kolon: [{ k: 'tarih', ad: 'Belge Tarihi', w: 106, t: 'tarih' }, { k: 'no', ad: 'Belge No', w: 164 }, { k: 'tip', ad: 'Tip', w: 64, sec: true }, { k: 'cariAd', ad: 'Cari', w: 160 }, { k: 'hareketAd', ad: 'Hareket', w: 128, sec: true }, { k: 'vade', ad: 'Vade', w: 104, t: 'tarih' }, { k: 'toplam', ad: 'Genel Toplam', w: 118, t: 'para', top: true }, { k: 'durum', ad: 'Durum', w: 106, t: 'durum' }, { k: 'cari', ad: 'Cari Kodu', w: 100, gizli: true }, { k: 'hareket', ad: 'Hareket Kodu', w: 110, gizli: true }, { k: 'para', ad: 'Döviz', w: 80, sec: true, gizli: true }, { k: 'kur', ad: 'Kur', w: 90, t: 'num', gizli: true }, { k: 'kaynak', ad: 'Kaynak', w: 100, sec: true, gizli: true }, { k: 'irs', ad: 'İrsaliye No', w: 170, gizli: true }, { k: 'id', ad: 'Id', w: 70, gizli: true }],
     detay: { baslik: 'Kalemler', kolon: KALEM, veri: kalem },
-    ...islemler('index.html', (r) => r.durum === 'Taslak', (r) => r.durum === 'Taslak', (r) => { F.save(F.load().filter((x) => x.id !== r.id)); if (r.irs) { const n = String(r.irs).split(/,\s*/), l = I.load(); l.forEach((x) => { if (n.includes(x.no)) x.durum = 'İrsaliye'; }); I.save(l); } }, { yeni: 'Yeni Fatura', dugme: [{ id: 'iptal', ad: 'İptal Et', ikon: 'x', tek: true, uygun: (r) => r.tip === 'Satış' && ['Onaylandı', 'Gönderildi'].includes(r.durum) }], islem: { iptal: (c) => git(`fatura-iptal.html?yeni&belge=${encodeURIComponent(c.cur.no)}`) }, silMetni: 'Fatura kalıcı olarak silinir. İrsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur.' }),
+    ...islemler('index.html', (r) => !E.kilit('fatura', r), (r) => !E.kilit('fatura', r), (r) => F.sil(r.id), { yeni: 'Yeni Fatura', dugme: [{ id: 'iptal', ad: 'İptal Et', ikon: 'x', tek: true, uygun: (r) => r.tip === 'Satış' && r.durum !== 'İptal' && !!E.kilit('fatura', r) }], islem: { iptal: (c) => git(`fatura-iptal.html?yeni&belge=${encodeURIComponent(c.cur.no)}`) }, silMetni: 'Fatura kalıcı olarak silinir. İrsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur.' }),
   }));
 
   if (window.FATURAIPTAL) X.tanim('iptal-listesi', () => ({
@@ -45,7 +47,7 @@
     islem: { yeni: () => git('fatura-iptal.html?yeni') }, ac: (r) => git(`fatura-iptal.html?id=${r.id}`),
   }));
 
-  if (document.body.dataset.ekran === 'irsaliye-listesi') { const acik = (r) => r.durum === 'İrsaliye' && (E.yon(r.hareket) === 'Alış' || ['Hazır', 'Hatalı'].includes(E.durum('irsaliye', r))); X.tanim('irsaliye-listesi', () => ({
+  if (document.body.dataset.ekran === 'irsaliye-listesi') { const acik = (r) => !E.kilit('irsaliye', r); X.tanim('irsaliye-listesi', () => ({
     baslik: 'İrsaliye İşlemleri', ikon: 'truck', aciklama: 'Alış ve satış irsaliyeleriniz. Açmak için satıra tıklayın.', araIpucu: 'İrsaliye no, cari…',
     sekme: [{ id: 'İrsaliye', ad: 'Faturalanmamış' }, { id: 'Faturalandı', ad: 'Faturalanan' }, { id: '', ad: 'Tümü' }], alan: [ISY, TARIH(yilBasi), { k: 'tip', ad: 'Tip', t: 'sec', ops: [{ v: '', n: 'Tümü' }, 'Satış', 'Alış'], on: true }, CARI(() => E.cariler()), HAR(I.HAREKET), { k: 'stok', ad: 'Stok', t: 'lk', ops: stoklar(I.load) }],
     veri: (f, id) => sirali(I.load().filter((r) => uy(r, f) && (!f.tip || E.yon(r.hareket) === f.tip) && (!id || r.durum === id)).map((r) => ({ ...r, tip: E.yon(r.hareket), cariAd: E.cariAd(r.cari), hareketAd: I.HAREKET[r.hareket], toplam: round2(I.total(r)), ed: E.yon(r.hareket) === 'Alış' ? '' : E.durum('irsaliye', r) }))),

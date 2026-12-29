@@ -16,7 +16,7 @@
   const R1 = { code: 'BRS-003', name: 'İncili Broş', unit: 'Adet', depot: 'DP002', price: 95 };
   const NK = { code: '760 01 001', name: 'Nakliye Gideri Yansıtma', unit: 'Adet', depot: '', price: 350, muh: true };
   const ln = (base, qty, over = {}) => ({ ...base, qty, ...over });
-  const addDays = (iso, d) => { const t = new Date(iso + 'T00:00:00'); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); };
+  const addDays = (iso, d) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
   const F = (o) => ({ isyeri: 'ZDTEST', hareket: 'FTS-101', tip: 'Satış', cari: '120 1 001', para: 'TRY', kurTip: 'Döviz Satış', kur: 1, kaynak: 'İrsaliye', irs: '', vadeGun: 30, durum: 'Onaylandı', ...o, vade: o.vade || addDays(o.tarih, o.vadeGun ?? 30) });
   const EUR = { para: 'EUR', kur: 38.6215, kurTip: 'Döviz Satış' }, USD = { para: 'USD', kur: 35.1840, kurTip: 'Döviz Satış' };
 
@@ -60,7 +60,13 @@
   function save(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
   }
-  const net = (r) => r.lines.reduce((s, l) => s + l.qty * l.price, 0);
+  // Formdan kaydedilen faturada matrah hazırdır (iskonto, KDV dahil fiyat düşülmüş)
+  const net = (r) => (r.matrah != null ? r.matrah : r.lines.reduce((s, l) => s + l.qty * l.price, 0));
+  // Siler; irsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur
+  function sil(id) {
+    const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id));
+    const I = window.IRSALIYE; if (r.irs && I) { const n = String(r.irs).split(/,\s*/), il = I.load(); il.forEach((x) => { if (n.includes(x.no)) x.durum = 'İrsaliye'; }); I.save(il); }
+  }
   const total = (r) => (r.total != null ? r.total : net(r) * (1 + KDV));
   // Sıradaki fatura numarası: FTS/FTA + yıl + 9 hane
   function nextNo(list, tip, year) {
@@ -81,5 +87,5 @@
     return r;
   }
 
-  window.FATURA = { load, save, add, net, total, nextNo, nextId, tipOf, HAREKET, CARI, KDV, KEY };
+  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, HAREKET, CARI, KDV, KEY };
 })();

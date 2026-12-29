@@ -65,6 +65,14 @@
     if (r.durum === 'Gönderildi' || r.durum === 'Onaylandı') return r.durum;
     return m.durum || 'Hazır';
   }
+  // Kayıt neden düzeltilemez? Boşsa düzeltilebilir. Alışta yalnız iptal ve faturalanma kilitler;
+  // satışta GİB'e giden belge kilitlenir, Hazır ve Hatalı belge düzeltilebilir.
+  function kilit(tur, r) {
+    if (r.durum === 'İptal') return 'İptal edilmiş kayıt değiştirilemez';
+    if (tur === 'irsaliye' && r.durum === 'Faturalandı') return 'Faturalanmış irsaliye değiştirilemez';
+    if ((tur === 'fatura' || tur === 'irsaliye') && yon(r.hareket) === 'Alış') return '';
+    return ['Hazır', 'Hatalı'].includes(durum(tur, r)) ? '' : 'GİB’e gönderildiği için değiştirilemez';
+  }
   function belgeler(tur) {
     return DEPO[tur].load().filter((r) => tur === 'mustahsil' || tur === 'smm' || yon(r.hareket) === 'Satış').map((r) => {
       const m = meta(tur, r.id), k = CK[r.cari] || {};
@@ -138,5 +146,5 @@
   const DEPOLAR = [{ v: 'DP001', n: 'Merkez Depo' }, { v: 'DP002', n: 'Şube Depo' }];
   const OZEL = [{ v: 'MGZ', n: 'Mağaza Satışı' }, { v: 'TEL', n: 'Telefonla Satış' }, { v: 'FUAR', n: 'Fuar Satışı' }, { v: 'GDR', n: 'Gider Faturası' }, { v: 'MAL', n: 'Mal Alımı' }];
 
-  window.EBELGE = { KULLANICI, ISYERI, CK, cariYaz, cariAd, cariler, mukellef, TEMSILCI, temsilci, GIB, META, meta, metaYaz, ettn, yon, durum, belgeler, durumYaz, yenile, loglar, logla, alinan, hesap, lnTutar, vknCari, gelenIrs, yanitlar, yanitEkle, STOK, MUH, DEPOLAR, OZEL, gun, simdi };
+  window.EBELGE = { kilit, KULLANICI, ISYERI, CK, cariYaz, cariAd, cariler, mukellef, TEMSILCI, temsilci, GIB, META, meta, metaYaz, ettn, yon, durum, belgeler, durumYaz, yenile, loglar, logla, alinan, hesap, lnTutar, vknCari, gelenIrs, yanitlar, yanitEkle, STOK, MUH, DEPOLAR, OZEL, gun, simdi };
 })();

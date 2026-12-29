@@ -757,19 +757,28 @@
   let odemePlaniReady = false;
   const rateOf = (inp) => Math.min(100, Math.max(0, parseNum(inp.value))) / 100;
 
+  function krs(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+  // Genel Bilgiler'deki "5/10" yazımı
+  function belgeTevkOrani() { const e = $('#tevkifatOrani'), m = e && e.value.trim().match(/^(\d+)\s*\/\s*(\d+)$/); return m && +m[2] ? Math.min(1, m[1] / m[2]) : 0; }
+
   function recalc() {
-    const mal = state.lines.reduce((s, l) => s + lineNet(l), 0);
+    // Satır tutarı belge para biriminde 2 haneye yuvarlanır, toplamlar yuvarlanmış tutarlardan oluşur
+    const mal = krs(state.lines.reduce((s, l) => s + krs(lineNet(l)), 0));
 
     const [r1, r2, r3, rAlt] = discRates.map(rateOf);
     const fCodes = (1 - r1) * (1 - r2) * (1 - r3);
-    const isk = mal * (1 - fCodes);
-    const fatAlt = (mal - isk) * rAlt;
+    const isk = krs(mal * (1 - fCodes));
+    const fatAlt = krs((mal - isk) * rAlt);
     const factor = fCodes * (1 - rAlt);
 
-    const kdv = state.lines.reduce((s, l) => s + lineNet(l) * factor * (lineVat(l) / 100), 0);
+    const satirKdv = (l) => krs(krs(lineNet(l)) * factor * (lineVat(l) / 100));
+    const kdv = krs(state.lines.reduce((s, l) => s + satirKdv(l), 0));
+    // Tevkifat: satırdaki kod; satırlarda yoksa Genel Bilgiler'deki belge oranı. Genel Toplam'dan düşülür
+    const satirTevk = krs(state.lines.reduce((s, l) => { const t = tevkOf(l.tevkifat); return s + krs(satirKdv(l) * t.a / t.b); }, 0));
+    const tevk = satirTevk || krs(kdv * belgeTevkOrani());
     const otv = state.lines.reduce((s, l) => s + (l.otv || 0), 0), oiv = 0, diger = 0;
     const yuv = parseNum($('#yuvarlatma').value);
-    const genel = mal - isk - fatAlt + otv + oiv + kdv + diger + yuv;
+    const genel = krs(mal - isk - fatAlt + otv + oiv + kdv - tevk + diger + yuv);
 
     const rates = [...new Set(state.lines.filter((l) => lineNet(l) > 0).map(lineVat))];
     $('#tKdvLabel').textContent = rates.length === 1 ? `KDV Tutar (%${rates[0]})` : 'KDV Tutar';
@@ -777,18 +786,19 @@
     const cur = $('#paraBirimi').value;
     const kur = cur === 'TRY' ? 1 : parseNum($('#kur').value) || 0;
     const neg = (n) => (n ? '-' + fmtMoney(n) : fmtMoney(0));
-    const vals = { mal, isk: -isk, fatAlt: -fatAlt, otv, oiv, kdv, diger, yuv };
+    const vals = { mal, isk: -isk, fatAlt: -fatAlt, otv, oiv, kdv, tevk: -tevk, diger, yuv };
 
     Object.entries(vals).forEach(([k, v]) => {
       const main = $(`[data-t="${k}"]`);
       if (main) main.textContent = v < 0 ? neg(-v) : fmtMoney(v || 0);
       const local = $(`[data-tl="${k}"]`);
-      if (local) local.textContent = v < 0 ? neg(-v * kur) : fmtMoney(v * kur || 0);
+      if (local) local.textContent = v < 0 ? neg(krs(-v * kur)) : fmtMoney(krs(v * kur) || 0);
     });
 
     $('#tCurDoc').textContent = cur;
     $('#tGenel').textContent = money(genel, cur);
-    $('#tGenelLocal').textContent = money(genel * kur);
+    // Yerel karşılık, tek tek çevrilip yuvarlanan kalemlerin toplamıdır
+    $('#tGenelLocal').textContent = money(krs(Object.values(vals).reduce((s, v) => s + krs(v * kur), 0)));
     $('.totals').classList.toggle('is-fx', cur !== 'TRY');
 
     // Tablo alt toplamı
@@ -799,7 +809,8 @@
     $('#footNote').hidden = !(isk + fatAlt);
     $('#footCount').textContent = `${state.lines.length} kalem`;
 
-    state.kdv = kdv;
+    state.kdv = kdv; state.tevk = tevk; state.satirTevk = satirTevk;
+    state.matrah = krs(mal - isk - fatAlt);
     state.genel = genel;
     state.cur = cur;
     updateTevkifat();
@@ -883,16 +894,15 @@
      İkisi aynı anda seçilemez. Plan seçilince vade alanları boşalır ve kilitlenir,
      ekranın altında tutar vadelere ve oranlara göre bölünmüş plan görünür. */
   // Ödeme Planı Tanım kayıtları (sağ panelden yenisi eklenebilir)
-  const r2 = (n) => Math.round(n * 100) / 100;
   // Taksit satırı: { sira, oran }. Oranlar fatura toplamı üzerindendir: Peşinat + taksit oranları = %100.
   // Taksitin vadesi = Vade Günü + (sıra − 1) × İzleyen süre (İzleyen Ay × 30 + İzleyen Gün; ikisi 0 ise 30 gün).
   function genTaksit(n, pesinat = 0) {
     const rows = [];
-    const total = r2(100 - (Number(pesinat) || 0));
+    const total = krs(100 - (Number(pesinat) || 0));
     let left = total;
     for (let i = 1; i <= n; i++) {
-      const oran = i === n ? r2(left) : r2(total / n);
-      left = r2(left - oran);
+      const oran = i === n ? krs(left) : krs(total / n);
+      left = krs(left - oran);
       rows.push({ sira: i, oran });
     }
     return rows;
@@ -1038,15 +1048,13 @@
   }
 
   $('#btnPreview').addEventListener('click', () => toast('Önizleme hazırlanıyor…'));
-  $('#btnCreate').addEventListener('click', () => {
+  // Kaydeder; başarılıysa kaydın id'sini döner
+  function belgeKaydet() {
     const err = validate();
-    if (err) {
-      $('#t-fatura').click();
-      return toast(err, 'error');
-    }
-    if (IRS) return saveIrsaliye();
-    saveFatura();
-  });
+    if (err) { $('#t-fatura').click(); toast(err, 'error'); return false; }
+    return (IRS ? saveIrsaliye() : saveFatura()) || false;
+  }
+  $('#btnCreate').addEventListener('click', belgeKaydet);
 
 
   /* ---------- Otomatik dolan alanlar (PDF: Alan Açıklamaları) ----------
@@ -1132,17 +1140,16 @@
   function updateTevkifat() {
     if (!tevkifatOrani) return;
     const m = tevkifatOrani.value.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
-    const ratio = m && Number(m[2]) ? Number(m[1]) / Number(m[2]) : 0;
-    const tevk = (state.kdv || 0) * Math.min(1, ratio);
+    const tevk = state.tevk || 0;
     tevkifatTutari.value = fmtMoney(tevk);
     tevkifatOrani.classList.toggle('is-invalid', !!tevkifatOrani.value.trim() && !m);
-    // Tutar Bilgileri: tevkifat varsa KDV Tevkifatı ve Ödenecek Tutar
-    $('#tevkBox').hidden = !(tevk > 0);
-    $('#tTevkLabel').textContent = m ? `KDV Tevkifatı (${m[1]}/${m[2]})` : 'KDV Tevkifatı';
-    $('#tTevk').textContent = '-' + fmtMoney(tevk);
-    $('#tOdenecek').textContent = money((state.genel || 0) - tevk, state.cur);
+    // Tutar Bilgileri: tevkifat varsa satırı açılır, e-Belge Tipi TEVKİFAT olur
+    const sat = $('#tevkRow'); if (sat) sat.hidden = !(tevk > 0);
+    if ($('#tTevkLabel')) $('#tTevkLabel').textContent = m && !state.satirTevk ? `KDV Tevkifatı (${m[1]}/${m[2]})` : 'KDV Tevkifatı';
+    const bt = $('#belgeTipi'), to = bt && [...bt.options].find((x) => /tevk/i.test(x.text));
+    if (to && tevk > 0 && bt.value !== to.value) { bt.dataset.once = bt.value; bt.value = to.value; } else if (to && !(tevk > 0) && bt.value === to.value && bt.dataset.once !== undefined) bt.value = bt.dataset.once;
   }
-  tevkifatOrani.addEventListener('input', updateTevkifat);
+  tevkifatOrani.addEventListener('input', recalc);
 
   // Fatura adresi = sevk adresi
   const adresAyni = $('#adresAyni');
@@ -1570,8 +1577,8 @@
         if (d.taksitler.some((t) => !t.sira || !t.oran)) return 'Her taksitte Sıra No ve Oran dolu olmalı';
         const sira = d.taksitler.map((t) => t.sira);
         if (new Set(sira).size !== sira.length) return 'Aynı Sıra No iki taksitte kullanılamaz';
-        const sum = r2(d.taksitler.reduce((a, t) => a + t.oran, 0));
-        const want = r2(100 - parseNum(d.pesinat));
+        const sum = krs(d.taksitler.reduce((a, t) => a + t.oran, 0));
+        const want = krs(100 - parseNum(d.pesinat));
         return sum === want ? '' : `Peşinat %${fmt2.format(parseNum(d.pesinat))} ile taksit oranları toplamı %100 olmalı: taksitler %${fmt2.format(want)} olmalı, şu an %${fmt2.format(sum)}`;
       },
       row: (d) => [d.kod, d.aciklama || '', d.sekil, d.sekil === 'Peşin' ? '0' : String(parseNum(d.vadeGun)), `%${fmt2.format(parseNum(d.pesinat)).replace(',00', '')}`],
@@ -1616,11 +1623,11 @@
       const sira = parseNum(tr.querySelector('[data-tk=sira]').value);
       tr.querySelector('[data-tk-due]').textContent = sira ? `${dueDay(rec, sira)}. gün` : '–';
     });
-    const sum = r2($$('[data-tk=oran]', rpBody).reduce((a, el) => a + parseNum(el.value), 0));
+    const sum = krs($$('[data-tk=oran]', rpBody).reduce((a, el) => a + parseNum(el.value), 0));
     const pes = table ? parseNum(q('pesinat').value) : 0;
     const sc = box.querySelector('[data-taksit-sum]');
-    sc.textContent = pes > 0 ? `Taksitler %${fmt2.format(sum)} + Peşinat %${fmt2.format(pes)} = %${fmt2.format(r2(sum + pes))}` : `Toplam %${fmt2.format(sum)}`;
-    sc.classList.toggle('is-bad', !!$$('[data-tk-row]', rpBody).length && r2(sum + pes) !== 100);
+    sc.textContent = pes > 0 ? `Taksitler %${fmt2.format(sum)} + Peşinat %${fmt2.format(pes)} = %${fmt2.format(krs(sum + pes))}` : `Toplam %${fmt2.format(sum)}`;
+    sc.classList.toggle('is-bad', !!$$('[data-tk-row]', rpBody).length && krs(sum + pes) !== 100);
   }
   function redrawTaksit(rows) {
     const tb = rpBody.querySelector('.rp-taksit__table tbody');
@@ -2137,9 +2144,9 @@
         const n = Math.max(1, Math.min(60, parseNum(rpBody.querySelector('#rp-taksitSay').value) || 1));
         redrawTaksit(genTaksit(n, parseNum(d.pesinat)));
       } else if (a === 'addTaksit') {
-        const sum = r2(d.taksitler.reduce((x, t) => x + t.oran, 0));
+        const sum = krs(d.taksitler.reduce((x, t) => x + t.oran, 0));
         const next = d.taksitler.reduce((m, t) => Math.max(m, t.sira), 0) + 1;
-        redrawTaksit([...d.taksitler, { sira: next, oran: Math.max(0, r2(100 - parseNum(d.pesinat) - sum)) }]);
+        redrawTaksit([...d.taksitler, { sira: next, oran: Math.max(0, krs(100 - parseNum(d.pesinat) - sum)) }]);
       } else {
         const i = $$('tr[data-tk-row]', rpBody).indexOf(act.closest('tr'));
         d.taksitler.splice(i, 1);
@@ -2283,7 +2290,7 @@
   });
   $('#btnNewInvoice').addEventListener('click', () => {
     closeMenus();
-    if (!window.confirm(`Ekrandaki ${DOC_LBL} bilgileri ve kalemler silinip boş bir ${DOC_LBL} açılacak. Devam edilsin mi?`)) return;
+    if (!confirm(`Ekrandaki ${DOC_LBL} bilgileri ve kalemler silinip boş bir ${DOC_LBL} açılacak. Devam edilsin mi?`)) return;
     clearTimeout(draftTimer);
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yoksay */ }
     draftLoading = true; // yeniden yüklemede eski taslak tekrar yazılmasın
@@ -2298,6 +2305,9 @@
   const irsMode = !STORE ? '' : qs.get('kopya') ? 'kopya' : qs.get('mod') === 'incele' ? 'incele' : qs.get('id') ? 'duzelt' : 'yeni';
   let irsRec = null;
 
+  // Kayıt, formun bütün alanlarını ve kalemlerin bütün ayrıntılarını (KDV durumu, iskonto, tevkifat…) taşır
+  const formAl = () => { const f = {}; draftFields().forEach((el) => (f[el.id] = el.type === 'checkbox' ? el.checked : el.value)); return f; };
+  const satirAl = () => state.lines.filter((l) => l.code.trim() && l.qty > 0).map(({ selected, id, ...l }) => ({ ...l, tutar: krs(lineNet(l)), ...(irsRec && irsRec.lines.some((x) => x.code === l.code && x.muh) ? { muh: true } : {}) }));
   function loadIrsaliye(r) {
     draftLoading = true;
     const D = STORE;
@@ -2318,7 +2328,7 @@
         setVal('#faturaDurumu', r.durum);
         $('#faturalandi').checked = r.durum === 'Faturalandı';
       } else {
-        if (r.vade) setVal('#vadeTarihi', r.vade);
+        if (r.vade) { setVal('#vadeTarihi', r.vade); setVal('#vadeGun', Math.max(0, Math.round((new Date(r.vade) - new Date(r.tarih)) / 864e5))); }
         setVal('#kaynak', r.kaynak === 'Elle' ? 'Fatura' : r.kaynak || 'Fatura');
       }
     }
@@ -2329,8 +2339,17 @@
       if (r.kur) setVal('#kur', fmtKur(r.kur));
     }
     setVal('#paraBirimi', r.para);
-    state.lines = r.lines.map((l) => newLine({ code: l.code, name: l.name, depot: l.depot, unit: l.unit, qty: l.qty, price: l.price, currency: r.para }));
+    if (r.form) {
+      const f = { ...r.form };
+      if (irsMode === 'kopya') ['belgeTarihi', 'belgeNo', 'seri', 'sira', 'gibNo', 'ettn', 'vadeTarihi', 'faturaDurumu', 'faturalandi'].forEach((k) => delete f[k]);
+      applyFields(f);
+    }
+    state.lines = r.lines.map(({ id, tutar, ...l }) => newLine({ ...l, currency: r.para }));
     applyCurrency();
+    // Belgenin kendi kuru korunur; günlük kur yalnız yeni belgede gelir
+    if (irsMode !== 'kopya' && r.para !== 'TRY' && r.kur) setVal('#kur', fmtKur(r.kur));
+    const E = window.EBELGE, ed = $('#ebelgeDurum');
+    if (E && ed && irsMode !== 'kopya') { const d = E.yon(r.hareket) === 'Alış' ? 'Hazır' : E.durum(IRS ? 'irsaliye' : 'fatura', r); let op = [...ed.options].find((x) => x.text === d); if (!op) { op = new Option(d, d); ed.add(op); } if (op) ed.value = op.value; }
     draftLoading = false;
   }
   const fmtKur = (n) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 6, maximumFractionDigits: 6 }).format(n);
@@ -2354,7 +2373,7 @@
       ...(irsRec || { id: list.reduce((m, r) => Math.max(m, r.id), 0) + 1, durum: 'İrsaliye' }),
       isyeri: $('#isyeriKodu').value.trim(), hareket: $('#hareketKodu').value.trim(), cari: $('#hesapKodu').value.trim(),
       tarih: $('#belgeTarihi').value, saat: $('#belgeSaat').value, no, para: $('#paraBirimi').value, kur: parseNum($('#kur').value) || 1,
-      lines: state.lines.filter((l) => l.code.trim() && l.qty > 0).map((l) => ({ code: l.code, name: l.name, depot: l.depot, unit: l.unit, qty: l.qty, price: l.price })),
+      matrah: state.matrah, total: state.genel, form: formAl(), lines: satirAl(),
     };
     const i = list.findIndex((r) => r.id === rec.id);
     if (i >= 0) list[i] = rec; else list.push(rec);
@@ -2367,8 +2386,9 @@
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yoksay */ }
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
-    setIrsHead('duzelt');
+    setIrsHead('duzelt'); kartKur('duzelt');
     toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}`, 'success');
+    return rec.id;
   }
 
   /* ---------- Fatura kaydı (Fatura İşlemleri listesi) ---------- */
@@ -2391,11 +2411,7 @@
       tarih: $('#belgeTarihi').value, vade: $('#vadeTarihi').value || $('#belgeTarihi').value, no,
       para: $('#paraBirimi').value, kurTip: $('#kurTipi') ? $('#kurTipi').value : '', kur: parseNum($('#kur').value) || 1,
       kaynak: kaynakIrs ? 'İrsaliye' : irsRec ? irsRec.kaynak : 'Elle', irs: kaynakIrs ? kaynakIrs.no : irsRec ? irsRec.irs || '' : '',
-      total: parseNum($('#tGenel').textContent),
-      lines: state.lines.filter((l) => l.code.trim() && l.qty > 0).map((l) => {
-        const muh = !!(irsRec && irsRec.lines.some((x) => x.code === l.code && x.muh));
-        return { code: l.code, name: l.name, depot: l.depot, unit: l.unit, qty: l.qty, price: l.price, ...(muh ? { muh } : {}) };
-      }),
+      matrah: state.matrah, total: state.genel, form: formAl(), lines: satirAl(),
     };
     const i = list.findIndex((r) => r.id === rec.id);
     if (i >= 0) list[i] = rec; else list.push(rec);
@@ -2413,8 +2429,9 @@
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yoksay */ }
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
-    setFatHead('duzelt');
+    setFatHead('duzelt'); kartKur('duzelt');
     toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : ''}`, 'success');
+    return rec.id;
   }
 
   // Fatura formu başlığı: liste bağlantısı, mod (yeni/düzelt/incele/kopya)
@@ -2438,12 +2455,6 @@
     $('.page-head h1').textContent = { yeni: 'Yeni Fatura', kopya: 'Yeni Fatura (kopya)', duzelt: `Fatura · ${no}`, incele: `Fatura · ${no}` }[mode];
     if (mode === 'kopya') $('.page-head p').textContent = 'Kalemler kopyalandı; belge numarası kaydedilince verilir.';
     else if (irsRec) $('.page-head p').textContent = `${(F && F.CARI[irsRec.cari]) || irsRec.cari} · ${irsRec.durum}${irsRec.irs ? ` · İrsaliye ${irsRec.irs}` : ''}`;
-    const btn = $('#btnCreate');
-    if (irsRec) btn.lastChild.textContent = 'Faturayı Güncelle';
-    if (irsRec && (irsRec.durum === 'Gönderildi' || irsRec.durum === 'İptal')) {
-      btn.disabled = true;
-      btn.title = irsRec.durum === 'İptal' ? 'İptal edilmiş fatura değiştirilemez' : 'e-Fatura olarak gönderilmiş fatura değiştirilemez';
-    }
   }
 
   function setIrsHead(mode) {
@@ -2458,10 +2469,27 @@
     const canInv = !!irsRec && irsRec.durum !== 'Faturalandı';
     fb.disabled = !canInv;
     fb.title = !irsRec ? 'Önce irsaliyeyi kaydedin' : canInv ? '' : 'İrsaliye faturalanmış';
-    if (irsRec && irsRec.durum === 'Faturalandı') {
-      $('#btnCreate').disabled = true;
-      $('#btnCreate').title = 'Faturalanmış irsaliye değiştirilemez';
-    }
+  }
+
+  /* ---------- Kart modu: İncele · Düzelt · Yeni · Kopya (js/kart-modu.js) ---------- */
+  function kartKur(mod) {
+    const E = window.EBELGE, tur = IRS ? 'irsaliye' : 'fatura', kilit = irsRec && E ? E.kilit(tur, irsRec) : '';
+    const goster = irsRec && mod === 'duzelt' && kilit ? 'incele' : mod;
+    // Verilmiş belge numarası ve e-Belge durumu elle değişmez (alışta numara satıcınındır, düzeltilebilir)
+    const ed = $('#ebelgeDurum'); if (ed) { ed.disabled = true; ed.title = 'e-Belge gönderiminden otomatik gelir'; }
+    if (irsRec && goster === 'duzelt' && E.yon(irsRec.hareket) === 'Satış') ['#belgeNo', '#seri', '#siraNo', '#sira', '#gibNo'].forEach((x) => { const e = $(x); if (e) { e.readOnly = true; e.title = 'Belge numarası kaydedildikten sonra değişmez'; } });
+    if (goster === 'incele') $$('#page input, #page select, #page textarea, #page .input-group__btn').forEach((el) => { if (el.type === 'search') return; if (el.tagName === 'INPUT' && el.type !== 'checkbox') el.readOnly = true; else el.disabled = true; });
+    window.KARTMODU.kur({
+      mod: goster, ad: IRS ? 'İrsaliye' : 'Fatura', form: IRS ? 'irsaliye-giris.html' : 'index.html', liste: IRS ? 'irsaliye.html' : 'fatura.html',
+      id: irsRec && irsRec.id, no: irsRec && irsRec.no, kilit, silinmez: kilit,
+      idler: STORE ? STORE.load().sort((a, b) => b.tarih.localeCompare(a.tarih) || b.no.localeCompare(a.no)).map((r) => r.id) : [],
+      ek: !IRS && irsRec && E.yon(irsRec.hareket) === 'Satış' && irsRec.durum !== 'İptal' ? { ad: 'İptal Et', ikon: 'x', git: `fatura-iptal.html?yeni&belge=${encodeURIComponent(irsRec.no)}` } : null,
+      kaydet: belgeKaydet, taslak: !!restoredAt && !irsRec,
+      vazgec: () => { clearTimeout(draftTimer); noDraft = true; if (!irsRec) try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yoksay */ } },
+      sil: () => (IRS ? STORE.save(STORE.load().filter((r) => r.id !== irsRec.id)) : STORE.sil(irsRec.id)),
+      silMetni: IRS ? '' : 'Fatura kalıcı olarak silinir. İrsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur.',
+      imza: () => JSON.stringify([formAl(), state.lines.map(({ selected, id, ...l }) => l)]),
+    });
   }
 
   let restoredAt = null;
@@ -2497,26 +2525,12 @@
     restoredAt = loadDraft();
   }
   if (!IRS && STORE) setFatHead(irsRec ? irsMode : irsMode === 'kopya' ? 'kopya' : 'yeni');
-  if (!IRS && irsMode === 'incele' && irsRec) {
-    document.body.classList.add('is-view-only');
-    $$('#page input, #page select, #page textarea, #page .input-group__btn').forEach((el) => {
-      if (el.tagName === 'INPUT' && el.type !== 'checkbox') el.readOnly = true; else el.disabled = true;
-    });
-    ['#btnCreate', '#btnDraft', '#btnAddRow', '#btnAddStock'].forEach((x) => { if ($(x)) $(x).hidden = true; });
-  }
   if (IRS) {
     setIrsHead(irsRec ? irsMode : irsMode === 'kopya' ? 'kopya' : 'yeni');
     $('#btnFaturaOlustur').addEventListener('click', () => {
       closeMenus();
       if (irsRec) location.href = `index.html?irsaliye=${irsRec.id}`;
     });
-    if (irsMode === 'incele' && irsRec) {
-      document.body.classList.add('is-view-only');
-      $$('#page input, #page select, #page textarea, #page .input-group__btn').forEach((el) => {
-        if (el.tagName === 'INPUT' && el.type !== 'checkbox') el.readOnly = true; else el.disabled = true;
-      });
-      ['#btnCreate', '#btnDraft', '#btnAddRow', '#btnAddStock'].forEach((s) => { if ($(s)) $(s).hidden = true; });
-    }
   }
 
   autoCols();
@@ -2527,6 +2541,7 @@
     showDraftStatus(restoredAt);
     toast(`Taslak geri yüklendi · ${hhmm(restoredAt)}`);
   }
+  kartKur(irsRec ? irsMode : irsMode === 'kopya' ? 'kopya' : 'yeni');
   draftArmed = true;
   syncDocTools();
 

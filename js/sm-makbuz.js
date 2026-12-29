@@ -195,7 +195,7 @@
     return `SMM${year}${String(max + 1).padStart(9, '0')}`;
   }
   function kaydet(sonraYeni) {
-    if (readOnly || !validate()) return;
+    if (readOnly || !validate()) return false;
     const v = (s) => $(s).value.trim();
     const r = Object.assign(rec || { id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1, durum: 'Hazır', iptalTarih: '' }, {
       isyeri: v('#isyeri'), hareket: v('#hareket'), tarih: v('#tarih'), saat: v('#saat'), seri: v('#seri'), sira: v('#sira'), cari: v('#cari'), para: v('#para'), kur: parseNum(v('#kur')),
@@ -211,11 +211,11 @@
     if (sonraYeni) return go('?yeni');
     history.replaceState(null, '', `?id=${r.id}`);
     openForm(r, 'duzelt');
+    return r.id;
   }
   $('#btnKaydet').addEventListener('click', () => kaydet(false));
   $('#btnKaydetYeni').addEventListener('click', () => { closeMenus(); kaydet(true); });
   $('#btnListe').addEventListener('click', () => go(rec ? `?sec=${rec.id}` : ''));
-  $('#viewForm').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); kaydet(false); } });
 
   function pickVal(sel, val) {
     const el = $(sel), o = optionsOf(el.dataset.lk).find((x) => x.v === val);
@@ -246,10 +246,13 @@
     $('#btnKaydet').querySelector('span').textContent = rec ? 'Makbuzu Güncelle' : 'Makbuzu Kaydet';
     const t = rec ? `Makbuz · ${rec.no}` : mode === 'kopya' ? 'Yeni SM Makbuzu (kopya)' : 'Yeni SM Makbuzu';
     $('#formTitle').textContent = t; $('#crumbCur').textContent = t; document.title = `${t} · girus`;
-    $('#formSub').textContent = rec ? `${CARI[rec.cari] || rec.cari} · ${fmtDate(rec.tarih)} · ${rec.durum}${readOnly && mode !== 'incele' ? ' · gönderilmiş makbuz değiştirilemez' : ''}`
+    $('#formSub').textContent = rec ? `${CARI[rec.cari] || rec.cari} · ${fmtDate(rec.tarih)} · ${rec.durum}`
       : 'Müşteriyi ve hizmet kalemlerini girin; stopaj, KDV ve tahsil edilen tutar kendiliğinden hesaplanır.';
     $$('#viewForm .form__label.is-required, #viewForm .form__label.mm-req-off').forEach((l) => { l.classList.toggle('is-required', !readOnly); l.classList.toggle('mm-req-off', readOnly); });
     recalc();
+    const kilit = rec ? window.EBELGE.kilit('smm', rec) : '';
+    window.KARTMODU.kur({ mod: rec && readOnly ? 'incele' : mode, ad: 'SM makbuzu', form: 'sm-makbuz.html', liste: 'sm-makbuz.html', id: rec && rec.id, no: rec && rec.no, kilit, silinmez: kilit,
+      idler: [...list].sort((a, b) => b.tarih.localeCompare(a.tarih) || b.no.localeCompare(a.no)).map((x) => x.id), kaydet: () => kaydet(false), sil: () => { list.splice(list.indexOf(rec), 1); save(list); } });
   }
   // ETTN: kayıt kimliğinden türetilen sabit, UUID biçiminde örnek değer
   function ettnOf(r) {

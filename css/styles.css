@@ -1958,3 +1958,40 @@ button.side-item--sub { width: 100%; border: 0; background: none; font: inherit;
 }
 /* Kaydırma çubuğu çıkınca içerik yana kaymaz */
 html { scrollbar-gutter: stable; }
+
+/* ---------- Kart modu: İncele · Düzelt · Yeni (js/kart-modu.js) ---------- */
+.km-eski[hidden] { display: none; }
+.km-grup { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; order: 2; }
+.km-mod { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 18px; vertical-align: 4px; }
+.km-mod--duzelt { background: #FEF0C7; color: #93370D; }
+.km-mod--yeni { background: #D1FADF; color: #05603A; }
+.is-stuck .km-mod { vertical-align: 2px; }
+.km-kilit { color: #93370D; }
+.km-gez { display: flex; align-items: center; border: 1px solid var(--gray-300); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); }
+.km-gez .btn { width: 36px; height: 40px; border: 0; box-shadow: none; background: none; }
+.km-gez .btn:hover { background: var(--gray-100); }
+.km-gez span { min-width: 48px; font-size: 13px; color: var(--gray-600); text-align: center; font-variant-numeric: tabular-nums; }
+.km-kaydet { display: flex; }
+.km-kaydet > .btn { border-radius: var(--radius) 0 0 var(--radius); }
+.km-kaydet .dropdown > .btn { width: 38px; border-radius: 0 var(--radius) var(--radius) 0; border-left: 1px solid rgba(255, 255, 255, .28); }
+.km-kaydet .menu, .km-menu + * { min-width: 0; }
+.km-kaydet .menu { min-width: 220px; }
+.menu kbd { margin-left: auto; padding: 1px 6px; border: 1px solid var(--gray-200); border-radius: 5px; background: var(--gray-50); color: var(--gray-500); font: 500 11px/16px inherit; font-family: inherit; }
+.menu button:disabled { opacity: .45; cursor: not-allowed; }
+.is-view-only .toolbar__left, .is-view-only .lines .col-check, .is-view-only #btnSatir { display: none; }
+.is-view-only .input-group .input, .is-view-only .input-group__btn, .is-view-only .select--yellow select { background: var(--gray-100); border-color: var(--gray-100); }
+.is-view-only .form__label.is-required::after { content: none; }
+.is-view-only .lines :is(input, select):disabled { background: none; border-color: transparent; color: var(--gray-900); opacity: 1; -webkit-text-fill-color: var(--gray-900); }
+.is-view-only .lines .cell-select::after, .is-view-only .lines .select::after { display: none; }
+.km-onay { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 14px; box-shadow: 0 24px 60px rgba(16, 32, 64, .3); color: var(--gray-900); }
+.km-onay::backdrop { background: rgba(16, 24, 40, .45); }
+.km-onay h2 { margin: 0 0 8px; font-size: 17px; }
+.km-onay p { margin: 0 0 22px; font-size: 14px; line-height: 1.5; color: var(--gray-600); }
+.km-onay div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+@media (max-width: 760px) { .km-grup { width: 100%; } }
+.page-head:has(.km) .page-head__title { flex: 1 1 0; min-width: min-content; }
+.page-head:has(.km) h1 { white-space: nowrap; }
+#btnPreview.btn--icon { font-size: 0; gap: 0; }
+#tevkRow[hidden] { display: none; }
+.menu__sep:has(+ .km-eski) { display: none; }
+@media (max-width: 760px) { .page-head:has(.km) .page-head__title { min-width: 0; } .page-head:has(.km) h1 { white-space: normal; overflow-wrap: anywhere; } }

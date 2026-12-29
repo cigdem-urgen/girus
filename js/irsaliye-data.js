@@ -61,7 +61,7 @@
   function save(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
   }
-  const total = (r) => r.lines.reduce((s, l) => s + l.qty * l.price, 0);
+  const total = (r) => (r.matrah != null ? r.matrah : 0) || r.lines.reduce((s, l) => s + l.qty * l.price, 0);
 
   window.IRSALIYE = { load, save, total, CARI, HAREKET, KEY };
 })();

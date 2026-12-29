@@ -96,12 +96,11 @@
     Object.assign(rec, { isyeri: v('#isyeri'), kod: v('#kod'), tip: v('#tip'), aciklama: v('#aciklama'), lines: lines.map((l) => ({ ...l })) });
     write(KEY, list); toast(`${rec.kod} ${yeni ? 'kaydedildi' : 'güncellendi'}`, 'success');
     if (yeniSonra) return go('?yeni');
-    history.replaceState(null, '', `?id=${rec.id}`); form(rec, 'duzelt');
+    history.replaceState(null, '', `?id=${rec.id}`); form(rec, 'duzelt'); return rec.id;
   }
   $('#btnKaydet').addEventListener('click', () => kaydet(false));
   $('#btnKaydetYeni').addEventListener('click', () => kaydet(true));
   $('#btnListe').addEventListener('click', () => go(rec ? `?sec=${rec.id}` : ''));
-  $('#viewForm').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !ro) { e.preventDefault(); kaydet(false); } });
 
   function form(src, mode) {
     $('#viewForm').hidden = false;
@@ -115,6 +114,7 @@
     const t = rec ? `Dağıtım Anahtarı · ${rec.kod}` : mode === 'kopya' ? 'Yeni Dağıtım Anahtarı (kopya)' : 'Yeni Dağıtım Anahtarı';
     $('#formTitle').textContent = t; $('#crumbCur').textContent = t; document.title = `${t} · girus`;
     $('#formSub').textContent = ro ? 'Yalnız görüntüleme' : 'Oran tipinde satırların toplamı %100 olmalı.';
+    window.KARTMODU.kur({ mod: mode, ad: 'Dağıtım anahtarı', form: 'dagitim-anahtari.html', liste: 'dagitim-anahtari.html', id: rec && rec.id, no: rec && rec.kod, idler: list.map((x) => x.id), kaydet: () => kaydet(false), sil: () => { list.splice(list.indexOf(rec), 1); write(KEY, list); } });
   }
 
   const qs = new URLSearchParams(location.search), byId = (id) => list.find((x) => x.id === +id);
