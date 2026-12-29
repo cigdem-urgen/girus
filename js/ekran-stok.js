@@ -87,7 +87,7 @@
     if (!(await ctx.sor({ baslik: `${r.no} silinsin mi?`, metin: r.tur === 'sayim' ? 'Sayım kaydı silinir; stok miktarları değişmez.' : 'Fişin stok etkisi geri alınır. Bu işlem geri alınamaz.', liste: e, onay: 'Sil', ikon: 'trash', cls: 'btn--danger' }))) return;
     S.fisSil(r.id); ctx.yenile(); toast(`${r.no} silindi`, 'success');
   }
-  const dugme = (yeni, uygun) => [{ id: 'yeni', ad: yeni, ikon: 'plus', cls: 'btn--primary' }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, panelde: true, uygun }, { id: 'kopya', ad: 'Kopyala', ikon: 'copy', tek: true, kisa: true }, { id: 'duzelt', ad: 'Düzelt', ikon: 'file', tek: true, uygun }];
+  const dugme = (yeni, uygun) => [{ id: 'yeni', ad: yeni, ikon: 'plus', cls: 'btn--primary' }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, panelde: true, uygun }, { id: 'kopya', ad: 'Kopyala', ikon: 'copy', tek: true, kisa: true }, { id: 'duzelt', ad: 'Düzelt', ikon: 'duzelt', tek: true, uygun }];
   const TAR = (r) => ({ k: 'tarih', ad: 'Belge Tarihi', t: 'tarih', val: r ? r.tarih : today(), req: true }), ACK = (r) => ({ k: 'acik', ad: 'Açıklama', t: 'metin', val: r ? r.acik : '', genis: true });
   const hepsi = (tur) => S.fisler(tur);
 
@@ -146,7 +146,7 @@
     veri: (f, id) => S.seriler().filter((r) => r.isyeri === f.isy && (!id || r.yon === id) && (!f.depo || r.depot === f.depo) && (!f.stok || r.code === f.stok) && (!f.cari || r.cari === f.cari)).map((r) => ({ ...r, cariAd: r.cari ? E.cariAd(r.cari) : '', yer: r.yon === 'Çıkış' ? 'Müşteride' : 'Depoda', depoAd: r.yon === 'Çıkış' ? '' : depoAd(r.depot) })),
     kolon: [{ k: 'no', ad: 'Seri No', w: 140 }, { k: 'name', ad: 'Stok Adı', w: 210 }, { k: 'yer', ad: 'Bulunduğu Yer', w: 120, sec: true }, { k: 'depoAd', ad: 'Depo', w: 120, sec: true }, { k: 'raf', ad: 'Raf', w: 80 }, { k: 'cariAd', ad: 'Cari', w: 180 }, { k: 'garanti', ad: 'Garanti Bitişi', w: 116, t: 'tarih' }, { k: 'ust', ad: 'Üst Seri No', w: 130 }, { k: 'seri2', ad: 'Seri No-2', w: 100, gizli: true }, { k: 'code', ad: 'Stok Kodu', w: 110, gizli: true }, { k: 'tarih', ad: 'Son İşlem', w: 110, t: 'tarih', gizli: true }, { k: 'not', ad: 'Not', w: 200, gizli: true }],
     detay: { baslik: 'Hareketler', veri: (r) => r.har.map((h) => ({ ...h, cariAd: h.cari ? E.cariAd(h.cari) : '' })), kolon: [{ k: 'tarih', ad: 'İşlem Tarihi', w: 120, t: 'tarih' }, { k: 'yon', ad: 'Giriş/Çıkış', w: 100, html: yonR }, { k: 'no', ad: 'Belge No', w: 178 }, { k: 'cariAd', ad: 'Cari', w: 200 }, { k: 'acik', ad: 'Açıklama', w: 200 }] },
-    dugme: [{ id: 'duzelt', ad: 'Düzelt', ikon: 'file', tek: true }],
+    dugme: [{ id: 'duzelt', ad: 'Düzelt', ikon: 'duzelt', tek: true }],
     islem: { async duzelt(c) {
       const r = c.cur, v = await c.sor({ baslik: `${r.no} · seri bilgileri`, alan: [{ k: 'seri2', ad: 'Seri No-2', val: r.seri2 }, { k: 'ust', ad: 'Üst seri no', val: r.ust }, ...(r.yon === 'Giriş' ? [{ k: 'raf', ad: 'Raf', val: r.raf }] : []), { k: 'garanti', ad: 'Garanti bitişi (gg.aa.yyyy)', val: fmtDate(r.garanti) }, { k: 'not', ad: 'Not', t: 'uzun', val: r.not }], onay: 'Kaydet', ikon: 'save',
         kontrol: (x) => { const g = isoT(x.garanti); if (x.garanti && !g) return 'Garanti bitişini gg.aa.yyyy biçiminde girin'; if (x.ust === r.no) return 'Seri kendi üst serisi olamaz'; return x.ust && !S.seriler().some((y) => y.no === x.ust) ? `${x.ust} kayıtlı bir seri değil` : ''; } });
@@ -182,7 +182,7 @@
     baslik: 'Bağımsız Seri Giriş/Çıkış', ikon: 'barcode', aciklama: 'İrsaliye ya da fatura olmadan seri numarası kaydedin veya düşün.', araIpucu: 'Belge no, seri, stok…', sekme: [{ id: '', ad: 'Tümü' }, { id: 'Giriş', ad: 'Giriş' }, { id: 'Çıkış', ad: 'Çıkış' }], alan: [ISY, TARIH(yilBasi), DEPO, STK],
     veri: (f, id) => sirali(S.seriFis().filter((r) => r.isyeri === f.isy && arada(r.tarih, f.tarih) && (!f.depo || r.depot === f.depo) && (!f.stok || r.code === f.stok) && (!id || r.yon === id))).map((r) => ({ ...r, name: S.kart(r.code).n, depoAd: depoAd(r.depot), say: r.seriler.length, liste: r.seriler.join(', ') })),
     kolon: [{ k: 'tarih', ad: 'Belge Tarihi', w: 110, t: 'tarih' }, { k: 'no', ad: 'Belge No', w: 140 }, { k: 'yon', ad: 'İşlem', w: 90, sec: true, html: yonR }, { k: 'name', ad: 'Stok Adı', w: 220 }, { k: 'depoAd', ad: 'Depo', w: 120, sec: true }, { k: 'say', ad: 'Adet', w: 70, t: 'adet' }, { k: 'liste', ad: 'Seri Numaraları', w: 260 }, { k: 'acik', ad: 'Açıklama', w: 200 }],
-    dugme: [{ id: 'yeni', ad: 'Yeni Seri Kaydı', ikon: 'plus', cls: 'btn--primary' }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, panelde: true, uygun: sonFis }, { id: 'duzelt', ad: 'Düzelt', ikon: 'file', tek: true, uygun: sonFis }],
+    dugme: [{ id: 'yeni', ad: 'Yeni Seri Kaydı', ikon: 'plus', cls: 'btn--primary' }, { id: 'sil', ad: 'Sil', ikon: 'trash', tek: true, panelde: true, uygun: sonFis }, { id: 'duzelt', ad: 'Düzelt', ikon: 'duzelt', tek: true, uygun: sonFis }],
     islem: { yeni: (c) => seriForm(c), duzelt: (c) => seriForm(c, c.cur), async sil(c) { const r = c.cur; if (!(await c.sor({ baslik: `${r.no} silinsin mi?`, metin: `${r.say} serinin bu hareketi geri alınır.`, onay: 'Sil', ikon: 'trash', cls: 'btn--danger' }))) return; S.seriFisYaz(S.seriFis().filter((x) => x.id !== r.id)); c.yenile(); toast(`${r.no} silindi`, 'success'); } },
   }));
 

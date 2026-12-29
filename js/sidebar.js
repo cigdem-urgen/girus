@@ -619,6 +619,17 @@
     if (narrow() && app.classList.contains('is-nav-open') && !nav.contains(e.target)) setOpen(false, false);
   });
 
+  // Form sayfalarında başlık + düğmeler kaydırırken sabit kalır; sekmeler onun altına oturur
+  const heads = [...document.querySelectorAll('.page > .page-head:has(+ .tabs), #viewForm > .page-head')];
+  if (heads.length) {
+    const root = document.documentElement;
+    const olc = () => { const h = heads.find((x) => x.offsetParent); root.style.setProperty('--head-h', (h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); };
+    const ro = new ResizeObserver(olc);
+    heads.forEach((h) => { h.classList.add('is-sticky'); ro.observe(h); });
+    const kay = () => { const on = window.scrollY > 8; heads.forEach((h) => h.classList.toggle('is-stuck', on)); };
+    window.addEventListener('scroll', kay, { passive: true }); window.addEventListener('resize', olc); kay(); olc();
+  }
+
   render();
   if (!narrow() && read(KEY_OPEN, false)) setOpen(true, false);
   const etkin = menu.querySelector('.side-item.is-active');

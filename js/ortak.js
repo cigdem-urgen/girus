@@ -4,6 +4,8 @@
    biçimler, bildirim, sarı alan (liste) davranışı, açılır menü ve sayfa kabuğu.
    ========================================================= */
 (() => {
+  // Sayfa ikon setinde olmayan ikonlar
+  document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-duzelt" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-kolon-ara" viewBox="0 0 24 24"><path d="M3 5h18M3 10h7M3 15h5"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></symbol></svg>');
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -95,6 +97,7 @@
     });
     document.addEventListener('focusout', (e) => {
       const inp = e.target.closest && e.target.closest('[data-lk]');
+      if (inp && cur === inp) close(); // alandan çıkınca liste açık kalmaz
       if (!inp || inp.dataset.typed !== '1') return;
       const v = inp.value.trim();
       if (!v) return set(inp, null);

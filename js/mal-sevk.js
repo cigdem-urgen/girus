@@ -253,7 +253,7 @@
   }
   function render() {
     if (!rows.length) {
-      body.innerHTML = `<tr class="empty"><td colspan="13"><div class="empty-state"><span class="empty-state__icon"><svg class="ic"><use href="#i-truck"/></svg></span><strong>Henüz satır yok</strong></div></td></tr>`;
+      body.innerHTML = `<tr class="empty"><td colspan="13"><div class="empty-state"><span class="empty-state__icon"><svg class="ic"><use href="#i-truck"/></svg></span><strong>Henüz satır yok</strong><p>Yukarıdan sipariş arayın ya da barkod okutun.</p></div></td></tr>`;
     } else {
       body.innerHTML = rows.map((r, i) => `
         <tr data-id="${r.id}">

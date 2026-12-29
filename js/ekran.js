@@ -56,9 +56,9 @@
   const HAZIR = () => { const t = O.today(), y = t.slice(0, 4), d = new Date(), o = new Date(d.getFullYear(), d.getMonth() - 1, 1), os = new Date(d.getFullYear(), d.getMonth(), 0); return [['Bugün', t, t], ['Son 7 gün', gunEkle(-6), t], ['Son 30 gün', gunEkle(-30), t], ['Bu ay', t.slice(0, 8) + '01', t], ['Geçen ay', O.iso(o), O.iso(os)], ['Bu yıl', y + '-01-01', t], ['Tüm tarihler', '', '']]; };
   const inp = (i, tp, l) => `<input class="input" id="${i}" type="${tp}" autocomplete="off" aria-label="${esc(l)}">`;
   // Araç çubuğundaki alan
-  function cubukHtml(a) {
+  function cubukHtml(a, adli) {
     const id = 'f_' + a.k;
-    if (a.t === 'tarih2') return `<div class="dropdown ek-tarih"><button class="btn btn--sm" type="button" data-dropdown aria-haspopup="true" aria-expanded="false" aria-label="${esc(a.ad)}">${ic('calendar')}<span data-tarih="${a.k}"></span>${ic('chevron-down', 'ic--xs')}</button><div class="menu ek-tarih__menu"><div class="menu__title">${esc(a.ad)}</div><div class="ek-tarih__hazir">${HAZIR().map(([n], i) => `<button type="button" data-hazir="${a.k}:${i}">${n}</button>`).join('')}</div><div class="ek-tarih__ozel"><label>Başlangıç${inp(id, 'date', a.ad + ' başlangıç')}</label><label>Bitiş${inp(id + '2', 'date', a.ad + ' bitiş')}</label></div></div></div>`;
+    if (a.t === 'tarih2') return `<div class="dropdown ek-tarih"><button class="btn btn--sm" type="button" data-dropdown aria-haspopup="true" aria-expanded="false" aria-label="${esc(a.ad)}">${ic('calendar')}${adli === true ? `<em class="ek-tarih__ad">${esc(a.ad)}</em>` : ''}<span data-tarih="${a.k}"></span>${ic('chevron-down', 'ic--xs')}</button><div class="menu ek-tarih__menu"><div class="menu__title">${esc(a.ad)}</div><div class="ek-tarih__hazir">${HAZIR().map(([n], i) => `<button type="button" data-hazir="${a.k}:${i}">${n}</button>`).join('')}</div><div class="ek-tarih__ozel"><label>Başlangıç${inp(id, 'date', a.ad + ' başlangıç')}</label><label>Bitiş${inp(id + '2', 'date', a.ad + ' bitiş')}</label></div></div></div>`;
     if (a.t === 'tarih') return `<label class="ek-fil"><span>${esc(a.ad)}</span><input type="date" id="${id}"></label>`;
     if (a.t === 'sec') return `<label class="ek-fil"><span>${esc(a.ad)}</span><select id="${id}">${secenek(a)}</select></label>`;
     if (a.t === 'coklu') return `<div class="dropdown"><button class="btn btn--sm" type="button" data-dropdown aria-haspopup="true" aria-expanded="false">${ic('layers')}<span data-coklu="${a.k}"></span>${ic('chevron-down', 'ic--xs')}</button><div class="menu menu--checks"><div class="menu__title">${esc(a.ad)}</div>${a.ops.map((o) => `<label><input type="checkbox" id="f_${o.k}">${esc(o.ad)}</label>`).join('')}</div></div>`;
@@ -103,11 +103,12 @@
         ${sekme.length ? `<div class="ek-sekme" role="tablist" aria-label="Liste">${sekme.map((x) => `<button type="button" role="tab" data-sekme="${x.id}">${esc(x.ad)}<span class="ek-sekme__n"></span></button>`).join('')}</div>` : ''}
         <div class="ek-cubuk">
           <label class="search ek-ara"${d.sade ? ' hidden' : ''}>${ic('search')}<input type="search" id="ekAra" placeholder="${esc(d.araIpucu || 'Listede ara')}" aria-label="Listede ara"></label>
-          ${onde.map(cubukHtml).join('')}
+          ${onde.map((a) => cubukHtml(a, onde.filter((x) => x.t === 'tarih2').length > 1)).join('')}
           ${panelde.length ? `<button class="btn btn--sm" type="button" id="ekFiltre" aria-expanded="false" aria-controls="ekPanel">${ic('filter')}Filtreler<span class="ek-rozet" id="ekFilN" hidden></span></button>` : ''}
-          <span class="card__foot-gap"></span>${d.cubukHtml || ''}
-          <button class="btn btn--icon btn--sm" type="button" id="ekKolSuz"${d.sade ? ' hidden' : ''} aria-pressed="false" title="Kolonlarda ara" aria-label="Kolonlarda ara">${ic('list')}</button>
-          <div class="dropdown"${d.sade ? ' hidden' : ''}><button class="btn btn--icon btn--sm" type="button" data-dropdown aria-haspopup="true" aria-expanded="false" aria-label="Kolonları seç" title="Kolonları seç">${ic('columns')}</button><div class="menu menu--right menu--checks ek-kolonlar"><div class="menu__title">Kolonlar</div>${kolon.map((c) => `<label><input type="checkbox" data-kol="${c.k}"${gizli.has(c.k) ? '' : ' checked'}>${esc(c.ad)}</label>`).join('')}</div></div>
+          <button class="ek-etiket__t" type="button" id="ekSifir" data-kaldir="*" hidden>Temizle</button>
+          <div class="ek-araclar">${d.cubukHtml || ''}
+          <button class="btn btn--icon btn--sm" type="button" id="ekKolSuz"${d.sade ? ' hidden' : ''} aria-pressed="false" title="Kolonlarda ara" aria-label="Kolonlarda ara">${ic('kolon-ara')}</button>
+          <div class="dropdown"${d.sade ? ' hidden' : ''}><button class="btn btn--icon btn--sm" type="button" data-dropdown aria-haspopup="true" aria-expanded="false" aria-label="Kolonları seç" title="Kolonları seç">${ic('columns')}</button><div class="menu menu--right menu--checks ek-kolonlar"><div class="menu__title">Kolonlar</div>${kolon.map((c) => `<label><input type="checkbox" data-kol="${c.k}"${gizli.has(c.k) ? '' : ' checked'}>${esc(c.ad)}</label>`).join('')}</div></div></div>
         </div>
         ${panelde.length ? `<div class="ek-panel" id="ekPanel" hidden><div class="ek-panel__ic">${panelde.map(panelHtml).join('')}</div></div>` : ''}
         <div class="ek-etiket" id="ekEtiket" hidden></div>
@@ -137,18 +138,22 @@
       alan.forEach((a) => { const id = 'f_' + a.k; if (a.t === 'coklu') return a.ops.forEach((o) => { $('#f_' + o.k).checked = !!f[o.k]; }); if (f[a.k] === undefined) return; if (a.t === 'sw') $('#' + id).checked = !!f[a.k]; else if (cift(a)) { koy(id, f[a.k][0]); koy(id + '2', f[a.k][1]); } else koy(id, f[a.k]); });
       yaziliyor = false;
     }
+    // Araç çubuğundaki bir filtre ya da arama varsayılandan farklı mı
+    const degisik = () => { const v0 = varsayilan(), f = ctx.f; return !!q || onde.some((a) => (a.t === 'coklu' ? a.ops.some((o) => f[o.k] !== v0[o.k]) : JSON.stringify(f[a.k]) !== JSON.stringify(v0[a.k]))); };
+    const sifirDurum = () => { const b = $('#ekSifir'); if (b) b.hidden = !$('#ekEtiket').hidden || !degisik(); };
     const araMetni = (a, v) => { const g = a.t === 'tarih2' ? fmtDate : (x) => x; if (!v[0] && !v[1]) return a.t === 'tarih2' ? 'Tüm tarihler' : ''; return v[0] && v[1] ? (v[0] === v[1] ? g(v[0]) : `${g(v[0])} – ${g(v[1])}`) : v[0] ? `${g(v[0])} sonrası` : `${g(v[1])} öncesi`; };
     // Araç çubuğu yazıları ve etkin filtre etiketleri
     function etiketler() {
       const f = ctx.f, v0 = varsayilan();
       onde.forEach((a) => {
         if (a.t === 'lk') { const o = (typeof a.ops === 'function' ? a.ops(ctx) : a.ops).find((y) => y.v === f[a.k]); $(`[data-lkad="${a.k}"]`).textContent = o ? o.n : ''; }
-        if (a.t === 'tarih2') { const h = HAZIR().find(([, x, y]) => x === f[a.k][0] && y === f[a.k][1]); $(`[data-tarih="${a.k}"]`).textContent = h ? h[0] : araMetni(a, f[a.k]); }
+        if (a.t === 'tarih2') { const h = HAZIR().find(([, x, y]) => x === f[a.k][0] && y === f[a.k][1]); $(`[data-tarih="${a.k}"]`).textContent = h ? h[0] : araMetni(a, f[a.k]); $$(`[data-hazir^="${a.k}:"]`).forEach((b) => b.setAttribute('aria-pressed', String(!!h && b.textContent === h[0]))); }
         if (a.t === 'coklu') { const s = a.ops.filter((o) => f[o.k]).map((o) => o.ad); $(`[data-coklu="${a.k}"]`).textContent = `${a.ad}: ${s.length ? s.join(', ') : 'yok'}`; }
       });
       const l = panelde.filter((a) => JSON.stringify(f[a.k]) !== JSON.stringify(v0[a.k])).map((a) => { const v = f[a.k]; let m = a.t === 'sw' ? (v ? a.ad : `${a.ad}: hayır`) : null; if (!m) { let x = cift(a) ? araMetni(a, v) : v; if (a.t === 'sec') { const o = a.ops.find((y) => (y.v ?? y) === v); x = o ? o.n ?? o : v; } if (a.t === 'lk') { const o = (typeof a.ops === 'function' ? a.ops(ctx) : a.ops).find((y) => y.v === v); x = o ? o.n : v; } m = `${a.ad}: ${x || 'Tümü'}`; } return `<span class="ek-etiket__o">${esc(m)}<button type="button" data-kaldir="${a.k}" aria-label="${esc(a.ad)} filtresini kaldır">${ic('x', 'ic--xs')}</button></span>`; });
       const el = $('#ekEtiket'); if (!el) return; el.hidden = !l.length; el.innerHTML = l.length ? l.join('') + '<button type="button" class="ek-etiket__t" data-kaldir="*">Filtreleri temizle</button>' : '';
       const n = $('#ekFilN'); if (n) { n.hidden = !l.length; n.textContent = l.length; }
+      sifirDurum();
     }
 
     /* ---------- Liste ---------- */
@@ -174,7 +179,7 @@
       const boy = d.sade ? 1e4 : +$('#ekBoy').value, say = Math.max(1, Math.ceil(shown.length / boy)); sayfa = Math.min(Math.max(1, sayfa), say);
       const pg = shown.slice((sayfa - 1) * boy, sayfa * boy);
       if (cur && !rows.includes(cur)) cur = null;
-      const bosluk = g.length + (d.secim ? 1 : 0) + (isW ? 1 : 0), suzulu = n0 || aktif.length || !$('#ekEtiket').hidden;
+      const bosluk = g.length + (d.secim ? 1 : 0) + (isW ? 1 : 0), suzulu = n0 || aktif.length || !$('#ekEtiket').hidden || degisik(); sifirDurum();
       $('#ekTablo tbody').innerHTML = pg.length ? pg.map((r, i) => { const neden = d.secilemez && d.secilemez(r), gr = d.grup && !sirala && d.grup(r), gb = gr && (!i || d.grup(pg[i - 1]).k !== gr.k) ? `<tr class="ek-grup"><td colspan="${bosluk}">${gr.html}</td></tr>` : ''; return `${gb}<tr data-r="${esc(kid(r))}" class="${sec.has(r) ? 'is-selected' : ''}${d.sinif ? ' ' + (d.sinif(r) || '') : ''}" tabindex="0">${d.secim ? `<td class="col-check"><input type="checkbox" data-sec aria-label="Satırı seç"${sec.has(r) ? ' checked' : ''}${neden ? ` disabled title="${esc(neden)}"` : ''}></td>` : ''}${g.map((c) => `<td class="${sayi(c) ? 'num' : ''}" title="${esc(metin(c, r))}">${hucre(c, r)}</td>`).join('')}${isW ? `<td class="ek-son">${satirDg(r)}</td>` : ''}</tr>`; }).join('')
         : `<tr class="empty"><td colspan="${bosluk}"><div class="empty-state"><strong>${suzulu ? 'Aramanıza uyan kayıt yok' : esc((d.bos && d.bos(aktifSekme)) || 'Kayıt yok')}</strong><p>${suzulu ? '<button type="button" class="ek-link" data-kaldir="*">Aramayı ve filtreleri temizle</button>' : onde.some((a) => a.t === 'tarih2') ? 'Daha geniş bir tarih aralığı deneyebilirsiniz.' : ''}</p></div></td></tr>`;
       const tk = g.filter((c) => c.top);
@@ -219,6 +224,7 @@
     let donus = null;
     function kapat() { const el = $('.ek-ust'); if (!el) return; lk.close(); const p = panel; panel = null; $$('.ek-ust').forEach((x) => x.remove()); if (donus && donus.isConnected) donus.focus({ preventScroll: true }); if (p && p.kapandi) p.kapandi(); }
     const cisBtn = (b) => `<button class="btn ${b.cls || ''}" type="button" data-cis="${b.id}">${b.ikon ? ic(b.ikon, '') : ''}<span>${esc(b.ad)}</span></button>`;
+    const digerMenu = (l) => (l.length ? `<div class="dropdown ek-diger"><button class="btn" type="button" data-dropdown aria-haspopup="true" aria-expanded="false"><span>Diğer</span>${ic('chevron-down', 'ic--xs')}</button><div class="menu menu--right menu--ust">${l.map((b) => `<button type="button" data-cis="${b.id}">${b.ikon ? ic(b.ikon) : ''}${esc(b.ad)}</button>`).join('')}</div></div>` : '');
     // p: { baslik, alt, html, sekme: [{ id, ad, ciz: (el) => {} }], dugme, ops, sec, islem: { id: (panel) => {} }, genis, modal, acildi, kapandi }
     function cekmece(p) {
       const d0 = panel ? donus : document.activeElement; if (panel) panel.kapandi = null; kapat(); donus = d0; panel = p; const vaz = p.dugme && p.dugme.length;
@@ -226,7 +232,7 @@
         <header class="drawer__head"><div class="drawer__heading"><h2 id="ekCekBaslik">${esc(p.baslik)}</h2>${p.alt ? `<p>${esc(p.alt)}</p>` : ''}</div>${p.modal ? '' : `<div class="drawer__tools"><button class="btn btn--icon btn--sm" type="button" data-kapat aria-label="Kapat" title="Kapat (Esc)">${ic('x')}</button></div>`}</header>
         ${p.sekme ? `<div class="ek-sekme" role="tablist">${p.sekme.map((x) => `<button type="button" role="tab" data-psekme="${x.id}">${esc(x.ad)}</button>`).join('')}</div>` : ''}
         <div class="drawer__body">${p.html || ''}</div>
-        ${vaz ? `<div class="drawer__foot ms-drawer__foot"><span class="card__foot-gap"></span><button class="btn" type="button" data-kapat>${p.bilgi ? 'Kapat' : 'Vazgeç'}</button>${p.dugme.map(cisBtn).join('')}</div>` : ''}</aside>`);
+        ${vaz ? `<div class="drawer__foot ms-drawer__foot">${p.dugme.filter((b) => b.yer === 'sol').map(cisBtn).join('')}<span class="card__foot-gap"></span><button class="btn" type="button" data-kapat>${p.bilgi ? 'Kapat' : 'Vazgeç'}</button>${digerMenu(p.dugme.filter((b) => b.yer === 'menu'))}${p.dugme.filter((b) => !b.yer).map(cisBtn).join('')}</div>` : ''}</aside>`);
       const el = $('#ekCekmece'), govde = $('.drawer__body', el);
       const sekmeAc = (id) => { $$('[data-psekme]', el).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.psekme === id))); p.sekme.find((x) => x.id === id).ciz(govde); govde.scrollTop = 0; };
       const adlar = () => $$('[data-lk]', el).forEach((i) => { if (i.value && p.ops) { const x = p.ops[i.dataset.lk](i).find((o) => o.v === i.value), nm = $(`[data-lk-name="${i.id}"]`); if (nm) nm.value = x ? x.n : ''; } });
@@ -253,13 +259,20 @@
       if (e.key === 'Tab') { const f = $$('button:not([disabled]), a[href], input:not([disabled]):not([tabindex="-1"]), select, textarea', el), i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
     });
     const bilgi = (c) => `<dl class="ek-bilgi">${c.filter(([, v]) => v !== undefined && v !== '' && v !== null).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v && v.html ? v.html : esc(v)}</dd></div>`).join('')}</dl>`;
-    const tablo = (g, l, para) => `<div class="table-wrap ek-wrap ek-panel-tablo"><table class="lines ms-table irs-table ek-table" style="min-width:${g.reduce((s, c) => s + (c.w || 110), 0)}px"><colgroup>${g.map((c) => `<col style="width:${c.w || 110}px">`).join('')}</colgroup><thead><tr>${g.map((c) => `<th class="${sayi(c) ? 'col-num' : ''}">${esc(c.ad)}</th>`).join('')}</tr></thead><tbody>${l.length ? l.map((x, i) => `<tr>${g.map((c) => `<td class="${sayi(c) ? 'num' : ''}">${c.duzen ? c.duzen(x, i) : hucre(c, { para, ...x })}</td>`).join('')}</tr>`).join('') : `<tr class="empty"><td colspan="${g.length}"><div class="empty-state"><strong>Kayıt yok</strong></div></td></tr>`}</tbody></table></div>`;
+    // Kolonlar orantılı daralır; son kolondaki tutar panelden taşmaz
+    const top = (g) => g.reduce((s, c) => s + (c.w || 110), 0);
+    const tablo = (g, l, para) => `<div class="table-wrap ek-wrap ek-panel-tablo"><table class="lines ms-table irs-table ek-table" style="min-width:${Math.round(top(g) * (g.some((c) => c.duzen) ? 1 : 0.9))}px"><colgroup>${g.map((c) => `<col style="width:${((c.w || 110) / top(g) * 100).toFixed(3)}%">`).join('')}</colgroup><thead><tr>${g.map((c) => `<th class="${sayi(c) ? 'col-num' : ''}">${esc(c.ad)}</th>`).join('')}</tr></thead><tbody>${l.length ? l.map((x, i) => `<tr>${g.map((c) => `<td class="${sayi(c) ? 'num' : ''}">${c.duzen ? c.duzen(x, i) : hucre(c, { para, ...x })}</td>`).join('')}</tr>`).join('') : `<tr class="empty"><td colspan="${g.length}"><div class="empty-state"><strong>Kayıt yok</strong></div></td></tr>`}</tbody></table></div>`;
+    // Panel altı: Sil solda, asıl işlem (varsa Düzelt) sağda; sığmayanlar "Diğer" menüsünde
+    function altDugme(dg, sinir) {
+      const sil = dg.filter((b) => b.id === 'sil'), kalan = dg.filter((b) => b.id !== 'sil'), asil = kalan.find((b) => b.id === 'duzelt') || kalan[kalan.length - 1], ara = kalan.filter((b) => b !== asil), menu = ara.length > sinir;
+      return [...sil.map((b) => ({ ...b, cls: 'btn--danger-ghost', yer: 'sol' })), ...ara.map((b) => ({ ...b, cls: '', yer: menu ? 'menu' : '' })), ...(asil ? [{ ...asil, cls: 'btn--primary' }] : [])];
+    }
     // Satır bilgisi: önce kalemler, sonra bütün alanlar; altta satırın işlemleri
     function incele(r = cur) {
       if (!r) return; cur = r; const g = d.kolonlar ? d.kolonlar(ctx.f, aktifSekme) : kolon, dg = uygunDg(r);
       cekmece({ baslik: r.no || r.ad || r.unvan || d.baslik, alt: [r.cariAd || r.satici, r.tarih && fmtDate(String(r.tarih).slice(0, 10))].filter(Boolean).join(' · '), genis: !!d.detay, bilgi: true,
-        html: bilgi(g.map((c) => [c.ad, c.t === 'durum' || c.html ? { html: hucre(c, r) } : metin(c, r)])) + (d.detay ? `<h3 class="form__group">${esc(d.detay.baslik)}</h3>` + tablo(d.detay.kolon, d.detay.veri(r), r.para) : ''),
-        dugme: dg.map((b, i) => ({ ...b, cls: i === dg.length - 1 ? 'btn--primary' : '' })), islem: Object.fromEntries(dg.map((b) => [b.id, () => { kapat(); d.islem[b.id](ctx); }])) });
+        html: bilgi(g.filter((c) => c.k !== 'id').map((c) => [c.ad, c.t === 'durum' || c.html ? { html: hucre(c, r) } : metin(c, r)])) + (d.detay ? `<h3 class="form__group">${esc(d.detay.baslik)}</h3>` + tablo(d.detay.kolon, d.detay.veri(r), r.para) : ''),
+        dugme: altDugme(dg, d.detay ? 3 : 1), islem: Object.fromEntries(dg.map((b) => [b.id, () => { kapat(); d.islem[b.id](ctx); }])) });
     }
     const ac = (r) => { cur = r; d.ac ? d.ac(r, ctx) : incele(r); };
 
@@ -283,7 +296,7 @@
       L.addEventListener('click', (e) => {
         const s = e.target.closest('[data-sekme]'); if (s) { aktifSekme = s.dataset.sekme; $('#ekSonuc').hidden = true; return uygula(); }
         const h = e.target.closest('[data-hazir]'); if (h) { const [k, i] = h.dataset.hazir.split(':'), [, x, y] = HAZIR()[+i]; $('#f_' + k).value = x; $('#f_' + k + '2').value = y; $('#f_' + k + '2').classList.remove('is-invalid'); h.closest('.dropdown').classList.remove('is-open'); return uygula(true); }
-        const x = e.target.closest('[data-kaldir]'); if (x) { const v = varsayilan(), k = x.dataset.kaldir; if (k === '*') { yaz(Object.fromEntries(panelde.map((a) => [a.k, v[a.k]]))); q = ''; $('#ekAra').value = ''; Object.keys(suz).forEach((y) => delete suz[y]); } else yaz({ [k]: v[k] }); return uygula(true); }
+        const x = e.target.closest('[data-kaldir]'); if (x) { const v = varsayilan(), k = x.dataset.kaldir; if (k === '*') { yaz(v); q = ''; $('#ekAra').value = ''; Object.keys(suz).forEach((y) => delete suz[y]); } else yaz({ [k]: v[k] }); return uygula(true); }
       });
       const S = $$('[data-sekme]'); S.forEach((b, i) => b.addEventListener('keydown', (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const y = S[(i + n + S.length) % S.length]; y.click(); y.focus(); } }));
       const F = $('#ekFiltre'); if (F) F.addEventListener('click', () => { const p = $('#ekPanel'); p.hidden = !p.hidden; F.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) { const i = p.querySelector('input, select'); if (i) i.focus(); } });

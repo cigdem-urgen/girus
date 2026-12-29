@@ -9,7 +9,7 @@
   const arada = (v, [a, b] = []) => (!a || v >= a) && (!b || v <= b);
   const ayBasi = () => [today().slice(0, 8) + '01', today()], sonAy = () => [E.gun(-30), today()], yilBasi = () => [today().slice(0, 4) + '-01-01', today()];
   const TARIH = (def = sonAy, ad = 'Belge Tarihi') => ({ k: 'tarih', ad, t: 'tarih2', def });
-  const KALEM = [{ k: 'sira', ad: 'Sıra', w: 64 }, { k: 'tip', ad: 'Tip', w: 90 }, { k: 'code', ad: 'Stok/Muhasebe Kodu', w: 160 }, { k: 'name', ad: 'Stok/Muhasebe Adı', w: 270 }, { k: 'depot', ad: 'Depo', w: 76 }, { k: 'qty', ad: 'Miktar', w: 90, t: 'num' }, { k: 'unit', ad: 'Birim', w: 70 }, { k: 'price', ad: 'Birim Fiyat', w: 110, t: 'para' }, { k: 'tutar', ad: 'Tutar', w: 120, t: 'para' }];
+  const KALEM = [{ k: 'sira', ad: 'Sıra', w: 64 }, { k: 'tip', ad: 'Tip', w: 104 }, { k: 'code', ad: 'Stok/Muhasebe Kodu', w: 160 }, { k: 'name', ad: 'Stok/Muhasebe Adı', w: 270 }, { k: 'depot', ad: 'Depo', w: 76 }, { k: 'qty', ad: 'Miktar', w: 90, t: 'num' }, { k: 'unit', ad: 'Birim', w: 70 }, { k: 'price', ad: 'Birim Fiyat', w: 110, t: 'para' }, { k: 'tutar', ad: 'Tutar', w: 120, t: 'para' }];
   const kalem = (r) => r.lines.map((l, i) => ({ ...l, sira: (i + 1) * 10, tip: l.tip || (l.muh ? 'Muhasebe' : 'Stok'), tutar: round2(l.qty * l.price) }));
   window.EORTAK = { ISY, TARIH, arada, ayBasi, sonAy, yilBasi, KALEM, kalem };
 
