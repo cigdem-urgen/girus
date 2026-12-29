@@ -1,0 +1,85 @@
+/* =========================================================
+   girus · Fatura örnek kayıtları
+   Fatura listesi (fatura.html), fatura formu (index.html) ve
+   Toplu Faturalandırma aynı kayıtları kullanır; kaydedilen fatura tarayıcıda saklanır.
+   Cari adları js/irsaliye-data.js'ten gelir (önce o yüklenir).
+   ========================================================= */
+(() => {
+  const KEY = 'girus.faturaList.v1';
+  const K1 = { code: 'KOL-00000000001', name: 'Altın Kaplama Çelik Zirkon Minimal Kolye 40cm', unit: 'Adet', depot: 'DP001', price: 200 };
+  const K2 = { code: 'KOL-00000000002', name: 'Altın Kaplama Çelik Zirkon Minimal Küpe', unit: 'Adet', depot: 'DP001', price: 200 };
+  const B1 = { code: 'BLZ-002', name: 'Çelik Bileklik', unit: 'Adet', depot: 'DP002', price: 145 };
+  const Y1 = { code: 'YZK-010', name: 'Taşlı Yüzük', unit: 'Adet', depot: 'DP002', price: 320 };
+  const U1 = { code: 'KUP-005', name: 'Gümüş Halka Küpe', unit: 'Çift', depot: 'DP001', price: 180 };
+  const S1 = { code: 'SET-001', name: 'Kolye-Küpe Hediye Seti', unit: 'Set', depot: 'DP001', price: 540 };
+  const H1 = { code: 'HLH-012', name: 'İnce Zincir Halhal', unit: 'Adet', depot: 'DP002', price: 110 };
+  const R1 = { code: 'BRS-003', name: 'İncili Broş', unit: 'Adet', depot: 'DP002', price: 95 };
+  const NK = { code: '760 01 001', name: 'Nakliye Gideri Yansıtma', unit: 'Adet', depot: '', price: 350, muh: true };
+  const ln = (base, qty, over = {}) => ({ ...base, qty, ...over });
+  const addDays = (iso, d) => { const t = new Date(iso + 'T00:00:00'); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); };
+  const F = (o) => ({ isyeri: 'ZDTEST', hareket: 'FTS-101', tip: 'Satış', cari: '120 1 001', para: 'TRY', kurTip: 'Döviz Satış', kur: 1, kaynak: 'İrsaliye', irs: '', vadeGun: 30, durum: 'Onaylandı', ...o, vade: o.vade || addDays(o.tarih, o.vadeGun ?? 30) });
+  const EUR = { para: 'EUR', kur: 38.6215, kurTip: 'Döviz Satış' }, USD = { para: 'USD', kur: 35.1840, kurTip: 'Döviz Satış' };
+
+  const SEED = [
+    F({ id: 52041, tarih: '2026-12-27', no: 'FTS2026000000118', cari: '120 1 004', kaynak: 'Sipariş', durum: 'Taslak', lines: [ln(H1, 40), ln(R1, 40), ln(NK, 1)] }),
+    F({ id: 52040, tarih: '2026-12-24', no: 'FTS2026000000117', cari: '120 1 003', irs: 'ZDI2026000000027', lines: [ln(K1, 18), ln(S1, 8)] }),
+    F({ id: 52039, tarih: '2026-12-23', no: 'FTS2026000000116', cari: '120 1 006', irs: 'ZDI2026000000033', vadeGun: 45, lines: [ln(S1, 20)] }),
+    F({ id: 52038, tarih: '2026-12-22', no: 'FTA2026000000041', hareket: 'FTA-201', tip: 'Alış', cari: '320 1 002', irs: 'ZDI2026000000028', vadeGun: 60, lines: [ln(R1, 400, { price: 38 })] }),
+    F({ id: 52037, tarih: '2026-12-19', no: 'FTS2026000000115', cari: '120 2 001', ...EUR, irs: 'ZDI2026000000030', vadeGun: 60, durum: 'Gönderildi', lines: [ln(S1, 60, { price: 14.2 })] }),
+    F({ id: 52036, tarih: '2026-12-16', no: 'FTS2026000000114', cari: '120 1 005', irs: 'ZDI2026000000032', lines: [ln(K1, 25), ln(K2, 25)] }),
+    F({ id: 52035, tarih: '2026-12-15', no: 'FTS2026000000113', cari: '120 1 010', irs: 'ZDI2026000000029', lines: [ln(U1, 35), ln(Y1, 10)] }),
+    F({ id: 52034, tarih: '2026-12-12', no: 'FTS2026000000112', hareket: 'FTS-110', cari: '120 1 002', kaynak: 'Elle', vadeGun: 0, lines: [ln(Y1, 6), ln(B1, 10)] }),
+    F({ id: 52033, tarih: '2026-12-11', no: 'FTS2026000000111', cari: '120 1 001', irs: 'ZDI2026000000031', lines: [ln(B1, 40), ln(H1, 30)] }),
+    F({ id: 52032, tarih: '2026-12-09', no: 'FTS2026000000110', hareket: 'FTS-102', cari: '120 3 001', ...USD, kaynak: 'Sipariş', vadeGun: 30, durum: 'Gönderildi', lines: [ln(K2, 120, { price: 4.9 })] }),
+    F({ id: 52031, tarih: '2026-12-05', no: 'FTS2026000000109', cari: '120 1 004', kaynak: 'Sipariş', lines: [ln(H1, 80), ln(NK, 1)] }),
+    F({ id: 52030, tarih: '2026-12-03', no: 'FTA2026000000040', hareket: 'FTA-201', tip: 'Alış', cari: '320 1 001', kaynak: 'Elle', vadeGun: 60, lines: [ln(K1, 200, { price: 120 }), ln(K2, 150, { price: 118 })] }),
+    F({ id: 52029, tarih: '2026-12-01', no: 'FTS2026000000108', cari: '120 1 002', irs: 'ZDI2026000000025', lines: [ln(K2, 14), ln(B1, 14)] }),
+    F({ id: 52028, tarih: '2026-11-27', no: 'FTS2026000000107', hareket: 'FTS-104', cari: '120 2 001', ...EUR, kaynak: 'Elle', vadeGun: 30, lines: [ln(NK, 1, { name: 'Kur Farkı', price: 86.4 })] }),
+    F({ id: 52027, tarih: '2026-11-24', no: 'FTS2026000000106', cari: '120 1 003', kaynak: 'Sipariş', durum: 'İptal', lines: [ln(Y1, 20)] }),
+    F({ id: 52026, tarih: '2026-11-20', no: 'FTS2026000000105', cari: '120 1 006', kaynak: 'Sipariş', lines: [ln(K1, 30), ln(R1, 30)] }),
+    F({ id: 52025, tarih: '2026-11-18', no: 'FTS2026000000104', cari: '120 1 010', lines: [ln(S1, 15), ln(U1, 20)] }),
+    F({ id: 52024, tarih: '2026-11-14', no: 'FTS2026000000103', cari: '120 1 005', kaynak: 'Elle', lines: [ln(B1, 25)] }),
+  ];
+
+  const HAREKET = {
+    'FTS-101': 'Satış Faturası', 'FTS-101-01': 'Satış Faturası (İhracat Kayıtlı)', 'FTS-102': 'İnternet Satış Faturası',
+    'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
+    'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)',
+  };
+  const tipOf = (hareket) => (String(hareket).startsWith('FTA') ? 'Alış' : 'Satış');
+  const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {};
+  const KDV = 0.2;
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (Array.isArray(saved)) return saved;
+    } catch (e) { /* yoksay */ }
+    return SEED.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l })) }));
+  }
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
+  }
+  const net = (r) => r.lines.reduce((s, l) => s + l.qty * l.price, 0);
+  const total = (r) => (r.total != null ? r.total : net(r) * (1 + KDV));
+  // Sıradaki fatura numarası: FTS/FTA + yıl + 9 hane
+  function nextNo(list, tip, year) {
+    const pre = (tip === 'Alış' ? 'FTA' : 'FTS') + year;
+    const max = list.filter((r) => r.no.startsWith(pre)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0);
+    return `${pre}${String(max + 1).padStart(9, '0')}`;
+  }
+  const nextId = (list) => list.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+  // Yeni faturayı listeye ekler (form ve Toplu Faturalandırma kullanır)
+  function add(rec) {
+    const list = load();
+    const r = { isyeri: 'ZDTEST', kurTip: 'Döviz Satış', kur: 1, durum: 'Taslak', ...rec };
+    r.id = r.id || nextId(list);
+    r.no = r.no || nextNo(list, r.tip || tipOf(r.hareket), (r.tarih || '2026').slice(0, 4));
+    const i = list.findIndex((x) => x.id === r.id);
+    if (i >= 0) list[i] = r; else list.push(r);
+    save(list);
+    return r;
+  }
+
+  window.FATURA = { load, save, add, net, total, nextNo, nextId, tipOf, HAREKET, CARI, KDV, KEY };
+})();

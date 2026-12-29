@@ -1,0 +1,94 @@
+/* =========================================================
+   girus · Sipariş, teklif ve talep kayıtları (satış ve satınalma)
+   Talep → teklif → sipariş → irsaliye zinciri satırlardaki kaynak bilgisiyle izlenir.
+   Satırda sevk: sevk edilen miktar, kapali: kalan miktar kapatıldı demektir.
+   ========================================================= */
+(() => {
+  const KEY = 'girus.siparisList.v1';
+  /* ---------- Örnek siparişler ---------- */
+  const K1 = { code: 'KOL-00000000001', name: 'Altın Kaplama Çelik Zirkon Minimal Kolye 40cm', unit: 'Adet', depot: 'DP001', price: 200 };
+  const K2 = { code: 'KOL-00000000002', name: 'Altın Kaplama Çelik Zirkon Minimal Küpe', unit: 'Adet', depot: 'DP001', price: 200 };
+  const B1 = { code: 'BLZ-002', name: 'Çelik Bileklik', unit: 'Adet', depot: 'DP002', price: 145 };
+  const Y1 = { code: 'YZK-010', name: 'Taşlı Yüzük', unit: 'Adet', depot: 'DP002', price: 320 };
+  const U1 = { code: 'KUP-005', name: 'Gümüş Halka Küpe', unit: 'Çift', depot: 'DP001', price: 180 };
+  const S1 = { code: 'SET-001', name: 'Kolye-Küpe Hediye Seti', unit: 'Set', depot: 'DP001', price: 540 };
+  const H1 = { code: 'HLH-012', name: 'İnce Zincir Halhal', unit: 'Adet', depot: 'DP002', price: 110 };
+  const ln = (b, qty, o = {}) => ({ ...b, qty, ...o });
+  const O = (o) => ({ isyeri: 'ZDTEST', hareket: 'SSP-101', para: 'TRY', kurTip: 'Döviz Satış', kur: 1, temsilci: 'CURGEN', durum: 'Açık', ...o });
+  const EUR = { para: 'EUR', kur: 38.6215 }, USD = { para: 'USD', kur: 35.1840 };
+  const SEED = [
+    O({ id: 7101, no: 'SSP2026000000231', tarih: '2026-12-28', cari: '120 1 001', lines: [ln(K1, 40), ln(K2, 40)] }),
+    O({ id: 7102, no: 'SSP2026000000230', tarih: '2026-12-27', cari: '120 1 004', temsilci: 'AYILMAZ', lines: [ln(H1, 120), ln(B1, 60)] }),
+    O({ id: 7103, no: 'SSP2026000000229', tarih: '2026-12-27', cari: '120 1 002', lines: [ln(Y1, 24)] }),
+    O({ id: 7104, no: 'SSP2026000000228', tarih: '2026-12-26', cari: '120 2 001', hareket: 'SSP-102', ...EUR, temsilci: 'EDEMIR', lines: [ln(S1, 80, { price: 14.2 })] }),
+    O({ id: 7105, no: 'SSP2026000000227', tarih: '2026-12-24', cari: '120 1 003', lines: [ln(U1, 50), ln(S1, 12)] }),
+    O({ id: 7106, no: 'SSP2026000000226', tarih: '2026-12-23', cari: '120 1 006', temsilci: 'AYILMAZ', lines: [ln(K2, 36), ln(B1, 36)] }),
+    O({ id: 7107, no: 'SSP2026000000225', tarih: '2026-12-22', cari: '120 3 001', hareket: 'SSP-102', ...USD, temsilci: 'EDEMIR', lines: [ln(K1, 150, { price: 5.1 })] }),
+    O({ id: 7108, no: 'SSP2026000000224', tarih: '2026-12-20', cari: '120 1 010', lines: [ln(Y1, 10), ln(U1, 20), ln(H1, 30)] }),
+    O({ id: 7109, no: 'SSP2026000000223', tarih: '2026-12-19', cari: '120 1 005', temsilci: 'MKAYA', lines: [ln(S1, 18)] }),
+    O({ id: 7110, no: 'SSP2026000000222', tarih: '2026-12-18', cari: '120 1 001', hareket: 'SSP-103', lines: [ln(B1, 80)] }),
+    O({ id: 7111, no: 'SSP2026000000221', tarih: '2026-12-16', cari: '120 1 004', temsilci: 'AYILMAZ', durum: 'Sevk Edildi', lines: [ln(K1, 20, { sevk: 20 })] }),
+  ];
+  const HAREKET = { 'SSP-101': 'Yurt İçi Satış Siparişi', 'SSP-102': 'İhracat Siparişi', 'SSP-103': 'Bayi Siparişi' };
+  const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {}, Y = '2026';
+  const kalan = (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.sevk || 0))), net = (r) => r.lines.reduce((t, l) => t + l.qty * l.price * (1 - (l.isk || 0) / 100), 0);
+  const TEMSILCI = [{ v: 'CURGEN', n: 'Çiğdem Ürgen' }, { v: 'AYILMAZ', n: 'Ahmet Yılmaz' }, { v: 'EDEMIR', n: 'Elif Demir' }, { v: 'MKAYA', n: 'Mert Kaya' }];
+  // Aynı arayüzle çalışan kayıt deposu
+  function depo(key, on, seed, o = {}) {
+    const ld = () => { try { const x = JSON.parse(localStorage.getItem(key) || 'null'); if (Array.isArray(x)) return x; } catch (e) { /* yoksay */ } return JSON.parse(JSON.stringify(seed)); }, sv = (l) => { try { localStorage.setItem(key, JSON.stringify(l)); } catch (e) { /* yoksay */ } };
+    const no = (l, y) => `${on}${y}${String(l.filter((r) => r.no.startsWith(on + y)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0) + 1).padStart(9, '0')}`;
+    return { CARI, load: ld, save: sv, nextNo: no, net, total: (r) => net(r) * 1.2, kalan, ...o,
+      ekle(r) { const l = ld(), x = { isyeri: 'ZDTEST', ...r, id: l.reduce((m, y) => Math.max(m, y.id), o.ilk || 0) + 1, no: r.no || no(l, r.tarih.slice(0, 4)) }; l.push(x); sv(l); return x; },
+      guncelle(id, f) { const l = ld(), r = l.find((x) => x.id === id); if (!r) return null; f(r); sv(l); return r; } };
+  }
+  // Satırlardan belge durumu: açık satır kalmadıysa sevk edildi ya da kapalı
+  const durumla = (r) => { r.durum = r.lines.some((l) => kalan(l) > 0) ? 'Açık' : r.lines.some((l) => l.sevk) || r.lines.every((l) => !l.kapali) ? 'Sevk Edildi' : 'Kapalı'; return r; };
+  const etiket = (r, alis) => (r.durum === 'Açık' ? (r.lines.some((l) => l.sevk) ? (alis ? 'Kısmi teslim' : 'Kısmi sevk') : 'Açık') : r.durum === 'Kapalı' ? 'Kapalı' : alis ? 'Teslim alındı' : 'Sevk edildi');
+  // L: [{ code, qty }] sevk edilen miktarları sipariş satırlarına işler
+  function sevkIsle(D, no, L) { const l = D.load(), r = l.find((x) => x.no === no); if (!r) return; L.forEach((s) => { let q = s.qty; r.lines.filter((x) => x.code === s.code).forEach((x) => { const m = Math.min(q, kalan(x)); x.sevk = (x.sevk || 0) + m; q -= m; }); }); durumla(r); D.save(l); }
+
+  const A = (o) => ({ isyeri: 'ZDTEST', hareket: 'SAS-101', para: 'TRY', kur: 1, temsilci: 'CURGEN', durum: 'Açık', ...o });
+  const SATIS = depo(KEY, 'SSP', SEED, { HAREKET, TEMSILCI, durumla, etiket, sevkIsle, tipOf: () => 'Satış' });
+  const ALIS = depo('girus.alisSiparisList.v1', 'SAS', [
+    A({ id: 8101, no: `SAS${Y}000000028`, tarih: `${Y}-12-08`, cari: '320 1 001', teslim: `${Y}-12-20`, lines: [ln(K1, 250, { price: 120, sevk: 150 })] }),
+    A({ id: 8102, no: `SAS${Y}000000029`, tarih: `${Y}-12-14`, cari: '320 1 002', teslim: `${Y}-12-24`, durum: 'Sevk Edildi', lines: [ln(B1, 300, { price: 62, sevk: 300 }), ln(H1, 200, { price: 41, sevk: 200 })] }),
+    A({ id: 8103, no: `SAS${Y}000000030`, tarih: `${Y}-12-21`, cari: '320 1 002', teslim: `${Y}-12-30`, teklif: `ATK${Y}000000011`, lines: [ln(Y1, 100, { price: 198, talep: `TLP${Y}000000014`, teklif: `ATK${Y}000000011` })] }),
+    A({ id: 8104, no: `SAS${Y}000000031`, tarih: `${Y}-12-26`, cari: '320 1 001', teslim: `${Y}-12-15`, lines: [ln(U1, 200, { price: 104 })] }),
+  ], { HAREKET: { 'SAS-101': 'Yurt İçi Alış Siparişi', 'SAS-102': 'İthalat Siparişi' }, TEMSILCI, durumla, etiket, sevkIsle, tipOf: () => 'Alış' });
+  const S = (o) => ({ isyeri: 'ZDTEST', hareket: 'TKL-101', para: 'TRY', kur: 1, temsilci: 'CURGEN', rev: 0, durum: 'Açık', ...o });
+  const SATISTEKLIF = depo('girus.teklifList.v1', 'TKL', [
+    S({ id: 9001, no: `TKL${Y}000000061`, tarih: `${Y}-12-22`, gecer: `${Y}-12-31`, cari: '120 1 003', rev: 1, lines: [ln(S1, 60, { isk: 5 }), ln(K2, 40)] }),
+    S({ id: 9002, no: `TKL${Y}000000062`, tarih: `${Y}-12-26`, gecer: `${+Y + 1}-01-10`, cari: '120 2 001', hareket: 'TKL-102', ...EUR, temsilci: 'EDEMIR', lines: [ln(S1, 150, { price: 14 })] }),
+    S({ id: 9003, no: `TKL${Y}000000058`, tarih: `${Y}-12-12`, gecer: `${Y}-12-20`, cari: '120 1 004', temsilci: 'AYILMAZ', durum: 'Kapalı', neden: 'Fiyat yüksek bulundu', lines: [ln(H1, 300, { isk: 10, kapali: true, neden: 'Fiyat yüksek bulundu' })] }),
+  ], { HAREKET: { 'TKL-101': 'Satış Teklifi', 'TKL-102': 'İhracat Teklifi' }, TEMSILCI, tipOf: () => 'Satış', ilk: 9000 });
+  const T0 = (o) => S({ hareket: 'ATK-101', ...o }), REF = `TRF${Y}000005`;
+  const ALISTEKLIF = depo('girus.alisTeklifList.v1', 'ATK', [
+    T0({ id: 9501, no: `ATK${Y}000000010`, ref: `TRF${Y}000004`, tarih: `${Y}-12-18`, cari: '320 1 001', durum: 'Reddedildi', neden: 'Fiyat yüksek', teslim: `${Y}-12-29`, lines: [ln(Y1, 100, { price: 205, talep: `TLP${Y}000000014` })] }),
+    T0({ id: 9502, no: `ATK${Y}000000011`, ref: `TRF${Y}000004`, tarih: `${Y}-12-18`, cari: '320 1 002', durum: 'Siparişe dönüştü', siparis: `SAS${Y}000000030`, teslim: `${Y}-12-30`, lines: [ln(Y1, 100, { price: 198, talep: `TLP${Y}000000014` })] }),
+    T0({ id: 9503, no: `ATK${Y}000000012`, ref: REF, tarih: `${Y}-12-27`, cari: '320 1 001', teslim: `${+Y + 1}-01-08`, lines: [ln(K2, 300, { price: 109, talep: `TLP${Y}000000015` }), ln(S1, 100, { price: 312, talep: `TLP${Y}000000015` })] }),
+    T0({ id: 9504, no: `ATK${Y}000000013`, ref: REF, tarih: `${Y}-12-27`, cari: '320 1 002', teslim: `${+Y + 1}-01-05`, lines: [ln(K2, 300, { price: 111.5, talep: `TLP${Y}000000015` }), ln(S1, 100, { price: 298, talep: `TLP${Y}000000015` })] }),
+  ], { HAREKET: { 'ATK-101': 'Alış Teklifi', 'ATK-102': 'İthalat Teklifi' }, TEMSILCI, tipOf: () => 'Alış', ilk: 9500 });
+  // Satınalma talebi: sip = siparişe bağlanan miktar. Talep formu: karsi = karşılanan miktar, iz = nasıl karşılandığı
+  const P = (o) => ({ isyeri: 'ZDTEST', depo: 'DP001', isteyen: 'Elif Demir', onay: 'Onaylandı', acik: '', ...o }), pl = (b, qty, o = {}) => ({ code: b.code, name: b.name, unit: b.unit, qty, fiyat: 0, sip: 0, ...o });
+  const TALEP = depo('girus.talepList.v1', 'TLP', [
+    P({ id: 6101, no: `TLP${Y}000000014`, tarih: `${Y}-12-16`, ihtiyac: `${Y}-12-30`, acik: 'Yılbaşı stoku', lines: [pl(Y1, 100, { fiyat: 205, sip: 100 })] }),
+    P({ id: 6102, no: `TLP${Y}000000015`, tarih: `${Y}-12-26`, ihtiyac: `${+Y + 1}-01-10`, form: `TFR${Y}000000007`, acik: 'Ocak kampanyası', lines: [pl(K2, 300, { fiyat: 112 }), pl(S1, 100, { fiyat: 322 })] }),
+    P({ id: 6103, no: `TLP${Y}000000016`, tarih: `${Y}-12-27`, ihtiyac: `${+Y + 1}-01-15`, depo: 'DP002', isteyen: 'Mert Kaya', onay: 'Onay bekliyor', lines: [pl(H1, 250, { fiyat: 41 })] }),
+    P({ id: 6104, no: `TLP${Y}000000017`, tarih: `${Y}-12-28`, ihtiyac: `${+Y + 1}-01-20`, isteyen: 'Ahmet Yılmaz', lines: [pl(B1, 200, { fiyat: 62, cari: '320 1 002' })] }),
+  ], { kalan: (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.sip || 0))), ilk: 6100 });
+  const FORM = depo('girus.talepForm.v1', 'TFR', [
+    P({ id: 5101, no: `TFR${Y}000000007`, tarih: `${Y}-12-24`, ihtiyac: `${+Y + 1}-01-10`, depo: 'DP001', bolum: 'Pazarlama', acik: 'Ocak kampanyası', lines: [pl(K2, 300, { karsi: 300, iz: [{ tur: 'Satınalma talebi', no: `TLP${Y}000000015`, qty: 300, tarih: `${Y}-12-26` }] }), pl(S1, 100, { karsi: 100, iz: [{ tur: 'Satınalma talebi', no: `TLP${Y}000000015`, qty: 100, tarih: `${Y}-12-26` }] })] }),
+    P({ id: 5102, no: `TFR${Y}000000008`, tarih: `${Y}-12-27`, ihtiyac: `${Y}-12-31`, depo: 'DP002', bolum: 'Şube mağaza', isteyen: 'Mert Kaya', acik: 'Vitrin yenileme', lines: [pl(K1, 80), pl(U1, 60)] }),
+    P({ id: 5103, no: `TFR${Y}000000009`, tarih: `${Y}-12-28`, ihtiyac: `${+Y + 1}-01-05`, depo: 'DP001', bolum: 'Atölye', isteyen: 'Ahmet Yılmaz', lines: [pl(H1, 150)] }),
+  ], { kalan: (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.karsi || 0))), ilk: 5100 });
+
+  /* ---------- Fiyat listesinden fiyat ----------
+     Önce carinin fiyat grubuna ait liste, yoksa bütün carilere açık liste kullanılır. */
+  function fiyat({ code, cari = '', para = 'TRY', tarih, yon = 'Satış' }) {
+    const T = window.TANIM; if (!T) return null;
+    const G = T.load('cariFiyatGrup').filter((g) => g.aktif !== false && (g.cariler || []).some((c) => c.cari === cari)).map((g) => g.kod);
+    const L = T.load('fiyatListe').filter((l) => l.aktif !== false && l.yon === yon && l.para === para && l.bas <= tarih && (!l.bit || l.bit >= tarih) && (!l.grup || G.includes(l.grup))).sort((a, b) => (b.grup ? 1 : 0) - (a.grup ? 1 : 0) || b.bas.localeCompare(a.bas));
+    for (const l of L) { const x = l.lines.find((y) => y.code === code); if (x) return { fiyat: x.fiyat, isk: x.isk || 0, liste: l.ad }; } return null;
+  }
+  window.SIPARIS = { ...SATIS, fiyat }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
+})();
