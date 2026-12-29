@@ -197,11 +197,11 @@
     ] },
     { t: 'Satış Siparişi Yönetimi', ic: 'tag', items: [
       { t: 'Satış Siparişleri', items: [
-        { t: 'Satış Siparişleri', href: 'satis-siparis.html' },
+        { t: 'Satış Siparişleri', href: 'satis-siparis.html', also: ['satis-siparis-karti.html'] },
         { t: 'Satış Siparişi Kapama', href: 'satis-siparis-kapama.html' },
       ] },
       { t: 'Teklif Yönetimi', items: [
-        { t: 'Satış Teklifleri', href: 'satis-teklif.html' },
+        { t: 'Satış Teklifleri', href: 'satis-teklif.html', also: ['satis-teklif-karti.html'] },
         { t: 'Satış Teklif Kapama', href: 'satis-teklif-kapama.html' },
       ] },
     ] },

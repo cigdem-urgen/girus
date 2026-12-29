@@ -205,7 +205,7 @@
   function risk(cari) {
     const poz = new Set(T.load('poz').filter((p) => p.risk && p.yon === 'Alınan').map((p) => p.kod)), bugun = O.today(), SP = window.SIPARIS, kr = (r) => r.kur || 1;
     const bek = cekLoad().filter((k) => k.giris === cari && poz.has(sonPoz(k).kod) && !(sonPoz(k).kod === 'CIR' && k.vade < bugun)), top = (l) => round2(l.reduce((t, k) => t + k.tutar * kr(k), 0));
-    const acik = Math.max(0, cariTl(cari)), cek = top(bek), irs = round2(I.load().filter((r) => r.cari === cari && r.durum === 'İrsaliye' && !/IRS-(105|201)/.test(r.hareket)).reduce((t, r) => t + I.total(r) * kr(r) * 1.2, 0)), sip = SP ? round2(SP.load().filter((r) => r.cari === cari && r.durum === 'Açık').reduce((t, r) => t + r.lines.reduce((u, l) => u + SP.kalan(l) * l.price * (1 - (l.isk || 0) / 100), 0) * kr(r) * 1.2, 0)) : 0;
+    const acik = Math.max(0, cariTl(cari)), cek = top(bek), irs = round2(I.load().filter((r) => r.cari === cari && r.durum === 'İrsaliye' && !/IRS-(105|201)/.test(r.hareket)).reduce((t, r) => t + I.total(r) * kr(r) * 1.2, 0)), sip = SP ? round2(SP.load().filter((r) => r.cari === cari && r.durum === 'Açık').reduce((t, r) => t + SP.kalanTutar(r) * kr(r), 0)) : 0;
     const l = T.load('riskLimit').find((x) => x.aktif !== false && x.cari === cari), k = l ? KUR[l.para] : 0;
     return { acik, cek, irs, sip, ciro: top(bek.filter((c) => c.keside === 'Ciro')), sahsi: top(bek.filter((c) => c.keside !== 'Ciro' && c.tur === 'Çek')), senet: top(bek.filter((c) => c.tur === 'Senet')), kars: top(cekLoad().filter((c) => c.giris === cari && sonPoz(c).kod === 'KRS')), limit: l ? { top: round2(l.limit * k), acik: round2((l.acikLimit || 0) * k), cek: round2((l.cekLimit || 0) * k), davranis: l.davranis } : null };
   }

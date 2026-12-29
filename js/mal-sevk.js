@@ -24,7 +24,7 @@
   let sayac = 0;
   const ORDERS = Object.entries(SIP).flatMap(([as, D]) => D.load().filter((r) => r.isyeri === 'ZDTEST').flatMap((r) => r.lines.map((l, i) => {
     const k = window.STOK.KART.find((x) => x.v === l.code), depo = k ? l.depot || r.depo || 'DP001' : '';
-    return { id: ++sayac, as, cari: r.cari, sipNo: r.no, sipTarih: r.tarih, sira: (i + 1) * 10, teslim: r.teslim || '', musSipNo: r.karsiNo || '', tip: k ? 'Stok' : 'Hizmet', kod: l.code, ad: l.name, manuel: '', birim: l.unit, miktar: l.qty, kalan: D.kalan(l), depo, depoMik: k ? window.STOK.mevcut(l.code, depo) : null, barkod: k ? k.barkod : '', seri: as === 'Satış' && l.code === 'SET-001', para: r.para, kur: r.kur, price: l.price * (1 - (l.isk || 0) / 100) };
+    return { id: ++sayac, as, cari: r.cari, sipNo: r.no, sipTarih: r.tarih, sira: (i + 1) * 10, teslim: r.teslim || '', musSipNo: r.karsiNo || '', tip: k ? 'Stok' : 'Hizmet', kod: l.code, ad: l.name, manuel: '', birim: l.unit, miktar: l.qty, kalan: D.kalan(l), depo, depoMik: k ? window.STOK.mevcut(l.code, depo) : null, barkod: k ? k.barkod : '', seri: as === 'Satış' && l.code === 'SET-001', para: r.para, kur: r.kur, price: D.birimNet(r, l) };
   })));
   const ADRESLER = {
     '120 1 001': [

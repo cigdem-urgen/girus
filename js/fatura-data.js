@@ -66,6 +66,8 @@
   function sil(id) {
     const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id));
     const I = window.IRSALIYE; if (r.irs && I) { const n = String(r.irs).split(/,\s*/), il = I.load(); il.forEach((x) => { if (n.includes(x.no)) x.durum = 'İrsaliye'; }); I.save(il); }
+    // Doğrudan siparişten kesildiyse miktar siparişe geri döner
+    if (r.siparis && !r.irs && window.SIPARIS && window.SIPARIS.sevkFark) window.SIPARIS.sevkFark(r.siparis, r.lines, []);
   }
   const total = (r) => (r.total != null ? r.total : net(r) * (1 + KDV));
   // Sıradaki fatura numarası: FTS/FTA + yıl + 9 hane

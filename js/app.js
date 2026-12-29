@@ -862,6 +862,8 @@
     USD: { 'Döviz Satış': 34.85, 'Döviz Alış': 34.71, 'Efektif Satış': 34.92, 'Efektif Alış': 34.64 },
     EUR: { 'Döviz Satış': 36.42, 'Döviz Alış': 36.27, 'Efektif Satış': 36.5, 'Efektif Alış': 36.2 },
   };
+  // Günlük Kur ekranındaki son değerler varsa onlar kullanılır
+  if (window.TANIM) try { window.TANIM.load('kur').slice().sort((a, b) => a.tarih.localeCompare(b.tarih)).forEach((r) => { if (RATES[r.doviz] && r.kur) RATES[r.doviz][r.tip] = +r.kur; }); } catch (e) { /* tanım yoksa örnek kurlar kalır */ }
   const fmt6 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
   const paraBirimi = $('#paraBirimi');
   const kurTipi = $('#kurTipi');
@@ -2204,7 +2206,7 @@
   let draftLoading = false;
   let draftArmed = false;
   // Kayıtlı bir irsaliye açıkken taslak yazılmaz (yeni irsaliye taslağını ezmesin)
-  let noDraft = /[?&](id|kopya)=/.test(location.search); // ilk açılıştaki hesaplamalar taslak yazmasın; kullanıcı bir şey değiştirince başlar
+  let noDraft = /[?&](id|kopya|irsaliye|siparis)=/.test(location.search); // ilk açılıştaki hesaplamalar taslak yazmasın; kullanıcı bir şey değiştirince başlar
 
   const draftFields = () => $$('#page input[id], #page select[id], #page textarea[id]')
     .filter((el) => el.id !== 'lineSearch' && !el.closest('#linesBody') && el.type !== 'file');
@@ -2317,7 +2319,7 @@
     setVal('#hesapKodu', r.cari); setVal('#cariAdi', D.CARI[r.cari] || '');
     setVal('#sevkCari', r.cari); setVal('#eCariUnvan', D.CARI[r.cari] || '');
     if (irsMode === 'kopya') {
-      setVal('#belgeTarihi', '2026-12-28'); setVal('#belgeNo', '');
+      setVal('#belgeTarihi', window.ORTAK.today()); setVal('#belgeNo', '');
     } else {
       setVal('#belgeTarihi', r.tarih); setVal('#belgeNo', r.no);
       setVal('#seri', r.no.slice(0, 3));
@@ -2369,8 +2371,9 @@
       $('#t-fatura').click();
       return toast(`${no} numaralı irsaliye zaten var`, 'error');
     }
+    const eskiL = irsRec ? irsRec.lines : [], sip = sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
     const rec = {
-      ...(irsRec || { id: list.reduce((m, r) => Math.max(m, r.id), 0) + 1, durum: 'İrsaliye' }),
+      ...(irsRec || { id: list.reduce((m, r) => Math.max(m, r.id), 0) + 1, durum: 'İrsaliye', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket: $('#hareketKodu').value.trim(), cari: $('#hesapKodu').value.trim(),
       tarih: $('#belgeTarihi').value, saat: $('#belgeSaat').value, no, para: $('#paraBirimi').value, kur: parseNum($('#kur').value) || 1,
       matrah: state.matrah, total: state.genel, form: formAl(), lines: satirAl(),
@@ -2378,6 +2381,7 @@
     const i = list.findIndex((r) => r.id === rec.id);
     if (i >= 0) list[i] = rec; else list.push(rec);
     D.save(list);
+    if (sip) window.SIPARIS.sevkFark(sip, eskiL, rec.lines);
     const isNew = !irsRec;
     irsRec = rec;
     noDraft = true;
@@ -2387,7 +2391,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setIrsHead('duzelt'); kartKur('duzelt');
-    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}`, 'success');
+    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}`, 'success');
     return rec.id;
   }
 
@@ -2405,17 +2409,19 @@
       return toast(`${typed} numaralı fatura zaten var`, 'error');
     }
     const no = typed || (irsRec ? irsRec.no : F.nextNo(list, tip, ($('#belgeTarihi').value || '2026').slice(0, 4)));
+    const eskiL = irsRec ? irsRec.lines : [], sip = irsRec && irsRec.irs ? '' : sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
     const rec = {
-      ...(irsRec || { id: F.nextId(list), durum: 'Taslak' }),
+      ...(irsRec || { id: F.nextId(list), durum: 'Taslak', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket, tip, cari: $('#hesapKodu').value.trim(),
       tarih: $('#belgeTarihi').value, vade: $('#vadeTarihi').value || $('#belgeTarihi').value, no,
       para: $('#paraBirimi').value, kurTip: $('#kurTipi') ? $('#kurTipi').value : '', kur: parseNum($('#kur').value) || 1,
-      kaynak: kaynakIrs ? 'İrsaliye' : irsRec ? irsRec.kaynak : 'Elle', irs: kaynakIrs ? kaynakIrs.no : irsRec ? irsRec.irs || '' : '',
+      kaynak: kaynakIrs ? 'İrsaliye' : kaynakSip ? 'Sipariş' : irsRec ? irsRec.kaynak : 'Elle', irs: kaynakIrs ? kaynakIrs.no : irsRec ? irsRec.irs || '' : '',
       matrah: state.matrah, total: state.genel, form: formAl(), lines: satirAl(),
     };
     const i = list.findIndex((r) => r.id === rec.id);
     if (i >= 0) list[i] = rec; else list.push(rec);
     F.save(list);
+    if (sip) window.SIPARIS.sevkFark(sip, eskiL, rec.lines);
     if (kaynakIrs && window.IRSALIYE) {
       const il = window.IRSALIYE.load();
       const x = il.find((r) => r.id === kaynakIrs.id);
@@ -2430,7 +2436,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setFatHead('duzelt'); kartKur('duzelt');
-    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : ''}`, 'success');
+    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}`, 'success');
     return rec.id;
   }
 
@@ -2447,7 +2453,7 @@
       $('#btnCreate').before(back);
     }
     back.href = irsRec ? `fatura.html?sec=${irsRec.id}` : 'fatura.html';
-    if (kaynakIrs && !irsRec) return;
+    if ((kaynakIrs || kaynakSip) && !irsRec) return;
     const no = irsRec ? irsRec.no : '';
     const cur = $('.breadcrumb [aria-current]');
     if (cur) cur.textContent = mode === 'incele' ? 'İncele' : mode === 'duzelt' ? 'Düzelt' : 'Yeni Fatura';
@@ -2462,6 +2468,7 @@
     const no = irsRec ? irsRec.no : '';
     $('#docTitle').textContent = { yeni: 'Yeni İrsaliye', kopya: 'Yeni İrsaliye (kopya)', duzelt: `İrsaliye · ${no}`, incele: `İrsaliye · ${no}` }[mode];
     $('#crumbCur').textContent = mode === 'incele' ? 'İncele' : mode === 'duzelt' ? 'Düzelt' : 'Yeni İrsaliye';
+    if (kaynakSip && !irsRec) { $('#docTitle').textContent = 'İrsaliye Oluştur · Siparişten'; $('#docSub').textContent = `${kaynakSip.no} siparişinde kalan miktarlar getirildi. İstemediğiniz satırı silin ya da miktarı azaltın; kalanı siparişte bekler.`; }
     if (mode === 'kopya') $('#docSub').textContent = 'Kalemler kopyalandı; belge numarası kaydedilince verilir.';
     if (irsRec && (mode === 'duzelt' || mode === 'incele')) $('#docSub').textContent = `${D.CARI[irsRec.cari] || irsRec.cari} · ${irsRec.durum}`;
     $('#btnListe').href = irsRec ? `irsaliye.html?sec=${irsRec.id}` : 'irsaliye.html';
@@ -2486,8 +2493,8 @@
       ek: !IRS && irsRec && E.yon(irsRec.hareket) === 'Satış' && irsRec.durum !== 'İptal' ? { ad: 'İptal Et', ikon: 'x', git: `fatura-iptal.html?yeni&belge=${encodeURIComponent(irsRec.no)}` } : null,
       kaydet: belgeKaydet, taslak: !!restoredAt && !irsRec,
       vazgec: () => { clearTimeout(draftTimer); noDraft = true; if (!irsRec) try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* yoksay */ } },
-      sil: () => (IRS ? STORE.save(STORE.load().filter((r) => r.id !== irsRec.id)) : STORE.sil(irsRec.id)),
-      silMetni: IRS ? '' : 'Fatura kalıcı olarak silinir. İrsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur.',
+      sil: () => STORE.sil(irsRec.id),
+      silMetni: IRS ? 'İrsaliye kalıcı olarak silinir. Siparişten geldiyse miktarı siparişe geri döner.' : 'Fatura kalıcı olarak silinir. İrsaliyeden geldiyse irsaliyesi yeniden faturalanabilir, siparişten geldiyse miktarı siparişe geri döner.',
       imza: () => JSON.stringify([formAl(), state.lines.map(({ selected, id, ...l }) => l)]),
     });
   }
@@ -2495,6 +2502,11 @@
   let restoredAt = null;
   // Faturaya dönüştürme: index.html?irsaliye=ID → irsaliye bilgileriyle dolu yeni fatura
   const kaynakIrs = !IRS && qs.get('irsaliye') && window.IRSALIYE ? window.IRSALIYE.load().find((x) => x.id === +qs.get('irsaliye')) : null;
+  const kaynakSip = !irsId && qs.get('siparis') && window.SIPARIS ? window.SIPARIS.load().find((x) => x.id === +qs.get('siparis') && x.durum === 'Açık') : null;
+  function sipNo() { return irsRec ? irsRec.siparis || '' : kaynakSip ? kaynakSip.no : ''; }
+  // Yeni belge bugünün tarihiyle açılır
+  if (!irsId) { const g = window.ORTAK.today(); setVal('#belgeTarihi', g); setVal('#fiiliSevk', g); if (vadeGun.value) syncVadeFromGun(); }
+  if (kaynakIrs || kaynakSip) { const h = IRS ? 'IRS-101' : 'FTS-101'; setVal('#hareketKodu', h); setVal('#hareketAdi', STORE.HAREKET[h]); }
   if (kaynakIrs) {
     LISTS.cari.rows = Object.entries(window.IRSALIYE.CARI).map(([k, n]) => [k, n, 'İstanbul']).concat(LISTS.cari.rows);
     const r = kaynakIrs;
@@ -2513,6 +2525,28 @@
     $('.page-head h1').textContent = 'Fatura Oluştur · İrsaliyeden';
     $('.page-head p').textContent = `${r.no} numaralı irsaliyenin cari ve kalemleri getirildi. Faturayı oluşturunca irsaliye faturalandı olarak işaretlenir.`;
   }
+  // Siparişten irsaliye ya da fatura: ?siparis=ID → siparişte kalan miktarlarla dolu yeni belge
+  if (kaynakSip) {
+    const r = kaynakSip, SP = window.SIPARIS, C = window.IRSALIYE.CARI, K = { 20: 'KDV20', 10: 'KDV10', 1: 'KDV01', 0: 'KDV00' };
+    LISTS.cari.rows = Object.entries(C).map(([k, n]) => [k, n, 'İstanbul']).concat(LISTS.cari.rows);
+    draftLoading = true;
+    setVal('#hesapKodu', r.cari); setVal('#cariAdi', C[r.cari] || ''); setVal('#sevkCari', r.cari); setVal('#eCariUnvan', C[r.cari] || '');
+    ['#vergiNo', '#vergiDairesi', '#satisTemsilcisi', '#fAdres1', '#fVkn', '#sevkAdres1', '#eVergiDairesi', '#eVergiNo'].forEach((x) => setVal(x, ''));
+    if (r.sevkAdres) r.sevkAdres.forEach((a, i) => setVal(`#sevkAdres${i + 1}`, a));
+    setVal('#paraBirimi', r.para); setVal('#kaynak', 'Sipariş');
+    setVal('#isk1', ''); if ($('#isk1')) $('#isk1').dispatchEvent(new Event('change', { bubbles: true }));
+    // Sipariş iskontoları satır iskontosunda toplanır
+    const isk = (l) => Math.round((1 - (SP.birimNet(r, l) / (l.price / (r.kdvDahil ? 1 + SP.kdvOr(l) / 100 : 1)) || 0)) * 1e8) / 1e6;
+    state.lines = r.lines.filter((l) => SP.kalan(l) > 0).map((l) => newLine({ code: l.code, name: l.name, depot: l.depot || r.depo || 'DP001', unit: l.unit, qty: SP.kalan(l), price: l.price, disc: l.price ? isk(l) : 0, vatMode: r.kdvDahil ? 'Dahil' : 'Hariç', vatCode: K[SP.kdvOr(l)] || 'KDV20', currency: r.para, refNo: r.no, soNo: r.no, ...(l.muh ? { type: 'Hizmet' } : {}) }));
+    applyCurrency();
+    if (r.para !== 'TRY' && r.kurSec === 'siparis') setVal('#kur', fmtKur(r.kur));
+    if (!IRS && r.vade != null) { setVal('#vadeGun', r.vade); $('#vadeGun').dispatchEvent(new Event('input', { bubbles: true })); $('#vadeGun').dispatchEvent(new Event('change', { bubbles: true })); }
+    draftLoading = false;
+    if (!IRS) {
+      $('.page-head h1').textContent = 'Fatura Oluştur · Siparişten';
+      $('.page-head p').textContent = `${r.no} siparişinde kalan miktarlar getirildi. İstemediğiniz satırı silin ya da miktarı azaltın; kalanı siparişte bekler.`;
+    }
+  }
   if (STORE && irsId && !kaynakIrs) {
     const r = STORE.load().find((x) => x.id === irsId);
     if (r) {
@@ -2521,7 +2555,7 @@
     } else {
       toast(`${IRS ? 'İrsaliye' : 'Fatura'} bulunamadı; yeni ${DOC_LBL} açıldı`, 'error');
     }
-  } else if (!kaynakIrs) {
+  } else if (!kaynakIrs && !kaynakSip) {
     restoredAt = loadDraft();
   }
   if (!IRS && STORE) setFatHead(irsRec ? irsMode : irsMode === 'kopya' ? 'kopya' : 'yeni');

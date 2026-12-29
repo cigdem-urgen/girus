@@ -29,12 +29,15 @@
   document.addEventListener('DOMContentLoaded', () => { const b = ss.al(FLAS); if (b) { ss.sil(FLAS); setTimeout(() => toast(b[0], b[1]), 150); } });
 
   /* ---------- Onay penceresi ---------- */
-  const onay = ({ baslik, metin, evet, hayir = 'Vazgeç', tehlike }) => new Promise((bitti) => {
+  const onay = ({ baslik, metin, evet, hayir = 'Vazgeç', tehlike, form, kontrol }) => new Promise((bitti) => {
     const once = document.activeElement, d = document.createElement('dialog'); d.className = 'km-onay';
     d.setAttribute('aria-labelledby', 'kmOnayB');
-    d.innerHTML = `<h2 id="kmOnayB">${esc(baslik)}</h2><p>${esc(metin)}</p><div><button class="btn" type="button" data-v="0">${esc(hayir)}</button><button class="btn ${tehlike ? 'btn--danger' : 'btn--primary'}" type="button" data-v="1">${esc(evet)}</button></div>`;
+    d.innerHTML = `<h2 id="kmOnayB">${esc(baslik)}</h2><p>${esc(metin)}</p>${form ? `<form>${form}</form>` : ''}<div class="km-onay__d"><button class="btn" type="button" data-v="0">${esc(hayir)}</button><button class="btn ${tehlike ? 'btn--danger' : 'btn--primary'}" type="button" data-v="1">${esc(evet)}</button></div>`;
     const kapat = (v) => { d.remove(); if (once && once.isConnected) once.focus({ preventScroll: true }); bitti(v); };
-    d.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) kapat(b.dataset.v === '1'); });
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) b.dataset.v === '1' ? tamam() : kapat(false); });
+    // form verildiyse onay, alan değerlerini döndürür
+    const tamam = () => { if (!form) return kapat(true); const v = Object.fromEntries(new FormData(d.querySelector('form'))), h = kontrol && kontrol(v); if (h) return toast(h, 'error'); kapat(v); };
+    if (form) d.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); tamam(); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); kapat(false); });
     document.body.appendChild(d); d.showModal(); d.querySelector('[data-v="0"]').focus();
   });
@@ -100,7 +103,7 @@
     h.insertAdjacentHTML('beforeend', `<span class="km-mod km-mod--${o.mod === 'kopya' ? 'yeni' : o.mod}">${{ incele: 'İncele', duzelt: 'Düzelt', yeni: 'Yeni', kopya: 'Kopya' }[o.mod]}</span>`);
     if (p) { const e = $('.km-kilit', p); if (e) e.remove(); if (inc && o.kilit) p.insertAdjacentHTML('beforeend', `<span class="km-kilit"> · ${esc(o.kilit)}</span>`); }
     document.body.classList.toggle('is-view-only', inc);
-    if (inc) kilitle();
+    if (inc) { kilitle(); setTimeout(() => $$('main input[type="date"], main input[type="time"]').forEach((e) => e.classList.toggle('km-bos', !e.value)), 60); }
   }
   // Salt okunur modda sonradan çizilen satır ve paneller de kapalı kalır
   function kilitle() {

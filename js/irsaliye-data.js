@@ -63,5 +63,8 @@
   }
   const total = (r) => (r.matrah != null ? r.matrah : 0) || r.lines.reduce((s, l) => s + l.qty * l.price, 0);
 
-  window.IRSALIYE = { load, save, total, CARI, HAREKET, KEY };
+  // Siler; siparişten geldiyse sevk edilen miktar siparişe geri döner
+  function sil(id) { const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id)); if (r.siparis && window.SIPARIS && window.SIPARIS.sevkFark) window.SIPARIS.sevkFark(r.siparis, r.lines, []); }
+
+  window.IRSALIYE = { sil, load, save, total, CARI, HAREKET, KEY };
 })();

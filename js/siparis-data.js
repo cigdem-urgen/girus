@@ -31,21 +31,52 @@
   ];
   const HAREKET = { 'SSP-101': 'Yurt İçi Satış Siparişi', 'SSP-102': 'İhracat Siparişi', 'SSP-103': 'Bayi Siparişi' };
   const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {}, Y = '2026';
-  const kalan = (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.sevk || 0))), net = (r) => r.lines.reduce((t, l) => t + l.qty * l.price * (1 - (l.isk || 0) / 100), 0);
+  const kalan = (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.sevk || 0)));
+
+  /* ---------- Tutar hesabı ----------
+     Satır: miktar × fiyat (KDV dahilse vergi ayrılır) − satır iskontosu, belge para biriminde 2 haneye yuvarlanır.
+     Belge iskontoları (isk1 → isk2 → isk3) sırayla, sipariş altı iskonto en son düşülür; KDV kalan tutardan hesaplanır.
+     TL karşılığı: mal tutarı satır satır çevrilip toplanır, diğer tutarlar kurla çarpılıp yuvarlanır. */
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const kdvOr = (l) => { if (l.kdv != null) return +l.kdv; const S = window.STOK, T = window.TANIM, k = (S && S.KART.find((x) => x.v === l.code)) || (T && T.load('hizmet').find((x) => x.kod === l.code)); return k && k.kdv != null ? +k.kdv : 20; };
+  const belgeCarpan = (r) => (r.iskler || []).reduce((c, x) => c * (1 - (+x || 0) / 100), 1);
+  const haric = (r, l) => (+l.price || 0) / (r.kdvDahil ? 1 + kdvOr(l) / 100 : 1);
+  // Bütün iskontolardan sonraki KDV hariç birim fiyat
+  const birimNet = (r, l) => haric(r, l) * (1 - (l.isk || 0) / 100) * belgeCarpan(r) * (1 - (+r.altIsk || 0) / 100);
+  function hesap(r) {
+    const kur = r.para === 'TRY' ? 1 : +r.kur || 1, f = belgeCarpan(r), a = 1 - (+r.altIsk || 0) / 100; let brut = 0, net0 = 0, kdv = 0, brutTl = 0;
+    const satir = r.lines.map((l) => { const b = r2((+l.qty || 0) * haric(r, l)), n = r2((+l.qty || 0) * haric(r, l) * (1 - (l.isk || 0) / 100)), k = r2(n * f * a * kdvOr(l) / 100); brut += b; net0 += n; kdv += k; brutTl += r2(b * kur); return { brut: b, net: n, kdv: k }; });
+    brut = r2(brut); net0 = r2(net0); kdv = r2(kdv); const bi = r2(net0 * (1 - f)), alt = r2((net0 - bi) * (1 - a)), isk = r2(brut - net0 + bi), net = r2(net0 - bi - alt), genel = r2(net + kdv);
+    const tl = { brut: r2(brutTl), isk: r2(isk * kur), alt: r2(alt * kur), kdv: r2(kdv * kur) }; tl.genel = r2(tl.brut - tl.isk - tl.alt + tl.kdv);
+    return { brut, isk, alt, net, kdv, genel, tl, satir };
+  }
+  const net = (r) => hesap(r).net, kalanNet = (r) => r.lines.reduce((t, l) => t + kalan(l) * birimNet(r, l), 0), kalanTutar = (r) => r2(r.lines.reduce((t, l) => t + kalan(l) * birimNet(r, l) * (1 + kdvOr(l) / 100), 0));
   const TEMSILCI = [{ v: 'CURGEN', n: 'Çiğdem Ürgen' }, { v: 'AYILMAZ', n: 'Ahmet Yılmaz' }, { v: 'EDEMIR', n: 'Elif Demir' }, { v: 'MKAYA', n: 'Mert Kaya' }];
   // Aynı arayüzle çalışan kayıt deposu
   function depo(key, on, seed, o = {}) {
     const ld = () => { try { const x = JSON.parse(localStorage.getItem(key) || 'null'); if (Array.isArray(x)) return x; } catch (e) { /* yoksay */ } return JSON.parse(JSON.stringify(seed)); }, sv = (l) => { try { localStorage.setItem(key, JSON.stringify(l)); } catch (e) { /* yoksay */ } };
     const no = (l, y) => `${on}${y}${String(l.filter((r) => r.no.startsWith(on + y)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0) + 1).padStart(9, '0')}`;
-    return { CARI, load: ld, save: sv, nextNo: no, net, total: (r) => net(r) * 1.2, kalan, ...o,
+    return { CARI, load: ld, save: sv, nextNo: no, net, total: (r) => hesap(r).genel, kalan, hesap, birimNet, kdvOr, kalanNet, kalanTutar, ...o,
       ekle(r) { const l = ld(), x = { isyeri: 'ZDTEST', ...r, id: l.reduce((m, y) => Math.max(m, y.id), o.ilk || 0) + 1, no: r.no || no(l, r.tarih.slice(0, 4)) }; l.push(x); sv(l); return x; },
       guncelle(id, f) { const l = ld(), r = l.find((x) => x.id === id); if (!r) return null; f(r); sv(l); return r; } };
   }
   // Satırlardan belge durumu: açık satır kalmadıysa sevk edildi ya da kapalı
   const durumla = (r) => { r.durum = r.lines.some((l) => kalan(l) > 0) ? 'Açık' : r.lines.some((l) => l.sevk) || r.lines.every((l) => !l.kapali) ? 'Sevk Edildi' : 'Kapalı'; return r; };
-  const etiket = (r, alis) => (r.durum === 'Açık' ? (r.lines.some((l) => l.sevk) ? (alis ? 'Kısmi teslim' : 'Kısmi sevk') : 'Açık') : r.durum === 'Kapalı' ? 'Kapalı' : alis ? 'Teslim alındı' : 'Sevk edildi');
+  const etiket = (r, alis) => (r.durum === 'Açık' ? (r.lines.some((l) => l.sevk) ? (alis ? 'Kısmi teslim' : 'Kısmi sevk') : 'Açık') : r.durum === 'Kapalı' || r.lines.some((l) => l.kapali) ? 'Kapalı' : alis ? 'Teslim alındı' : 'Sevk edildi');
   // L: [{ code, qty }] sevk edilen miktarları sipariş satırlarına işler
   function sevkIsle(D, no, L) { const l = D.load(), r = l.find((x) => x.no === no); if (!r) return; L.forEach((s) => { let q = s.qty; r.lines.filter((x) => x.code === s.code).forEach((x) => { const m = Math.min(q, kalan(x)); x.sevk = (x.sevk || 0) + m; q -= m; }); }); durumla(r); D.save(l); }
+  /* Siparişten gelen irsaliye ya da fatura değişince sipariş de güncellenir.
+     eski / yeni: belgenin önceki ve şimdiki satırları; silmede yeni boştur. */
+  const depoOf = (no) => (String(no).startsWith('SAS') ? window.ALISSIPARIS : window.SIPARIS), topla = (L) => (L || []).reduce((m, l) => { m[l.code] = (m[l.code] || 0) + (+l.qty || 0); return m; }, {});
+  function sevkFark(no, eski, yeni) {
+    const D = depoOf(no), r = D.load().find((x) => x.no === no); if (!r) return; const a = topla(eski), b = topla(yeni);
+    D.guncelle(r.id, (x) => { new Set([...Object.keys(a), ...Object.keys(b)]).forEach((code) => { let f = (b[code] || 0) - (a[code] || 0); x.lines.filter((l) => l.code === code).forEach((l) => { const m = f > 0 ? Math.min(f, Math.max(0, l.qty - (l.sevk || 0))) : -Math.min(-f, l.sevk || 0); l.sevk = (l.sevk || 0) + m; f -= m; }); }); durumla(x); });
+  }
+  // Siparişte kalandan fazlası istenirse uyarı metni döner
+  function sevkFazla(no, eski, yeni) {
+    const r = depoOf(no).load().find((x) => x.no === no); if (!r) return ''; const a = topla(eski), b = topla(yeni);
+    for (const code of Object.keys(b)) { const L = r.lines.filter((l) => l.code === code), k = L.reduce((t, l) => t + kalan(l), 0) + (a[code] || 0); if (L.length && b[code] > k) return `${L[0].name}: ${no} siparişinde en çok ${new Intl.NumberFormat('tr-TR').format(k)} ${L[0].unit} kaldı`; } return '';
+  }
 
   const A = (o) => ({ isyeri: 'ZDTEST', hareket: 'SAS-101', para: 'TRY', kur: 1, temsilci: 'CURGEN', durum: 'Açık', ...o });
   const SATIS = depo(KEY, 'SSP', SEED, { HAREKET, TEMSILCI, durumla, etiket, sevkIsle, tipOf: () => 'Satış' });
@@ -90,5 +121,16 @@
     const L = T.load('fiyatListe').filter((l) => l.aktif !== false && l.yon === yon && l.para === para && l.bas <= tarih && (!l.bit || l.bit >= tarih) && (!l.grup || G.includes(l.grup))).sort((a, b) => (b.grup ? 1 : 0) - (a.grup ? 1 : 0) || b.bas.localeCompare(a.bas));
     for (const l of L) { const x = l.lines.find((y) => y.code === code); if (x) return { fiyat: x.fiyat, isk: x.isk || 0, liste: l.ad }; } return null;
   }
-  window.SIPARIS = { ...SATIS, fiyat }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
+  // Teklifi siparişe çevirir: fiyat, iskonto, adres ve ödeme bilgileri taşınır
+  function tekliften(t, ek = {}) {
+    const { id, no, durum, rev, revTar, gecmis, gecer, siparis, neden, ref, lines, ...b } = t;
+    return SATIS.ekle({ ...b, hareket: t.hareket === 'TKL-102' ? 'SSP-102' : 'SSP-101', tarih: window.ORTAK.today(), teslim: t.teslim || '', depo: t.depo || lines[0].depot || 'DP001', vade: t.vade ?? 30, acik: t.acik || '', teklif: no, durum: 'Açık', lines: lines.filter((l) => !l.kapali).map((l) => ({ ...l, depot: l.depot || 'DP001', sevk: 0, teklif: no })), ...ek });
+  }
+  // Siparişi siler; geldiği teklif yeniden açılır
+  function sil(id) { const l = SATIS.load(), r = l.find((x) => x.id === id); if (!r) return; SATIS.save(l.filter((x) => x.id !== id)); SATISTEKLIF.load().filter((t) => t.siparis === r.no).forEach((t) => SATISTEKLIF.guncelle(t.id, (x) => { x.durum = 'Açık'; delete x.siparis; })); }
+  function yazdirHtml(r, baslik) {
+    const { esc, fmtDate, money, fmt2 } = window.ORTAK, h = hesap(r), ad = (n) => fmt2.format(n).replace(/,00$/, '');
+    return `<article class="ek-belge"><header><div><b>ZD TEST FİRMASI</b><span>${esc(r.isyeri)}</span></div><div><b>${esc(baslik)}</b><span>${esc(r.no)}</span><span>${fmtDate(r.tarih)}</span></div></header><p><b>Sayın</b> ${esc(window.EBELGE.cariAd(r.cari))}${r.teslim ? `<br>Teslim: ${fmtDate(r.teslim)}` : ''}${r.gecer ? `<br>Geçerlilik: ${fmtDate(r.gecer)}` : ''}</p><table><thead><tr><th>Kod</th><th>Ad</th><th class="num">Miktar</th><th class="num">Birim Fiyat${r.kdvDahil ? ' (KDV dahil)' : ''}</th><th class="num">İsk.</th><th class="num">Tutar</th></tr></thead><tbody>${r.lines.map((l, i) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="num">${ad(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price, r.para)}</td><td class="num">%${ad(l.isk || 0)}</td><td class="num">${money(h.satir[i].net, r.para)}</td></tr>`).join('')}</tbody></table><p class="num">Mal tutarı ${money(h.brut, r.para)}${h.isk ? `<br>İskonto −${money(h.isk, r.para)}` : ''}${h.alt ? `<br>Belge altı iskonto −${money(h.alt, r.para)}` : ''}<br>KDV ${money(h.kdv, r.para)}<br><b>Genel toplam ${money(h.genel, r.para)}</b></p></article>`;
+  }
+  window.SIPARIS = { ...SATIS, fiyat, sevkFark, sevkFazla, tekliften, sil, yazdirHtml }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
 })();

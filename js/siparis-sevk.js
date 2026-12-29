@@ -22,7 +22,7 @@
   /* ---------- Siparişler: js/siparis-data.js ---------- */
   const SP = window.SIPARIS;
   // Kısmi sevk edilen siparişlerin yalnız kalan miktarları listelenir
-  const load = () => SP.load().map((r) => (r.durum === 'Açık' ? { ...r, lines: r.lines.filter((l) => SP.kalan(l) > 0).map((l) => ({ ...l, qty: SP.kalan(l), price: Math.round(l.price * (100 - (l.isk || 0)) * 100) / 10000, sevk: 0 })) } : r));
+  const load = () => SP.load().map((r) => (r.durum === 'Açık' ? { ...r, lines: r.lines.filter((l) => SP.kalan(l) > 0).map((l) => ({ ...l, qty: SP.kalan(l), price: Math.round(SP.birimNet(r, l) * 1e6) / 1e6, isk: 0, sevk: 0 })) } : r));
 
   /* ---------- Listeler ---------- */
   const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
