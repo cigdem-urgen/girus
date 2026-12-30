@@ -96,7 +96,7 @@
     const du = $('#fDurum').value;
     const sa = $('#stokBas').value.trim(), sb = $('#stokBit').value.trim();
     const q = norm($('#listSearch').value.trim());
-    return list
+    return (window.TANIM && window.TANIM.veriSuz ? window.TANIM.veriSuz(list) : list)
       .filter((r) => between(r.isyeri, ia, ib) && between(r.tarih, ta, tb) && (!du || r.durum === du))
       .filter((r) => (!sa && !sb) || r.lines.some((l) => between(l.code, sa, sb)))
       .filter((r) => !q || [r.no, r.cari, D.CARI[r.cari], r.hareket, String(r.id)].some((v) => norm(v).includes(q)))

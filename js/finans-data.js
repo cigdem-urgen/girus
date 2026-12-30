@@ -70,8 +70,8 @@
     enfHesap: L('hesap tur fark', [['500 1 001', 'Özsermaye', '502 01 001'], ['255 01 001', 'Sabit kıymet', '255 01 001'], ['153 01 001', 'Stok', '153 01 001']]),
     enfStok: L('isyeri yontem', [['ZDTEST', 'Son 3 ay ortalaması']]),
     sabitKiymet: L('kod ad hesap amort tarih tutar birikmis omur', [['DMB-001', 'Mağaza vitrini', '255 01 001', '257 01 001', `${+y - 1}-03-10`, 60000, 12000, 5], ['DMB-002', 'Yazar kasa ve POS', '255 01 001', '257 01 001', `${+y - 1}-09-22`, 25000, 5000, 5]]),
-    teslimSekli: L('kod ad tasima', [['EXW', 'İşyerinde teslim', 'Alıcı'], ['FOB', 'Gemi bordasında teslim', 'Alıcı'], ['CIF', 'Mal bedeli, sigorta ve navlun', 'Satıcı'], ['DAP', 'Belirlenen yerde teslim', 'Satıcı']]),
-    odemeSekli: L('kod ad pesin', [['PES', 'Peşin ödeme', true], ['MAL', 'Mal mukabili', false], ['VES', 'Vesaik mukabili', false], ['AKR', 'Akreditif', false]]),
+    teslimSekli: L('kod ad tasima tip', [['EXW', 'İşyerinde teslim', 'Alıcı', 'EXW'], ['FOB', 'Gemi bordasında teslim', 'Alıcı', 'FOB'], ['CIF', 'Mal bedeli, sigorta ve navlun', 'Satıcı', 'CIF'], ['DAP', 'Belirlenen yerde teslim', 'Satıcı', 'DAP']]),
+    odemeSekli: L('kod ad pesin tip', [['PES', 'Peşin ödeme', true, 'Peşin'], ['MAL', 'Mal mukabili', false, 'Mal mukabili'], ['VES', 'Vesaik mukabili', false, 'Vesaik mukabili'], ['AKR', 'Akreditif', false, 'Akreditif']]),
     temsilci: E.TEMSILCI.map((t, i) => ({ id: i + 1, aktif: true, kod: t.v, ad: t.n, gorev: i === 3 ? 'Satınalma' : 'Satış', tel: '', mail: '', prim: [3, 2.5, 2, 0][i] || 0 })),
   });
   // Temsilci tanımı bütün ekranlardaki seçim listelerini besler

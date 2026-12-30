@@ -54,7 +54,7 @@
   const FTIP = { 'FTS-101-01': 'İhraç Kayıtlı', 'FTS-101-02': 'İhracat', 'FTS-103': 'Vade Farkı', 'FTS-104': 'Kur Farkı', 'FTS-106': 'Fiyat Farkı', 'FTA-206': 'Fiyat Farkı' };
   function kod(h) {
     const T = window.TANIM, r = (T && T.load('hareketKod').find((x) => x.modul === 'Fatura' && x.kod === h)) || {}, ftip = r.ftip || FTIP[h] || FTIP[String(h).slice(0, 7)] || 'Normal';
-    return { ftip, fark: /Farkı$/.test(ftip), bedelsiz: r.bedelsiz ?? h === 'FTS-101-03', ters: iade(h) ? '' : r.ters || (tipOf(h) === 'Alış' ? 'FTA-204' : 'FTS-105') };
+    return { ftip, fark: /Farkı$/.test(ftip), bedelsiz: r.bedelsiz ?? h === 'FTS-101-03', stoksuz: r.stoksuz ?? ftip === 'İthalat', ters: iade(h) ? '' : r.ters || (tipOf(h) === 'Alış' ? 'FTA-204' : 'FTS-105') };
   }
   const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {};
   const KDV = 0.2;

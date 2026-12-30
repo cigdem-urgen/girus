@@ -113,7 +113,7 @@
     const tip = $('#fTip').value;
     const sa = $('#stokBas').value.trim(), sb = $('#stokBit').value.trim();
     const cf = colFilters();
-    return list
+    return (window.TANIM && window.TANIM.veriSuz ? window.TANIM.veriSuz(list) : list)
       .filter((r) => between(r.isyeri, ia, ib) && between(r.tarih, ta, tb) && between(r.cari, ca, cb) && between(r.no, na, nb) && (!tip || (r.tip || D.tipOf(r.hareket)) === tip))
       .filter((r) => (!sa && !sb) || r.lines.some((l) => between(l.code, sa, sb)))
       .filter((r) => Object.entries(cf).every(([k, q]) => (k === 'durum' ? r.durum === q : norm(colText(r, k)).includes(q))))

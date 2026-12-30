@@ -1066,6 +1066,16 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2600);
   }
 
+  // İade faturasında satırın bağlı olduğu faturadan (Referans Belge No) iade edilebilecek kalan miktar
+  function iadeKalan(refNo, code, haricId) {
+    const F = window.FATURA, l = F.load(), a = l.find((r) => r.no === refNo && r.durum !== 'İptal'); if (!a || F.iade(a.hareket)) return null; const say = (r, uy) => r.lines.filter((x) => x.code === code && uy(x)).reduce((t, x) => t + x.qty * (+x.carpan || 1), 0);
+    return Math.round((say(a, () => true) - l.filter((r) => r.id !== haricId && r.durum !== 'İptal' && F.iade(r.hareket)).reduce((t, r) => t + say(r, (x) => x.refNo === refNo), 0)) * 1e6) / 1e6;
+  }
+  function iadeFazla() {
+    const F = window.FATURA; if (IRS || !F || !F.iade($('#hareketKodu').value.trim())) return ''; const m = new Map(); state.lines.filter((l) => doluMu(l) && l.refNo).forEach((l) => { const k = `${l.refNo}|${l.code}`; m.set(k, [(m.get(k) || [0])[0] + l.qty * (+l.carpan || 1), l]); });
+    for (const [t, l] of m.values()) { const k = iadeKalan(l.refNo, l.code, irsRec && irsRec.id); if (k !== null && t > k + 1e-6) return k > 0 ? `${l.name}: ${l.refNo} faturasından en çok ${k} iade edilebilir` : `${l.name}: ${l.refNo} faturasındaki miktarın tamamı iade edilmiş`; } return '';
+  }
+
   /* ---------- Başlık butonları ---------- */
   function validate() {
     const required = ['#isyeriKodu', '#hareketKodu', '#belgeTarihi', '#hesapKodu'].map((s) => $(s));
@@ -1084,6 +1094,12 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     const filled = state.lines.filter(doluMu);
     if (!filled.length) return state.lines.some((l) => l.code.trim()) ? 'Kaleme miktar ya da tutar girin' : `En az bir ${DOC_LBL} kalemi ekleyin`;
     if (!IRS && kurFarkMi() && !$('#farkPara').value) { $('#farkPara').classList.add('is-invalid'); return 'Kur farkı para birimini seçin'; }
+    // İhracat faturasında irsaliye kuralları (Dış Ticaret parametreleri)
+    if (!IRS && window.FATURA && window.FATURA.kod && window.TANIM && window.TANIM.param && window.FATURA.kod($('#hareketKodu').value.trim()).ftip === 'İhracat') {
+      const irsN = kaynakIrs ? kaynakIrs.no : irsRec ? irsRec.irs || '' : ''; if (!irsN && !window.TANIM.param('dis.irssiz')) return 'İhracat faturası irsaliyeden oluşturulmalı (modül parametresi)';
+      const it = irsN && window.IRSALIYE.load().find((x) => x.no === irsN); if (it && $('#belgeTarihi').value < it.tarih && !window.TANIM.param('dis.once')) { $('#belgeTarihi').classList.add('is-invalid'); return `Fatura tarihi ${window.ORTAK.fmtDate(it.tarih)} tarihli irsaliyeden önce olamaz`; }
+    }
+    const fz = iadeFazla(); if (fz) return fz;
     const fk = window.TANIM && window.TANIM.formKural && window.TANIM.formKural(IRS ? 'İrsaliye' : 'Fatura'); if (fk) { fk.el.classList.add('is-invalid'); if (fk.el.focus) fk.el.focus(); return fk.m; }
     return null;
   }
@@ -1179,7 +1195,7 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
   // İhracat faturasında KDV yoktur; bedelsiz faturada iskonto %100 olur: stok çıkar, cariye borç yazılmaz
   var kodHazir = false; setTimeout(() => { kodHazir = true; }, 0); // sayfa açılırken çalışmaz
   function kodKural(bildir) {
-    if (!kodHazir || IRS || draftLoading || !window.FATURA || !window.FATURA.kod) return; const k = window.FATURA.kod($('#hareketKodu').value.trim()), l = state.lines.filter((x) => x.code.trim()), ih = k.ftip === 'İhracat', y = l.filter((x) => (ih && x.vatCode !== 'KDV00') || (k.bedelsiz && x.disc !== 100)); if (!ih && !k.bedelsiz) return;
+    if (!kodHazir || IRS || draftLoading || !window.FATURA || !window.FATURA.kod) return; const k = window.FATURA.kod($('#hareketKodu').value.trim()), l = state.lines.filter((x) => x.code.trim()), ih = k.ftip === 'İhracat', kt = window.TANIM && window.TANIM.param && bildir && $('#kurTipi') && (ih ? window.TANIM.param('dis.ihKur') : k.ftip === 'İthalat' ? window.TANIM.param('dis.kur') : ''), y = l.filter((x) => (ih && x.vatCode !== 'KDV00') || (k.bedelsiz && x.disc !== 100)); if (kt && $('#kurTipi').value !== kt) { $('#kurTipi').value = kt; applyCurrency(); } if (!ih && !k.bedelsiz) return;
     y.forEach((x) => { if (ih) x.vatCode = 'KDV00'; if (k.bedelsiz) x.disc = 100; }); if (y.length) renderLines(); if (bildir) toast(ih ? 'İhracat faturası: kalemlerin KDV’si %0 olur' : 'Bedelsiz fatura: kalemlere %100 iskonto uygulanır, cariye borç yazılmaz');
   }
   function farkCiz() {
@@ -1319,6 +1335,7 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     onFatura: { title: 'Gelen e-Faturalar', cols: ['Belge No', 'Gönderen', 'Tutar'], rows: [['GIB2026000123', 'Demir Lojistik A.Ş.', '660,00'], ['GIB2026000131', 'Akdeniz Yapı Ltd.', '175.000,00']] },
   };
   // Cari listesi bütün ekranlardaki cari kartlardan gelir
+  if (window.TANIM && window.TANIM.numara) { const TL = (k, f) => window.TANIM.load(k).filter((x) => x.aktif !== false).map(f); LISTS.nakliye.rows = TL('nakliyeSekli', (x) => [x.kod, x.ad]); LISTS.nakliyeci.rows = TL('nakliyeci', (x) => [x.kod, x.ad, x.tel || '']); }
   if (window.TANIM && window.FINANS) { LISTS.teslim.rows = window.TANIM.ops('teslimSekli').map((x) => [x.v, x.n]); LISTS.odeme.rows = window.TANIM.ops('odemeSekli').map((x) => [x.v, x.n]); }
   if (window.TANIM && window.FINANS) LISTS.odemePlani.rows = Object.values(PLAN_RECORDS).map((d) => FORMS_ODEME(d));
   if (window.EBELGE) LISTS.temsilci.rows = window.EBELGE.TEMSILCI.map((x) => [x.v, x.n, '']);
@@ -1333,7 +1350,7 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     LISTS.hareket.rows = Object.entries(window.IRSALIYE.HAREKET).map(([k, n]) => [k, n, k.startsWith('IRS-2') ? 'Alış' : 'Satış']);
     LISTS.cari.rows = cariSatir();
     Object.assign(LISTS, {
-      gumruk: { title: 'Gümrükler', cols: ['Kod', 'Gümrük Müdürlüğü'], rows: [['340100', 'Halkalı Gümrük Müdürlüğü'], ['340200', 'Ambarlı Gümrük Müdürlüğü'], ['060100', 'Ankara Gümrük Müdürlüğü']] },
+      gumruk: { title: 'Gümrükler', cols: ['Kod', 'Gümrük Müdürlüğü'], rows: window.TANIM && window.TANIM.numara ? window.TANIM.load('gumruk').filter((x) => x.aktif !== false).map((x) => [x.kod, x.ad]) : [['340100', 'Halkalı Gümrük Müdürlüğü'], ['340200', 'Ambarlı Gümrük Müdürlüğü'], ['060100', 'Ankara Gümrük Müdürlüğü']] },
       onIrsaliye: { title: 'Gelen e-İrsaliyeler', cols: ['Belge No', 'Gönderen', 'Tarih'], rows: [['GIB2026000000412', 'Tedarikçi 1', '20.12.2026'], ['GIB2026000000418', 'Tedarikçi 1', '24.12.2026']] },
       personel: { title: 'Personel', cols: ['Kod', 'Ad', 'Soyad'], value: 1, fill: { 2: '#soforSoyad' }, rows: [['PRS01', 'Mehmet', 'Kaya'], ['PRS02', 'Ali', 'Demir'], ['PRS03', 'Ayşe', 'Yıldız']] },
     });
@@ -2437,6 +2454,8 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     }
     farkCiz();
     state.lines = r.lines.map(({ id, tutar, ...l }) => newLine({ ...l, currency: r.para, ...(tersMi(r) ? { refNo: r.no } : {}) }));
+    // Daha önce iade edilen miktar düşülür
+    if (tersMi(r)) { const kl = {}; state.lines.forEach((l) => { const kt = +l.carpan || 1; if (!(l.code in kl)) kl[l.code] = iadeKalan(r.no, l.code) ?? Infinity; const q = Math.min(l.qty * kt, kl[l.code]); kl[l.code] -= q; l.qty = q / kt; }); state.lines = state.lines.filter((l) => l.qty > 0); if (!state.lines.length) { state.lines.push(newLine()); setTimeout(() => toast(`${r.no} faturasının tamamı iade edilmiş`, 'error'), 300); } }
     applyCurrency();
     // Belgenin kendi kuru korunur; günlük kur yalnız yeni belgede gelir
     if (irsMode !== 'kopya' && r.para !== 'TRY' && r.kur) setVal('#kur', fmtKur(r.kur));

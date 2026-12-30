@@ -45,7 +45,7 @@
     meslek: L('kod ad', [['KYM', 'Kuyumcu'], ['MUH', 'Muhasebeci'], ['TSR', 'Tasarımcı']]), unvan: L('kod ad', [['GM', 'Genel müdür'], ['SATINALMA', 'Satınalma sorumlusu'], ['SATIS', 'Satış sorumlusu'], ['MUHASEBE', 'Muhasebe sorumlusu']]),
     ozelKod: L('kaynak sira kod ad', [['Cari', '1', 'VIP', 'Öncelikli müşteri'], ['Cari', '1', 'STD', 'Standart müşteri'], ['Fatura', '1', 'WEB', 'İnternet satışı'], ['Finans', '1', 'ACIL', 'Acil ödeme']]),
     islemSebep: L('kod ad kaynak', [['HATA', 'Hatalı kayıt', 'Fatura'], ['VAZGEC', 'Müşteri vazgeçti', 'Sipariş'], ['HASAR', 'Hasarlı ürün', 'İade']]),
-    gumruk: L('kod ad', [['341200', 'İstanbul Havalimanı Gümrüğü'], ['220100', 'Kapıkule Gümrüğü']]),
+    gumruk: L('kod ad ulke', [['341200', 'İstanbul Havalimanı Gümrüğü', 'TR'], ['220100', 'Kapıkule Gümrüğü', 'TR']]),
     ekAlan: L('kaynak alan etiket tur zorunlu', [['Cari kart', 'Ek alan 1', 'Mağaza sayısı', 'Sayı', false], ['Fatura', 'Ek alan 1', 'Sevkiyat notu', 'Metin', false]]),
     belgeNo: L('kaynak seri isyeri bas bit ilk son', [['Satış Faturası', 'FTS'], ['İrsaliye', 'ZDI'], ['Satış Siparişi', 'SSP'], ['Satınalma Siparişi', 'SAS'], ['Satış Teklifi', 'TKL'], ['Satınalma Teklifi', 'ATK'], ['Müstahsil Makbuzu', 'MSB'], ['SM Makbuzu', 'SMM']].map(([k, o]) => [k, o, 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999999])),
     genelAcik: L('kaynak sira etiket', [['Fatura', '1', 'Teslimat notu'], ['Fatura', '2', 'Ödeme notu'], ['Sipariş', '1', 'Paketleme notu']]),
@@ -86,14 +86,14 @@
     'Satış Siparişi': [sw('ssp.teslim', 'Sevk edilen siparişte teslim tarihi değişebilsin'), sw('ssp.zorunlu', 'Teslim tarihi zorunlu', false, 'Satış siparişi formunda uygulanır'), sw('ssp.sevkZor', 'Sevk tarihi zorunlu', false, 'Satış siparişi formunda uygulanır'), sw('ssp.neden', 'Sipariş kapatmada neden zorunlu', true), sec('ssp.ayniNo', 'Aynı müşteri sipariş no girilirse', ['Uyar', 'Engelle', 'İzin ver'])],
     Satınalma: [sw('sas.neden', 'Sipariş kapatmada neden zorunlu', true), sw('sas.teslim', 'Teslim alınan siparişte teslim tarihi değişebilsin'), sw('atk.miktar', 'Aynı referanstaki tekliflerde farklı miktara izin ver'), sw('atk.asim', 'Teklif miktarı talebi aşabilsin')],
     'İrsaliye / Fatura': [sw('irs.duzelt', 'Siparişten gelen irsaliye düzeltilebilsin', true), sw('fat.duzelt', 'İrsaliyeden gelen fatura düzeltilebilsin', true), sw('fat.tatil', 'Vade tatil gününe gelirse uyar', true), sec('irs.sure', 'İrsaliye en geç kaç günde faturalansın', ['Sınırsız', '7', '10', '30']), sw('irs.ay', 'Ay atlayan irsaliye faturalanmasın', false, 'Fatura ve toplu faturalandırmada uygulanır'), sw('irs.yil', 'Yıl atlayan irsaliye faturalanmasın', false, 'Fatura ve toplu faturalandırmada uygulanır'), sw('fat.vade', 'Toplu faturalandırmada vade tarihi girilebilsin', true, 'Kapalıysa vade irsaliyeden gelir')],
-    'Dış Ticaret': [sec('dis.kur', 'İthalat kur tipi', ['Döviz Satış', 'Döviz Alış']), sec('dis.pay', 'Masraf paylaştırma', ['Tutara göre', 'Miktara göre', 'Ağırlığa göre'])],
+    'Dış Ticaret': [sec('dis.kur', 'İthalat kur tipi', ['Döviz Satış', 'Döviz Alış', 'Efektif Satış', 'Efektif Alış'], undefined, 'Fatura tipi İthalat olan kod seçilince gelir'), sec('dis.ihKur', 'İhracat kur tipi', ['Döviz Alış', 'Döviz Satış', 'Efektif Alış', 'Efektif Satış'], undefined, 'Fatura tipi İhracat olan kod seçilince gelir'), sw('dis.irssiz', 'İrsaliye olmadan ihracat faturası kesilebilsin', true), sw('dis.once', 'İhracat fatura tarihi irsaliyeden önce olabilsin'), sec('dis.pay', 'Masraf paylaştırma', ['Tutara göre', 'Miktara göre', 'Ağırlığa göre'])],
     Kredi: [sw('kredi.kist', 'Yıl sonunda işlemiş faiz için muhasebe fişi oluştur')],
     Üretim: [sec('uretim.sure', 'Temel süre birimi', ['Dakika', 'Saat', 'Saniye']), sw('uretim.degisiklik', 'Mühendislik değişiklik kaydı zorunlu')],
     Güvenlik: [sec('guv.uzunluk', 'En kısa şifre uzunluğu', ['8', '10', '12'], '10'), sec('guv.sure', 'Şifre değiştirme süresi', ['Süresiz', '90 gün', '180 gün']), sw('guv.iki', 'İki adımlı doğrulama zorunlu', true), sec('guv.kilit', 'Hatalı girişte kilitle', ['3 deneme', '5 deneme', '10 deneme'], '5 deneme'), sec('guv.oturum', 'Boşta kalan oturumu kapat', ['15 dakika', '30 dakika', '60 dakika'], '30 dakika')],
     Genel: [sec('gen.miktar', 'Miktar ondalık basamağı', ['2', '3', '4']), sec('gen.kur', 'Kur ondalık basamağı', ['4', '5', '6']), sw('gen.kategori', 'Kategori kodları hiyerarşik olsun', true)],
   };
   // Ekranlarda henüz karşılığı olmayan parametreler açıkça belirtilir
-  ['muh.donemAc', 'atk.miktar', 'fiyat.basamak', 'dis.kur', 'dis.pay', 'kredi.kist', 'uretim.sure', 'uretim.degisiklik', 'guv.sure', 'guv.iki', 'guv.kilit', 'guv.oturum', 'gen.miktar', 'gen.kur', 'gen.kategori'].forEach((k) => { const p = Object.values(PARAM).flat().find((x) => x.k === k); if (p) p.not = [p.not, 'Bu prototipte yalnız kaydedilir, ekranları değiştirmez'].filter(Boolean).join('. '); });
+  ['muh.donemAc', 'atk.miktar', 'fiyat.basamak', 'dis.pay', 'kredi.kist', 'uretim.sure', 'uretim.degisiklik', 'guv.sure', 'guv.iki', 'guv.kilit', 'guv.oturum', 'gen.miktar', 'gen.kur', 'gen.kategori'].forEach((k) => { const p = Object.values(PARAM).flat().find((x) => x.k === k); if (p) p.not = [p.not, 'Bu prototipte yalnız kaydedilir, ekranları değiştirmez'].filter(Boolean).join('. '); });
   const PK = 'girus.param.v1', TUM = Object.values(PARAM).flat(), param = (k) => { const d = O.read(PK, {}); return k in d ? d[k] : (TUM.find((p) => p.k === k) || {}).def; };
   // Uygulamanın kullandığı kur: en yeni "Döviz Satış" satırları
   function sonKur() { const m = { TRY: 1 }; T.load('kur').filter((r) => r.tip === 'Döviz Satış').sort((a, b) => a.tarih.localeCompare(b.tarih)).forEach((r) => { m[r.doviz] = r.kur; }); return { EUR: 38.6215, USD: 35.184, ...m }; }
@@ -129,6 +129,18 @@
   // Geçerli profil: denenen profil, yoksa işyerine verilen, o da yoksa kullanıcının profili
   const profilGercek = () => (T.load('isyeriProfil').find((r) => r.aktif !== false && r.kullanici === BEN && r.isyeri === 'ZDTEST') || {}).profil || (T.load('kullanici').find((r) => r.kod === BEN) || {}).profil || '';
   const profilim = () => { const d = O.read('girus.profilDene', ''); return d && T.load('profil').some((r) => r.kod === d) ? d : profilGercek(); };
+  /* Veri Yetki: profilin görebileceği kayıtlar. Aynı türde farklı ölçütler birlikte aranır; aynı ölçütün değerlerinden biri yeterlidir.
+     Bilgisi olmayan satırlar (ör. gruplanmış rapor) gizlenmez */
+  const VERIK = [['Cari', /^(cari-|firma-cari|aktivite|risk-limit)/], ['Fatura', /^(fatura|irsaliye|rapor-(fatura|irsaliye)|toplu-fatura|matbuu-(fatura|irsaliye))/], ['Sipariş', /^(satis-|alis-|siparis-|musteri-siparis|teklif-)/], ['Stok', /^(stok-|depo-)/], ['Finans', /^(finans-|kasa-|banka|cek-)/]];
+  let cariH = null; const cariBul = (k) => { if (!cariH) cariH = new Map(T.load('cari').map((c) => [c.kod, c])); return cariH.get(k); };
+  function veriGor(kaynak) {
+    const l = T.load('veriYetki').filter((r) => r.aktif !== false && r.kaynak === kaynak && r.profil === profilim()); if (!l.length) return null; const G = {}; l.forEach((r) => (G[r.kosul] = G[r.kosul] || []).push(r.deger === 'Kendisi' ? BEN : r.deger)); cariH = null;
+    return (r) => Object.entries(G).every(([k, D]) => {
+      const c = cariBul(r.cari || (/^(120|320) /.test(r.kod || '') ? r.kod : '')), f = r.form || {}, v = k === 'İşyeri' ? [r.isyeri] : k === 'Temsilci' ? [r.temsilci || f.satisTemsilcisi || (c && (c.temsilci || '-'))] : k === 'Depo' ? [r.depo, r.depot, ...(r.lines || []).map((x) => x.depot)] : [f.ozelKod1 || r.ozelKod || (c && c.ozelKod)], d = v.filter(Boolean);
+      return !d.length || d.some((x) => D.includes(x));
+    });
+  }
+  const veriSuz = (l, sayfa = location.pathname.split('/').pop()) => { const k = VERIK.find((x) => x[1].test(sayfa)), g = k && Array.isArray(l) && veriGor(k[0]); return g ? l.filter(g) : l; };
   function yetkiYenile() { const p = T.load('profil').find((r) => r.kod === profilim()), k = profilim() !== profilGercek(); if (window.YETKI) window.YETKI.uygula({ ...((p && p.yetki) || {}), _ad: p ? p.ad : '', ...(k ? { _dene: true } : {}) }); }
   const secici = (id) => (/^\[/.test(id) ? id.split(', ') : [`#${id}`]).map((x) => `#page ${x}`).join(', ');
   const yetkiler = (ekran) => T.load('alanYetki').filter((r) => r.aktif !== false && r.ekran === ekran && r.profil === profilim() && r.yetki !== 'Düzenle').map((r) => { const a = (YETKIA[ekran] || []).find((x) => x[1] === r.alan); return a && { id: a[0], ad: a[1], gizli: r.yetki === 'Gizli' }; }).filter(Boolean);
@@ -157,7 +169,7 @@
     const t = T.load('tatil').find((x) => x.aktif !== false && (x.tur === 'Her yıl' ? x.gun === d.slice(5) : d >= x.bas && d <= (x.bit || x.bas))), g = new Date(`${d}T12:00:00`).getDay(); return t ? t.ad : g === 0 || (g === 6 && !k.cumartesi) ? 'hafta sonu' : '';
   }
   const MODUL = ['Muhasebe', 'Kasa', 'Banka', 'Çek/Senet', 'Cari', 'Stok', 'Fatura', 'İrsaliye', 'Satış Siparişi', 'Satınalma Siparişi'];
-  Object.assign(T, { firma, isyeri, FIRMA0, ISYERI0, tarihKural, YETKIA, KONTROLA, KOSUL, profilim, profilGercek, yetkiYenile, yetkiUygula, formKural, numara, ZORUNLU, zorunlu, zorunluIsaret, zorunluEksik, kdvler, tatilAdi, PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
+  Object.assign(T, { firma, isyeri, FIRMA0, ISYERI0, tarihKural, YETKIA, KONTROLA, KOSUL, profilim, profilGercek, veriGor, veriSuz, yetkiYenile, yetkiUygula, formKural, numara, ZORUNLU, zorunlu, zorunluIsaret, zorunluEksik, kdvler, tatilAdi, PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
   // Hareket kodu adları tanımdan değişebilir
   [['Fatura', F], ['İrsaliye', I], ['Satış Siparişi', S]].forEach(([m, D]) => { if (D) T.load('hareketKod').filter((r) => r.modul === m && (r.kod in D.HAREKET || (r.aktif !== false && /^(FTS-1|FTA-2|IRS-[12])\d\d(-|$)/.test(r.kod)))).forEach((r) => { D.HAREKET[r.kod] = r.ad; }); });
   yetkiYenile();

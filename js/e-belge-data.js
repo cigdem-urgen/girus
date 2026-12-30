@@ -32,7 +32,7 @@
   function cariYaz(kod, deg) { const s = read(K.cari, {}); s[kod] = { ...s[kod], ...deg }; Object.assign(CK[kod], deg); write(K.cari, s); }
   const pasif = () => new Set(window.TANIM ? window.TANIM.load('cari').filter((r) => r.aktif === false).map((r) => r.kod) : []);
   const cariAd = (k) => I.CARI[k] || k;
-  const cariler = (on) => Object.entries(I.CARI).filter(([k]) => !on || (k.startsWith(on) && !pasif().has(k))).map(([v, n]) => ({ v, n }));
+  const cariler = (on) => Object.entries(I.CARI).filter(([k]) => !on || (k.startsWith(on) && !pasif().has(k))).filter(((g) => ([k]) => !g || g({ cari: k }))(window.TANIM && window.TANIM.veriGor ? window.TANIM.veriGor('Cari') : null)).map(([v, n]) => ({ v, n }));
   const mukellef = (k) => !!(CK[k] && CK[k].ef);
   const TEMSILCI = [{ v: 'CURGEN', n: 'Çiğdem Ürgen' }, { v: 'AYILMAZ', n: 'Ahmet Yılmaz' }, { v: 'EDEMIR', n: 'Elif Demir' }, { v: 'MKAYA', n: 'Mert Kaya' }];
   const temsilci = (r) => r.temsilci || (CK[r.cari] || {}).tem || '';

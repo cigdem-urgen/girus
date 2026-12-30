@@ -226,13 +226,14 @@
       toplu.forEach((b) => { $(`#ekSecbar [data-is="${b.id}"]`).hidden = !!b.sekme && !b.sekme.includes(aktifSekme); });
     }
     // Filtreleri okur, sekme sayılarını ve listeyi tazeler
+    const yetkili = (l) => (window.TANIM && window.TANIM.veriSuz ? window.TANIM.veriSuz(l) : l); // veri yetkisi
     function uygula(koru) {
       const kart = $('#ekListe'); if (kart && $$('.ek-cubuk .is-invalid, .ek-panel .is-invalid', kart).length) return false;
       ctx.f = degerler();
       const ters = alan.find((a) => a.t === 'tarih2' && ctx.f[a.k][0] && ctx.f[a.k][1] && ctx.f[a.k][0] > ctx.f[a.k][1]);
       if (ters) { $('#f_' + ters.k + '2').classList.add('is-invalid'); toast('Bitiş tarihi başlangıçtan önce olamaz', 'error'); return false; }
       const eski = new Set([...sec].map(kid));
-      if (sekme.length) { const l = Object.fromEntries(sekme.map((x) => [x.id, d.veri(ctx.f, x.id, ctx)])); rows = l[aktifSekme]; sekme.forEach((x) => { const b = $(`[data-sekme="${x.id}"]`), on = x.id === aktifSekme; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.querySelector('.ek-sekme__n').textContent = l[x.id].length; b.classList.toggle('is-uyari', !!x.uyari && l[x.id].length > 0); }); } else rows = d.veri ? d.veri(ctx.f, null, ctx) : [];
+      if (sekme.length) { const l = Object.fromEntries(sekme.map((x) => [x.id, yetkili(d.veri(ctx.f, x.id, ctx))])); rows = l[aktifSekme]; sekme.forEach((x) => { const b = $(`[data-sekme="${x.id}"]`), on = x.id === aktifSekme; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.querySelector('.ek-sekme__n').textContent = l[x.id].length; b.classList.toggle('is-uyari', !!x.uyari && l[x.id].length > 0); }); } else rows = d.veri ? yetkili(d.veri(ctx.f, null, ctx)) : [];
       sec.clear(); if (koru) rows.forEach((r) => { if (eski.has(kid(r)) && !(d.secilemez && d.secilemez(r))) sec.add(r); }); else sayfa = 1;
       etiketler(); if (kolon.length) { basligi(); ciz(); }
       if (d.listelendi) d.listelendi(ctx);

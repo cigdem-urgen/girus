@@ -70,7 +70,7 @@
       [N.CEK.filter((c) => N.cek.sonPoz(c).kod === 'KRS').length, 'karşılıksız çek', 'cek-senet-izleme.html', 1], [sip.filter((r) => r.durum === 'Açık' && r.teslim && r.teslim < t).length, 'teslimi geciken satış siparişi', 'satis-siparis.html', 1],
       [S.KART.filter((k) => k.aktif !== false && k.emniyet && E.DEPOLAR.reduce((s, d) => s + S.mevcut(k.v, d.v), 0) < k.emniyet).length, 'ürün emniyet stoğunun altında', 'stok-izleme.html', 1], [sip.filter((r) => r.durum === 'Açık').length, 'sevk bekleyen satış siparişi', 'satis-siparis.html'],
       [I.load().filter((r) => r.durum === 'İrsaliye').length, 'faturalanmamış irsaliye', 'toplu-fatura.html'], [F.load().filter((r) => r.durum === 'Taslak').length, 'taslak fatura', 'fatura.html'], [window.SATISTEKLIF.load().filter((r) => r.durum === 'Açık').length, 'yanıt bekleyen teklif', 'satis-teklif.html'],
-    ].filter((x) => x[0]);
+    ].filter((x) => x[0] && acikMi(x[2]));
     return L.length ? `<ul class="gb-is">${L.map(([n, ad, u, uy]) => `<li><a href="${u}"><b class="${uy ? 'is-uyari' : ''}">${n}</b><span>${ad}</span>${ic('chevron-right')}</a></li>`).join('')}</ul>` : bosluk('Bekleyen iş yok', false);
   }
   function cekler() {
@@ -89,9 +89,11 @@
   function ozet() {
     const n = fark(bas, bit) + 1, S1 = fatlar(bas, bit).filter((r) => !r.alis), s = top(S1), o = top(fatlar(gun(bas, -n), gun(bas, -1)).filter((r) => !r.alis)), d = o ? Math.round((s / o - 1) * 100) : null, v = acikVade(), k = top(hesapB(() => N.KASA)), b = top(hesapB(() => N.BANKA));
     const K = [['Satış', s, S1.length ? `${S1.length} fatura${d === null ? '' : `, önceki ${n} güne göre %${tam.format(Math.abs(d))} ${d < 0 ? 'az' : 'fazla'}`}` : 'Bu aralıkta satış yok', 'rapor-fatura.html', 'SATIS'], ['Kasa', k, `${fmtDate(bit)} bakiyesi`, 'kasa-bakiye.html', 'FINANS'], ['Banka', b, `${fmtDate(bit)} bakiyesi`, 'banka-bakiye.html', 'FINANS'], ['Vadesi geçen alacak', v.tl, v.n ? `${v.n} belge, bugün itibarıyla` : 'Geciken alacak yok', 'cari-vade.html', 'FINANS', v.n]].filter((x) => !st.kat || x[4] === st.kat);
-    $('#gbOzet').innerHTML = K.map(([a, t, alt, u, , uy]) => `<a class="card gb-kart" href="${u}"><span>${a}</span><strong class="${t < 0 ? 'is-eksi' : ''}">${lira(t)}</strong><small>${uy ? ic('alert') : ''}${alt}</small></a>`).join('');
+    $('#gbOzet').innerHTML = K.filter((x) => acikMi(x[3])).map(([a, t, alt, u, , uy]) => `<a class="card gb-kart" href="${u}"><span>${a}</span><strong class="${t < 0 ? 'is-eksi' : ''}">${lira(t)}</strong><small>${uy ? ic('alert') : ''}${alt}</small></a>`).join('');
   }
-  const gorunen = () => st.yer.filter((x) => G[x.id] && (!st.kat || G[x.id].kat === st.kat));
+  // Yetki profilinde kapalı ekranların rakamları burada da görünmez
+  const acikMi = (u) => !u || !window.YETKI || window.YETKI.sayfa(u) !== 'Yok', G_acik = (id) => G[id] && acikMi(G[id].url);
+  const gorunen = () => st.yer.filter((x) => G_acik(x.id) && (!st.kat || G[x.id].kat === st.kat));
   const govde = (id) => (tablo.has(id) && G[id].tb ? G[id].tb() : G[id].html()), sonra = (kok) => $$('[data-trend]', kok).forEach(trendSvg);
   function izgara() {
     const L = gorunen();
@@ -103,7 +105,7 @@
     sonra($('#gbIzgara'));
   }
   function ust() {
-    const E2 = Object.keys(G).filter((k) => !st.yer.some((x) => x.id === k));
+    const E2 = Object.keys(G).filter((k) => G_acik(k) && !st.yer.some((x) => x.id === k));
     $('#gbUst').innerHTML = duzen ? `<a class="btn" href="portlet.html">Gösterge tanımları</a><button class="btn" type="button" data-u="vars">Varsayılana dön</button><div class="dropdown"><button class="btn" type="button" data-dropdown aria-haspopup="menu" aria-expanded="false"${E2.length ? '' : ' disabled title="Bütün göstergeler ekli"'}>${ic('plus', '')}Gösterge ekle</button><div class="menu menu--right" role="menu">${E2.map((k) => `<button role="menuitem" type="button" data-ekle="${k}">${G[k].ad}</button>`).join('')}</div></div><button class="btn btn--primary" type="button" data-u="bitti">${ic('check', '')}Bitti</button>` : `<button class="btn" type="button" data-u="yenile">${ic('refresh', '')}Yenile</button><button class="btn" type="button" data-u="duzen">${ic('columns', '')}Düzenle</button>`;
   }
   function ciz() {
