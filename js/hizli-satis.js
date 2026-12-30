@@ -15,7 +15,7 @@
   const satis = (o, f) => rows(o).filter((x) => f(x.v));
   const ISLEM = {
     Fatura: { hareket: satis(F.HAREKET, (k) => F.tipOf(k) === 'Satış'), page: 'fatura.html', liste: 'Fatura listesi', load: F.load, save: F.save, nextNo: (l, y) => F.nextNo(l, 'Satış', y), pre: 'FTS' },
-    İrsaliye: { hareket: satis(I.HAREKET, (k) => k !== 'IRS-201'), page: 'irsaliye.html', liste: 'İrsaliye listesi', load: I.load, save: I.save, nextNo: (l, y) => sonraki(l, 'ZDI' + y), pre: 'ZDI' },
+    İrsaliye: { hareket: satis(I.HAREKET, (k) => k !== 'IRS-201'), page: 'irsaliye.html', liste: 'İrsaliye listesi', load: I.load, save: I.save, nextNo: (l, y) => (window.TANIM && window.TANIM.numara ? window.TANIM.numara('İrsaliye', 'ZDI', window.ORTAK.today().startsWith(y) ? window.ORTAK.today() : `${y}-12-31`, l.map((r) => r.no)) : '') || sonraki(l, 'ZDI' + y), pre: 'ZDI' },
     Sipariş: { hareket: rows(SP.HAREKET), page: 'siparis-sevk.html', liste: 'Siparişten Toplu Sevk', load: SP.load, save: SP.save, nextNo: SP.nextNo, pre: 'SSP' },
     Teklif: { hareket: [{ v: 'TKL-101', n: 'Satış Teklifi' }], load: () => read(TEKLIF, []), save: (l) => write(TEKLIF, l), nextNo: (l, y) => sonraki(l, 'TKL' + y), pre: 'TKL' },
   };

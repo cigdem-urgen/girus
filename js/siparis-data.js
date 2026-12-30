@@ -55,7 +55,7 @@
   // Aynı arayüzle çalışan kayıt deposu
   function depo(key, on, seed, o = {}) {
     const ld = () => { try { const x = JSON.parse(localStorage.getItem(key) || 'null'); if (Array.isArray(x)) return x; } catch (e) { /* yoksay */ } return JSON.parse(JSON.stringify(seed)); }, sv = (l) => { try { localStorage.setItem(key, JSON.stringify(l)); } catch (e) { /* yoksay */ } };
-    const no = (l, y) => `${on}${y}${String(l.filter((r) => r.no.startsWith(on + y)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0) + 1).padStart(9, '0')}`;
+    const KN = { SSP: 'Satış Siparişi', SAS: 'Satınalma Siparişi', TKL: 'Satış Teklifi', ATK: 'Satınalma Teklifi' }[on], no = (l, y) => (KN && window.TANIM && window.TANIM.numara && window.TANIM.numara(KN, on, window.ORTAK.today().startsWith(y) ? window.ORTAK.today() : `${y}-12-31`, l.map((r) => r.no))) || `${on}${y}${String(l.filter((r) => r.no.startsWith(on + y)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0) + 1).padStart(9, '0')}`;
     return { CARI, load: ld, save: sv, nextNo: no, net, total: (r) => hesap(r).genel, kalan, hesap, birimNet, kdvOr, kalanNet, kalanTutar, ...o,
       ekle(r) { const l = ld(), x = { isyeri: 'ZDTEST', ...r, id: l.reduce((m, y) => Math.max(m, y.id), o.ilk || 0) + 1, no: r.no || no(l, r.tarih.slice(0, 4)) }; l.push(x); sv(l); return x; },
       guncelle(id, f) { const l = ld(), r = l.find((x) => x.id === id); if (!r) return null; f(r); sv(l); return r; } };
@@ -65,13 +65,14 @@
   const etiket = (r, alis) => (r.durum === 'Açık' ? (r.lines.some((l) => l.sevk) ? (alis ? 'Kısmi teslim' : 'Kısmi sevk') : 'Açık') : r.durum === 'Kapalı' || r.lines.some((l) => l.kapali) ? 'Kapalı' : alis ? 'Teslim alındı' : 'Sevk edildi');
   // Satır miktarı stok takip biriminde: miktar × carpan. Stok kartındaki fazla / eksik sevk payları burada uygulanır
   const kat = (l) => +l.carpan || 1, temiz = (n) => Math.round(n * 1e6) / 1e6, PAY = 'Eksik sevk payı içinde kapandı';
-  const pay = (no, code, ne) => +(((window.STOK && window.STOK.KART.find((k) => k.v === code)) || {})[(String(no).startsWith('SAS') ? 'al' : 'sat') + ne]) || 0;
+  const alisNo = (no) => !!(window.ALISSIPARIS && window.ALISSIPARIS.load().some((r) => r.no === no));
+  const pay = (no, code, ne) => +(((window.STOK && window.STOK.KART.find((k) => k.v === code)) || {})[(alisNo(no) ? 'al' : 'sat') + ne]) || 0;
   const eksikKapat = (no, l) => { const p = pay(no, l.code, 'Eksik'); if (p && kalan(l) > 0 && (l.sevk || 0) >= l.qty * (1 - p / 100)) { l.kapali = true; l.neden = PAY; } };
   // L: [{ code, qty }] sevk edilen miktarları sipariş satırlarına işler
   function sevkIsle(D, no, L) { const l = D.load(), r = l.find((x) => x.no === no); if (!r) return; L.forEach((s) => { let q = s.qty * kat(s); r.lines.filter((x) => x.code === s.code).forEach((x) => { const m = Math.min(q, kalan(x) * kat(x)); x.sevk = temiz((x.sevk || 0) + m / kat(x)); q -= m; if (m) eksikKapat(no, x); }); }); durumla(r); D.save(l); }
   /* Siparişten gelen irsaliye ya da fatura değişince sipariş de güncellenir.
      eski / yeni: belgenin önceki ve şimdiki satırları; silmede yeni boştur. */
-  const depoOf = (no) => (String(no).startsWith('SAS') ? window.ALISSIPARIS : window.SIPARIS), topla = (L) => (L || []).reduce((m, l) => { m[l.code] = temiz((m[l.code] || 0) + (+l.qty || 0) * kat(l)); return m; }, {});
+  const depoOf = (no) => (alisNo(no) ? window.ALISSIPARIS : window.SIPARIS), topla = (L) => (L || []).reduce((m, l) => { m[l.code] = temiz((m[l.code] || 0) + (+l.qty || 0) * kat(l)); return m; }, {});
   function sevkFark(no, eski, yeni) {
     const D = depoOf(no), r = D.load().find((x) => x.no === no); if (!r) return; const a = topla(eski), b = topla(yeni);
     D.guncelle(r.id, (x) => { new Set([...Object.keys(a), ...Object.keys(b)]).forEach((code) => { let f = (b[code] || 0) - (a[code] || 0); x.lines.filter((l) => l.code === code).forEach((l) => { const k = kat(l), m = f > 0 ? Math.min(f, Math.max(0, l.qty - (l.sevk || 0)) * k) : -Math.min(-f, (l.sevk || 0) * k); l.sevk = temiz((l.sevk || 0) + m / k); f = temiz(f - m); if (m < 0 && l.neden === PAY) { delete l.kapali; delete l.neden; } if (m > 0) eksikKapat(no, l); }); }); durumla(x); });

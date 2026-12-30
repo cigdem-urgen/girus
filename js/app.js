@@ -39,9 +39,7 @@
   const TYPES = ['Stok', 'Hizmet', 'Muhasebe'];
   const TYPE_ICONS = { Stok: 'i-box', Hizmet: 'i-cloud', Muhasebe: 'i-book' };
   // KDV Kodu seçilince oran Vergi Tanımlarından otomatik gelir
-  const VAT_CODES = [
-    { code: 'KDV20', rate: 20 }, { code: 'KDV10', rate: 10 }, { code: 'KDV01', rate: 1 }, { code: 'KDV00', rate: 0 },
-  ];
+const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.TANIM.kdvler(), 20, 10, 1, 0])] : [20, 10, 1, 0]).map((rate) => ({ code: `KDV${String(rate).padStart(2, '0')}`, rate }));
   const vatRate = (code) => (VAT_CODES.find((v) => v.code === code) || { rate: 0 }).rate;
   const VAT_MODES = ['Hariç', 'Dahil'];
   const PROFIT_CENTERS = ['', 'KM01', 'KM02', 'KM03'];
@@ -388,7 +386,7 @@
 
   // Ürün kartları: kod seçilince ad, birim, depo ve fiyat dolar
   const alisMi = () => /^(FTA|IRS-2)/.test($('#hareketKodu') ? $('#hareketKodu').value : ''), tarihOf = () => ($('#belgeTarihi') && $('#belgeTarihi').value) || new Date().toISOString().slice(0, 10);
-  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış', odeme: ($('#odemeSekli') || {}).value || '', teslim: ($('#teslimSekli') || {}).value || '', miktar: (l.qty || 1) * (+l.carpan || 1) }) : null), katFiyat = (l) => { const f = listeFiyati(l); return f && { ...f, fiyat: Math.round(f.fiyat * (+l.carpan || 1) * 1e6) / 1e6, isk: l.iskYok ? 0 : f.isk }; };
+  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code && (alisMi() || !window.TANIM.param || window.TANIM.param('fiyat.oto') !== false) ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış', odeme: ($('#odemeSekli') || {}).value || '', teslim: ($('#teslimSekli') || {}).value || '', miktar: (l.qty || 1) * (+l.carpan || 1) }) : null), katFiyat = (l) => { const f = listeFiyati(l); return f && { ...f, fiyat: Math.round(f.fiyat * (+l.carpan || 1) * 1e6) / 1e6, isk: l.iskYok ? 0 : f.isk }; };
   // Birim değişince miktar aynı kalır, fiyat yeni birime göre çevrilir
   function birimDegis(l, v) {
     const S1 = window.STOK, e = +l.carpan || 1, y = l.type === 'Stok' && S1 && S1.kart(l.code) ? S1.birimKat(l.code, v) : 1; l.unit = v; if (!y) return; const oto = l.listeF !== undefined && l.price === l.listeF; if (y === 1) delete l.carpan; else l.carpan = y;
@@ -398,7 +396,7 @@
   function urunDoldur(line) {
     if (!window.STOK || line.urun === line.code) return false;
     const k = line.type === 'Stok' ? window.STOK.SECIM.find((x) => x.v === line.code) : line.type === 'Hizmet' ? window.TANIM.load('hizmet').find((h) => h.kod === line.code) : null; if (!k) return false;
-    line.urun = line.code; line.name = k.n || k.ad; line.unit = k.unit || k.birim || 'Adet'; line.vatCode = { 20: 'KDV20', 10: 'KDV10', 1: 'KDV01', 0: 'KDV00' }[(alisMi() && k.kdvAlis) || k.kdv] || line.vatCode; delete line.carpan; delete line.iskYok;
+    line.urun = line.code; line.name = k.n || k.ad; line.unit = k.unit || k.birim || 'Adet'; line.vatCode = (VAT_CODES.find((v) => String(v.rate) === String((alisMi() && k.kdvAlis) || k.kdv)) || { code: line.vatCode }).code; delete line.carpan; delete line.iskYok;
     if (line.type === 'Stok') { const b = alisMi() ? k.alBirim : k.satBirim, y = b && b !== k.unit && window.STOK.birimKat(line.code, b); if (y) { line.unit = b; line.carpan = y; } if (!alisMi() && k.iskYok) { line.iskYok = true; line.disc = 0; line.discCode = ''; } const h = window.STOK.kural(line.code, alisMi() ? 'Alış' : 'Satış'); if (h) toast(h, 'error'); }
     const f = katFiyat(line); if (f) { line.price = f.fiyat; line.disc = f.isk; line.listeF = f.fiyat; } return true;
   }
@@ -1080,6 +1078,7 @@
       if (bad) ok = false;
     });
     if (!ok) return 'Zorunlu alanları doldurun';
+    const ze = window.TANIM && window.TANIM.zorunluEksik && window.TANIM.zorunluEksik(IRS ? 'İrsaliye' : 'Fatura'); if (ze) { const el = $('#' + ze[0]); el.classList.add('is-invalid'); el.focus(); return `${ze[1]} zorunlu`; }
     const filled = state.lines.filter(doluMu);
     if (!filled.length) return state.lines.some((l) => l.code.trim()) ? 'Kaleme miktar ya da tutar girin' : `En az bir ${DOC_LBL} kalemi ekleyin`;
     if (!IRS && $('#hareketKodu').value === 'FTS-104' && !$('#farkPara').value) { $('#farkPara').classList.add('is-invalid'); return 'Kur farkı para birimini seçin'; }
@@ -1131,6 +1130,8 @@
     if (!sat || kaynakIrs || (irsRec && irsRec.irs)) return {}; const eski = irsRec ? irsRec.lines : [], T1 = (x) => x.reduce((m, l) => { const k = `${l.code}|${l.depot || 'DP001'}`; m[k] = (m[k] || 0) + l.qty * (+l.carpan || 1); return m; }, {}), a = T1(L), b = T1(eski), ek = Object.keys(a).filter((k) => { const [c, d] = k.split('|'); return a[k] > S1.mevcut(c, d) + (b[k] || 0) && a[k] > (b[k] || 0); });
     const y = ek.find((k) => S1.negatif(...k.split('|')) === 'Engelle'), u = ek.filter((k) => S1.negatif(...k.split('|')) === 'Uyar').map((k) => S1.kart(k.split('|')[0]).n); return y ? { hata: `${S1.kart(y.split('|')[0]).n}: depoda yeterli stok yok, bu depoda eksiye izin verilmiyor` } : u.length ? { uyari: `Stok eksiye düştü: ${u.join(', ')}` } : {};
   }
+  // Satış faturasında vade tatil gününe gelirse haber verir (fat.tatil parametresi)
+  const vadeTatil = () => { const T1 = window.TANIM, v = $('#vadeTarihi') && $('#vadeTarihi').value; if (IRS || !v || !T1 || !T1.tatilAdi || !T1.param('fat.tatil') || !/^FTS-1/.test($('#hareketKodu').value)) return ''; const a = T1.tatilAdi(v); return a ? `. Vade ${window.ORTAK.fmtDate(v)} iş günü değil (${a})` : ''; };
   function belgeRisk() {
     const kur = $('#paraBirimi').value === 'TRY' ? 1 : parseNum($('#kur').value) || 1, eski = irsRec && irsRec.cari === $('#hesapKodu').value.trim() ? (irsRec.total || 0) * (irsRec.kur || 1) : 0;
     return riskUyar($('#hesapKodu').value.trim(), kaynakIrs || sipNo() || (irsRec && irsRec.irs) ? 0 : state.genel * kur - eski);
@@ -2432,6 +2433,7 @@
   const fmtKur = (n) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 6, maximumFractionDigits: 6 }).format(n);
 
   function nextNo(list) {
+    if (window.TANIM && window.TANIM.numara) return window.TANIM.numara('İrsaliye', 'ZDI', $('#belgeTarihi').value, list.map((r) => r.no));
     const y = $('#belgeTarihi').value.slice(0, 4) || '2026';
     const max = list.filter((r) => r.no.startsWith('ZDI' + y)).reduce((m, r) => Math.max(m, +r.no.slice(7)), 0);
     return `ZDI${y}${String(max + 1).padStart(9, '0')}`;
@@ -2440,7 +2442,7 @@
   function saveIrsaliye() {
     const D = window.IRSALIYE;
     const list = D.load();
-    const no = $('#belgeNo').value.trim() || nextNo(list);
+    const no = $('#belgeNo').value.trim() || nextNo(list); if (!no) return toast('İrsaliye numara aralığı doldu. Belge Numara Tanım ekranından yeni aralık ekleyin', 'error');
     if (list.some((r) => r.no === no && (!irsRec || r.id !== irsRec.id))) {
       $('#belgeNo').classList.add('is-invalid');
       $('#t-fatura').click();
@@ -2467,7 +2469,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setIrsHead('duzelt'); kartKur('duzelt');
-    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}`, rk || su.uyari ? 'error' : 'success');
+    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}${vadeTatil()}`, rk || su.uyari ? 'error' : 'success');
     return rec.id;
   }
 
@@ -2484,7 +2486,7 @@
       $('#t-fatura').click();
       return toast(`${typed} numaralı fatura zaten var`, 'error');
     }
-    const no = typed || (irsRec ? irsRec.no : F.nextNo(list, tip, ($('#belgeTarihi').value || '2026').slice(0, 4)));
+    const no = typed || (irsRec ? irsRec.no : F.nextNo(list, tip, $('#belgeTarihi').value || '2026')); if (!no) return toast('Satış faturası numara aralığı doldu. Belge Numara Tanım ekranından yeni aralık ekleyin', 'error');
     const en = kaynakIrs && window.IRSALIYE.faturaEngel(kaynakIrs, $('#belgeTarihi').value); if (en) { $('#belgeTarihi').classList.add('is-invalid'); return toast(en, 'error'); }
     const eskiL = irsRec ? irsRec.lines : [], sip = irsRec && irsRec.irs ? '' : sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
     const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error'); const su = stokUyar(); if (su.hata) return toast(su.hata, 'error');
@@ -2514,7 +2516,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setFatHead('duzelt'); kartKur('duzelt');
-    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}`, rk || su.uyari ? 'error' : 'success');
+    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}${vadeTatil()}`, rk || su.uyari ? 'error' : 'success');
     return rec.id;
   }
 
@@ -2680,4 +2682,5 @@
     if (topbar) ro.observe(topbar);
     if (tabsBar) ro.observe(tabsBar);
   }
+  if (window.TANIM && window.TANIM.zorunluIsaret) window.TANIM.zorunluIsaret(IRS ? 'İrsaliye' : 'Fatura');
 })();

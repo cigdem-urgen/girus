@@ -133,7 +133,7 @@
   /* ---------- Fiyat ---------- */
   // Fiyat listeleri KDV hariçtir; KDV dahil girişte vergi eklenir
   function fiyatla(l) {
-    const f = SP.fiyat({ code: l.code, cari: $('#cari').value.trim(), para: $('#para').value, tarih: $('#tarih').value || today(), yon: YON, odeme: $('#odemeSekli').value, teslim: $('#teslimSekli').value, miktar: (l.qty || 1) * katOf(l) }), mal = !f && AL ? (S.KART.find((x) => x.v === l.code) || {}).maliyet : 0;
+    const f = !AL && T.param('fiyat.oto') === false ? null : SP.fiyat({ code: l.code, cari: $('#cari').value.trim(), para: $('#para').value, tarih: $('#tarih').value || today(), yon: YON, odeme: $('#odemeSekli').value, teslim: $('#teslimSekli').value, miktar: (l.qty || 1) * katOf(l) }), mal = !f && AL ? (S.KART.find((x) => x.v === l.code) || {}).maliyet : 0;
     if (mal) { l.price = round2(((mal * katOf(l)) / (num($('#kur').value) || 1)) * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)); l.isk = 0; l._oto = l.price; l._liste = ''; return; }
     l.price = f ? round2(f.fiyat * katOf(l) * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)) : 0; l.isk = f && !l.iskYok ? f.isk : 0; l._oto = l.price; l._liste = f ? f.liste : '';
   }
@@ -157,7 +157,7 @@
       const m = l.code && stokMu(l.code) ? S.mevcut(l.code, l.depot || $('#depo').value) : null;
       return `<tr><td class="num">${(i + 1) * 10}</td><td>${O.lkCell('kod', i, l.code, 'Stok / hizmet kodu', { req: 1, off: inc || bag })}</td><td class="mm-name" title="${esc(l.name)}">${esc(l.name || '')}${l.talep ? `<small class="sk-tlp">${esc(l.talep)}</small>` : ''}</td><td>${y('qty', i, l.qty ? adet(l.qty) : '', 'Miktar')}</td><td>${!inc && !bag && S.birimler(l.code).length > 1 ? `<div class="select"><select data-f="unit" data-i="${i}" aria-label="Birim">${sec(S.birimler(l.code).map((v) => ({ v, n: v })), l.unit)}</select></div>` : esc(l.unit || '')}${katOf(l) !== 1 ? `<small class="sk-tlp">${adet(l.qty * katOf(l))} ${esc(S.kart(l.code).unit)}</small>` : ''}</td>
         <td>${l.code && !stokMu(l.code) ? '–' : `<div class="select"><select data-f="depot" data-i="${i}" aria-label="Depo">${sec(E.DEPOLAR, l.depot || $('#depo').value)}</select></div>`}</td>
-        <td>${y('price', i, l.price ? fmtF.format(l.price) : '', 'Birim fiyat')}</td><td>${l.iskYok ? '<span class="sk-tlp" title="Stok kartında iskonto kapalı">Kapalı</span>' : y('isk', i, l.isk ? adet(l.isk) : '', 'İskonto yüzdesi')}</td><td><div class="select"><select data-f="kdv" data-i="${i}" aria-label="KDV oranı">${sec([...new Set([20, 10, 1, 0, SP.kdvOr(l)])].map((v) => ({ v: String(v), n: String(v) })), String(SP.kdvOr(l)))}</select></div></td>
+        <td>${y('price', i, l.price ? fmtF.format(l.price) : '', 'Birim fiyat')}</td><td>${l.iskYok ? '<span class="sk-tlp" title="Stok kartında iskonto kapalı">Kapalı</span>' : y('isk', i, l.isk ? adet(l.isk) : '', 'İskonto yüzdesi')}</td><td><div class="select"><select data-f="kdv" data-i="${i}" aria-label="KDV oranı">${sec([...new Set([...T.kdvler(), SP.kdvOr(l)])].map((v) => ({ v: String(v), n: String(v) })), String(SP.kdvOr(l)))}</select></div></td>
         <td class="num" data-tutar="${i}"></td>${sv ? `<td>${svH}</td>` : inc ? '' : `<td class="num" data-stok="${i}">${m === null ? '–' : adet(m)}</td>`}
         ${inc ? '' : `<td class="col-check"><button class="btn btn--icon btn--sm btn--danger-ghost" type="button" data-sil="${i}"${l.sevk ? ` disabled title="${AL ? 'Teslim alınmış' : 'Sevk edilmiş'} satır silinemez"` : ''} aria-label="Satırı sil">${ic('trash')}</button></td>`}</tr>`;
     }).join('') : `<tr class="empty"><td colspan="${B.length}"><div class="empty-state"><strong>Kalem yok</strong></div></td></tr>`;
@@ -237,6 +237,7 @@
     if (!(num($('#kur').value) > 0)) return hata('#kur', 'Kur sıfırdan büyük olmalı');
     if (v.teslim && v.teslim < v.tarih) return hata('#teslim', 'Teslim tarihi belge tarihinden önce olamaz'); if (v.sevkTar && v.sevkTar < v.tarih) return hata('#sevkTar', 'Sevk tarihi belge tarihinden önce olamaz'); if (v.sevkTar && v.teslim && v.sevkTar > v.teslim) return hata('#sevkTar', 'Sevk tarihi teslim tarihinden sonra olamaz');
     if (!TK && !AL && !v.teslim && T.param && T.param('ssp.zorunlu')) return hata('#teslim', 'Teslim tarihi zorunlu (modül parametresi)'); if (TK && v.gecer && v.gecer < v.tarih) return hata('#gecer', 'Geçerlilik tarihi belge tarihinden önce olamaz');
+    const ze = !TK && T.zorunluEksik(AL ? 'Satınalma Siparişi' : 'Satış Siparişi'); if (ze) return hata('#' + ze[0], `${ze[1]} zorunlu`);
     const vd = $('#vade').value.trim(); if (vd && !/^\d+$/.test(vd)) return hata('#vade', 'Vade gün sayısı olmalı');
     if (!L.length) { sekme($('#t-genel')); toast('En az bir kalem ekleyin', 'error'); return false; }
     for (const l of L) { const i = lines.indexOf(l), nr = (i + 1) * 10; if (!l.code) return hata(`#kalem [data-lk="kod"][data-i="${i}"]`, `${nr}. satırda ürün seçin`); if (!(l.qty > 0)) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${nr}. satırda miktar girin`); if (!(l.price > 0) && !(TK && AL)) return hata(`#kalem [data-f="price"][data-i="${i}"]`, `${nr}. satırda fiyat girin`); if (mod !== 'kopya' && l.sevk && l.qty < l.sevk) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${l.name}: ${adet(l.sevk)} ${l.unit} ${SV}; miktar bunun altına inemez`); const kr = !l.kapali && S.kural(l.code, YON, l.qty * katOf(l)); if (kr) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, kr); }
@@ -327,7 +328,7 @@
       sil: () => (TK ? ST.save(ST.load().filter((x) => x.id !== rec.id)) : SX.sil(rec.id)), silMetni: !TK && rec && rec.teklif ? `Bu işlem geri alınamaz. ${rec.teklif} teklifi yeniden açılır.` : '',
       imza: () => JSON.stringify([ALAN.map((k) => $('#' + k).value), $('#kur').value, $('#vade').value, $('#altIsk').value, $('#kdvDahil').checked, iskler, Object.values(AK).map((id) => [1, 2, 3].map((n) => $(`#${id}${n}`).value)), lines.filter((l) => l.code || l.qty).map(({ _oto, _liste, ...l }) => l)]) });
   }
-  O.shell();
+  O.shell(); if (!TK) T.zorunluIsaret(AL ? 'Satınalma Siparişi' : 'Satış Siparişi');
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
   if (!src && qs.get('cari')) { lk.setById('cari', qs.get('cari')); }
 })();

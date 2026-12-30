@@ -74,7 +74,8 @@
   const total = (r) => (r.total != null ? (iade(r.hareket) ? -r.total : r.total) : net(r) * (1 + KDV));
   // Sıradaki fatura numarası: FTS/FTA + yıl + 9 hane
   function nextNo(list, tip, year) {
-    const pre = (tip === 'Alış' ? 'FTA' : 'FTS') + year;
+    const T = window.TANIM; if (tip !== 'Alış' && T && T.numara) { const t = window.ORTAK.today(); return T.numara('Satış Faturası', 'FTS', String(year).length > 4 ? year : t.startsWith(year) ? t : `${year}-12-31`, list.map((r) => r.no)); }
+    const pre = (tip === 'Alış' ? 'FTA' : 'FTS') + String(year).slice(0, 4);
     const max = list.filter((r) => r.no.startsWith(pre)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0);
     return `${pre}${String(max + 1).padStart(9, '0')}`;
   }

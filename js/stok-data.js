@@ -17,7 +17,7 @@
   }
   kartTazele();
   // Depo + stok bazında en az / en çok miktar ve eksiye düşme kuralı
-  const depoStok = () => O().read('girus.depoStok', {}), negatif = (code, depo) => { const x = (depoStok()[`${code}|${depo}`] || {}).negatif; const iy = (T.load('isyeriStok').find((r) => r.aktif !== false && r.stok === code) || {}).negatif; return x && x !== 'Depodaki gibi' ? x : iy && iy !== 'Depodaki gibi' ? iy : (T.load('depo').find((d) => d.kod === depo) || {}).negatif || 'Uyar'; };
+  const depoStok = () => O().read('girus.depoStok', {}), negatif = (code, depo) => { const gp = T.param && T.param('stok.eksi'); if (gp && gp !== 'Depo tanımındaki gibi') return gp === 'Kontrol etme' ? 'İzin ver' : gp; const x = (depoStok()[`${code}|${depo}`] || {}).negatif; const iy = (T.load('isyeriStok').find((r) => r.aktif !== false && r.stok === code) || {}).negatif; return x && x !== 'Depodaki gibi' ? x : iy && iy !== 'Depodaki gibi' ? iy : (T.load('depo').find((d) => d.kod === depo) || {}).negatif || 'Uyar'; };
   /* Birim çevrimi: 1 birimin içindeki stok takip birimi miktarı. Önce stok kartı, sonra Birim Tanım'daki temel birim; çevrilemiyorsa 0 */
   function birimKat(code, unit) {
     const k = KART.find((x) => x.v === code); if (!k || !unit || unit === k.unit) return 1;

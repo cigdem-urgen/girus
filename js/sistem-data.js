@@ -25,14 +25,14 @@
     vergiDaire: L('kod ad il', [['034201', 'Ataşehir', 'İstanbul'], ['034202', 'Kadıköy', 'İstanbul'], ['006201', 'Çankaya', 'Ankara'], ['035201', 'Konak', 'İzmir']]),
     entKod: L('kod ad', [['STD', 'Standart entegrasyon'], ['IHR', 'İhracat entegrasyonu']]),
     entVergi: L('kod ad vergi alis alisIade satis satisIade', [['KDV20', 'KDV %20', 'KDV20', '191 01 020', '391 01 020', '391 01 020', '191 01 020']]), entIskonto: L('kod ad iskonto alis alisIade satis satisIade', []),
-    entMuh: L('isyeri kod ad vergiEnt yArti yEksi', [['ZDTEST', 'STD', 'Standart entegrasyon', 'KDV20', '', '']]),
-    entStok: L('tur kod ad alis satis smm', [['Stok', 'TM', 'Ticari mal', '153 01 001', '600 01 001', '621 01 001'], ['Stok', 'IHR', 'İhraç edilen mal', '153 01 001', '601 01 001', '621 01 001'], ['Hizmet', 'HZM', 'Satılan hizmet', '', '600 01 001', '']]),
+    entMuh: L('isyeri kod ad vergiEnt yArti yEksi', [['ZDTEST', 'STD', 'Standart entegrasyon', 'KDV20', '649 01 001', '659 01 001']]),
+    entStok: L('tur kod ad alis alisIade satis satisIade smm', [['Stok', 'TM', 'Ticari mal', '153 01 001', '153 01 001', '600 01 001', '610 01 001', '621 01 001'], ['Stok', 'IHR', 'İhraç edilen mal', '153 01 001', '153 01 001', '601 01 001', '610 01 001', '621 01 001'], ['Hizmet', 'HZM', 'Satılan hizmet', '', '', '600 01 001', '610 01 001', '']]),
     entKart: L('tur kod ad hesap', [['Cari', 'MUS', 'Yurt içi müşteri', '120 1'], ['Cari', 'TED', 'Yurt içi tedarikçi', '320 1'], ['Kasa', 'KSA', 'TL kasa', '100 1 1 00'], ['Banka', 'BNK', 'TL banka', '102 1 001']]),
     hareketKod: L('modul kod ad', [...H('Fatura', F && F.HAREKET), ...H('İrsaliye', I && I.HAREKET), ...H('Satış Siparişi', S && S.HAREKET), ...H('Satınalma Siparişi', { 'SAS-101': 'Yurt içi satınalma', 'SAS-102': 'İthalat siparişi' }), ...H('Satış Teklifi', { 'TKL-101': 'Yurt içi teklif', 'TKL-102': 'İhracat teklifi' }), ...H('Satınalma Teklifi', { 'ATK-101': 'Yurt içi satınalma teklifi', 'ATK-102': 'İthalat teklifi' }), ...H('Satınalma Talebi', { 'TLP-101': 'Satınalma talebi' }), ...H('Talep Formu', { 'TFR-101': 'Malzeme talep formu' }), ...H('Stok', { 'STG-101': 'Stok girişi', 'STG-102': 'Üretimden giriş', 'STC-101': 'Sarf çıkışı', 'STC-102': 'Fire çıkışı', 'STT-101': 'Depolar arası transfer' }), ...H('Bağımsız Seri', { 'SRG-101': 'Seri girişi', 'SRC-101': 'Seri çıkışı' }), ...H('Kredi', { 'KRD-101': 'Kredi kullanımı', 'KRD-201': 'Kredi ödemesi' }), ...H('Sabit Kıymet', { 'SBK-101': 'Aktifleştirme', 'SBK-201': 'Satış' }), ...H('Üretim', { 'URT-101': 'Üretim emri' })]).map((r) => ({ ...r, yon: /^(FTA|IRS-2|SAS|ATK|TLP|TFR|STG|SRG|KRD-1|SBK-1|URT)/.test(r.kod) ? 'Giriş' : r.kod === 'STT-101' ? 'Transfer' : 'Çıkış', firma: 'ZDTEST' })),
     takvimTip: L('kod ad bas bit cumartesi', [['STD', 'Standart çalışma', '09:00', '18:00', false], ['MGZ', 'Mağaza', '10:00', '21:00', true]]),
     tatil: L('ad tur gun bas bit', [['Yılbaşı', 'Her yıl', '01-01', '', ''], ['Ulusal Egemenlik ve Çocuk Bayramı', 'Her yıl', '04-23', '', ''], ['Emek ve Dayanışma Günü', 'Her yıl', '05-01', '', ''], ['Atatürk’ü Anma, Gençlik ve Spor Bayramı', 'Her yıl', '05-19', '', ''], ['Demokrasi ve Millî Birlik Günü', 'Her yıl', '07-15', '', ''], ['Zafer Bayramı', 'Her yıl', '08-30', '', ''], ['Cumhuriyet Bayramı', 'Her yıl', '10-29', '', '']]),
     mola: L('kod ad bas bit', [['OGLE', 'Öğle arası', '12:30', '13:30'], ['CAY', 'Çay molası', '15:30', '15:45']]),
-    fisTip: L('kod ad kart ba belge', [['KT', 'Kasa tahsilat', 'Kasa', 'Borç', 'Makbuz'], ['KO', 'Kasa ödeme', 'Kasa', 'Alacak', 'Makbuz'], ['GH', 'Gelen havale', 'Banka', 'Borç', 'Dekont'], ['HV', 'Giden havale', 'Banka', 'Alacak', 'Dekont'], ['VR', 'Virman', 'Kasa/Banka', 'Borç/Alacak', 'Dekont'], ['MF', 'Mahsup fişi', 'Muhasebe', 'Borç/Alacak', 'Diğer']]),
+    fisTip: L('kod ad kart ba belge', [['KT', 'Kasa tahsilat', 'Kasa', 'Borç', 'Makbuz'], ['KO', 'Kasa ödeme', 'Kasa', 'Alacak', 'Makbuz'], ['GH', 'Gelen havale', 'Banka', 'Borç', 'Dekont'], ['HV', 'Giden havale', 'Banka', 'Alacak', 'Dekont'], ['VR', 'Virman', 'Kasa/Banka', 'Borç/Alacak', 'Dekont'], ['BM', 'Banka masrafı', 'Banka', 'Alacak', 'Dekont'], ['MF', 'Mahsup fişi', 'Muhasebe', 'Borç/Alacak', '']]),
     islemTip: L('kod ad kart ba', [['BRC', 'Borç', 'Cari', 'Borç'], ['ALC', 'Alacak', 'Cari', 'Alacak'], ['TAH', 'Tahsilat', 'Cari', 'Alacak'], ['ODM', 'Ödeme', 'Cari', 'Borç']]),
     iskonto: L('kod ad oran sekil duzelt firma bas bit', [['KMP5', 'Kampanya', 5, 'Yüzde', true, 'ZDTEST', '', ''], ['BAYI10', 'Bayi iskontosu', 10, 'Yüzde', false, 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`]]),
     vadeIskonto: L('kod ad gun iskonto bas bit', [['PSN5', 'Peşin ödemeye %5', 0, 'KMP5', '', ''], ['V30', '30 gün vadeli', 30, '', '', '']]),
@@ -47,7 +47,7 @@
     islemSebep: L('kod ad kaynak', [['HATA', 'Hatalı kayıt', 'Fatura'], ['VAZGEC', 'Müşteri vazgeçti', 'Sipariş'], ['HASAR', 'Hasarlı ürün', 'İade']]),
     gumruk: L('kod ad', [['341200', 'İstanbul Havalimanı Gümrüğü'], ['220100', 'Kapıkule Gümrüğü']]),
     ekAlan: L('kaynak alan etiket tur zorunlu', [['Cari kart', 'Ek alan 1', 'Mağaza sayısı', 'Sayı', false], ['Fatura', 'Ek alan 1', 'Sevkiyat notu', 'Metin', false]]),
-    belgeNo: L('kaynak seri isyeri bas bit ilk son sonNo', [['Fatura', 'FTS', 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999999, 118], ['İrsaliye', 'ZDI', 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999999, 48], ['Sipariş', 'SSP', 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999999, 231], ['Finans', 'KT', 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999, 0]]),
+    belgeNo: L('kaynak seri isyeri bas bit ilk son', [['Satış Faturası', 'FTS'], ['İrsaliye', 'ZDI'], ['Satış Siparişi', 'SSP'], ['Satınalma Siparişi', 'SAS'], ['Satış Teklifi', 'TKL'], ['Satınalma Teklifi', 'ATK']].map(([k, o]) => [k, o, 'ZDTEST', `${Y}-01-01`, `${Y}-12-31`, 1, 999999999])),
     genelAcik: L('kaynak sira etiket', [['Fatura', '1', 'Teslimat notu'], ['Fatura', '2', 'Ödeme notu'], ['Sipariş', '1', 'Paketleme notu']]),
     istisna: L('kod ad', [['301', 'Mal ihracatı'], ['302', 'Hizmet ihracatı'], ['351', 'Diğer istisna']]),
     acikSablon: L('ad kaynak metin', [['Fatura muhasebe açıklaması', 'Fatura', '{belgeNo} · {cari}'], ['Tahsilat açıklaması', 'Finans', '{cari} {tarih} tahsilatı']]),
@@ -67,7 +67,7 @@
     profil: L('kod ad yetki', [['YONETICI', 'Yönetici', {}], ['SATIS', 'Satış ekibi', { Muhasebe: 'Yok', Finans: 'Görüntüle', Sistem: 'Yok', Stok: 'Görüntüle' }], ['MUHASEBE', 'Muhasebe', { Sistem: 'Yok', Satış: 'Görüntüle', Satınalma: 'Görüntüle' }]]),
     kullanici: L('kod ad mail tel profil son', [['CURGEN', 'Çiğdem Ürgen', 'cigdem@zdtest.example', '', 'YONETICI', `${gun(0)} 08:52`], ['AYILMAZ', 'Ahmet Yılmaz', 'ahmet@zdtest.example', '', 'SATIS', `${gun(-1)} 17:20`], ['EDEMIR', 'Elif Demir', 'elif@zdtest.example', '', 'SATIS', `${gun(-3)} 11:05`], ['MKAYA', 'Mert Kaya', 'mert@zdtest.example', '', 'MUHASEBE', `${gun(-1)} 18:02`]]),
     isyeriProfil: L('kullanici isyeri profil', [['CURGEN', 'ZDTEST', 'YONETICI'], ['CURGEN', 'UYUM01', 'YONETICI'], ['AYILMAZ', 'ZDTEST', 'SATIS']]),
-    alanYetki: L('ekran alan profil yetki', [['Satış Siparişleri', 'Birim fiyat', 'SATIS', 'Görüntüle'], ['Cari Kart', 'Risk limiti', 'SATIS', 'Gizli']]), zorunluAlan: L('ekran alan', [['Cari Kart', 'Vergi / TC kimlik no'], ['Fatura', 'Satış temsilcisi']]),
+    alanYetki: L('ekran alan profil yetki', [['Satış Siparişleri', 'Birim fiyat', 'SATIS', 'Görüntüle'], ['Cari Kart', 'Risk limiti', 'SATIS', 'Gizli']]), zorunluAlan: L('ekran alan firma', [['Cari Kart', 'Vergi / TC kimlik no', 'ZDTEST'], ['Satış Siparişi', 'Satış temsilcisi', 'ZDTEST']]),
     veriYetki: L('profil kaynak kosul deger', [['SATIS', 'Cari', 'Temsilci', 'Kendisi'], ['MUHASEBE', 'Fatura', 'İşyeri', 'ZDTEST']]),
     sms: L('ad kullanici baslik adres', [['Örnek SMS servisi', 'zdtest', 'ZDTEST', 'https://sms.ornek.example']]), apiYetki: L('kullanici ad kapsam bit', [['CURGEN', 'E-ticaret bağlantısı', 'Stok ve sipariş', `${Y + 1}-12-31`]]),
     arkaPlan: L('ad siklik saat son durum', [['TCMB kur aktarımı', 'Her gün', '16:00', `${gun(-1)} 16:00`, 'Tamamlandı'], ['e-Fatura durum sorgulama', 'Saatte bir', '', `${gun(0)} 09:00`, 'Tamamlandı'], ['Banka hareketlerini getir', 'Her gün', '08:00', `${gun(0)} 08:00`, 'Tamamlandı']]),
@@ -92,13 +92,36 @@
     Güvenlik: [sec('guv.uzunluk', 'En kısa şifre uzunluğu', ['8', '10', '12'], '10'), sec('guv.sure', 'Şifre değiştirme süresi', ['Süresiz', '90 gün', '180 gün']), sw('guv.iki', 'İki adımlı doğrulama zorunlu', true), sec('guv.kilit', 'Hatalı girişte kilitle', ['3 deneme', '5 deneme', '10 deneme'], '5 deneme'), sec('guv.oturum', 'Boşta kalan oturumu kapat', ['15 dakika', '30 dakika', '60 dakika'], '30 dakika')],
     Genel: [sec('gen.miktar', 'Miktar ondalık basamağı', ['2', '3', '4']), sec('gen.kur', 'Kur ondalık basamağı', ['4', '5', '6']), sw('gen.kategori', 'Kategori kodları hiyerarşik olsun', true)],
   };
+  // Ekranlarda henüz karşılığı olmayan parametreler açıkça belirtilir
+  ['muh.donemAc', 'atk.miktar', 'fiyat.basamak', 'dis.kur', 'dis.pay', 'kredi.kist', 'uretim.sure', 'uretim.degisiklik', 'guv.sure', 'guv.iki', 'guv.kilit', 'guv.oturum', 'gen.miktar', 'gen.kur', 'gen.kategori'].forEach((k) => { const p = Object.values(PARAM).flat().find((x) => x.k === k); if (p) p.not = [p.not, 'Bu prototipte yalnız kaydedilir, ekranları değiştirmez'].filter(Boolean).join('. '); });
   const PK = 'girus.param.v1', TUM = Object.values(PARAM).flat(), param = (k) => { const d = O.read(PK, {}); return k in d ? d[k] : (TUM.find((p) => p.k === k) || {}).def; };
   // Uygulamanın kullandığı kur: en yeni "Döviz Satış" satırları
   function sonKur() { const m = { TRY: 1 }; T.load('kur').filter((r) => r.tip === 'Döviz Satış').sort((a, b) => a.tarih.localeCompare(b.tarih)).forEach((r) => { m[r.doviz] = r.kur; }); return { EUR: 38.6215, USD: 35.184, ...m }; }
   // Son işlem tarihi: firma, işyeri ya da kullanıcı için tanımlanan en geç tarih ve öncesine kayıt girilemez
   const sonIslem = (modul) => T.load('sonIslem').filter((r) => r.aktif !== false && ['ZDTEST', 'CURGEN'].includes(r.kime)).map((r) => (r.moduller || {})[modul] || '').sort().pop() || '';
+  /* ---------- Tanımların belgelerde kullanılması ---------- */
+  // Belge Numara Tanım: tarihe uyan seri ve aralıktan sıradaki numara. Aralık dolduysa boş döner; tanım yoksa program serisi kullanılır
+  function numara(kaynak, seri0, tarih, nolar) {
+    const t = tarih || O.today(), y = t.slice(0, 4), sira = (s) => nolar.filter((n) => String(n).startsWith(s + y)).reduce((m, n) => Math.max(m, +String(n).slice(s.length + 4) || 0), 0), yaz = (s, n) => `${s}${y}${String(n).padStart(9, '0')}`;
+    const L1 = T.load('belgeNo').filter((r) => r.aktif !== false && r.kaynak === kaynak && r.isyeri === 'ZDTEST' && r.bas <= t && t <= r.bit); if (!L1.length) return yaz(seri0, sira(seri0) + 1);
+    for (const r of L1) { const n = Math.max(sira(r.seri), (+r.ilk || 1) - 1) + 1; if (n <= (+r.son || 999999999)) return yaz(r.seri, n); } return '';
+  }
+  // Zorunlu Alan Tanım: ekran → [alan kimliği, ad]
+  const SIPA = [['temsilci', 'Satış temsilcisi'], ['teslim', 'Teslim tarihi'], ['odemePlan', 'Ödeme planı'], ['odemeSekli', 'Ödeme şekli'], ['teslimSekli', 'Teslim şekli'], ['yetkili', 'Yetkili'], ['karsiNo', 'Karşı taraf sipariş no'], ['acik', 'Açıklama']], FATA = [['satisTemsilcisi', 'Satış temsilcisi'], ['odemePlani', 'Ödeme planı'], ['odemeSekli', 'Ödeme şekli'], ['teslimSekli', 'Teslim şekli'], ['vergiNo', 'Vergi no'], ['sevkAdres1', 'Sevk adresi'], ['ozelKod1', 'Özel kod']];
+  const ZORUNLU = { 'Cari Kart': [['vkn', 'Vergi / TC kimlik no'], ['vd', 'Vergi dairesi'], ['grup', 'Cari grubu'], ['adres', 'Adres'], ['il', 'İl'], ['tel', 'Telefon'], ['mail', 'E-posta'], ['odeme', 'Ödeme planı'], ['temsilci', 'Temsilci']], 'Stok Kartı': [['kategori', 'Kategori'], ['marka', 'Marka'], ['uretici', 'Üretici kodu'], ['gtip', 'GTİP no'], ['ent', 'Muhasebe hesabı'], ['fiyatGrup', 'Fiyat grubu'], ['maliyet', 'Kart maliyeti'], ['netAg', 'Net ağırlık']], 'Satış Siparişi': SIPA, 'Satınalma Siparişi': SIPA, Fatura: FATA, İrsaliye: FATA };
+  const zorunlu = (ekran) => T.load('zorunluAlan').filter((r) => r.aktif !== false && r.ekran === ekran).map((r) => (ZORUNLU[ekran] || []).find((x) => x[1] === r.alan)).filter(Boolean).filter(([id]) => document.getElementById(id));
+  const zorunluIsaret = (ekran) => zorunlu(ekran).forEach(([id]) => { const l = document.querySelector(`label[for="${id}"]`); if (l) { l.classList.add('is-required'); l.title = 'Zorunlu Alan Tanım ekranında zorunlu yapıldı'; } });
+  // Boş kalan ilk zorunlu alan: [id, ad]
+  const zorunluEksik = (ekran) => zorunlu(ekran).find(([id]) => { const v = document.getElementById(id).value.trim(); return !v || v === '0'; });
+  // Vergi Tanım'daki KDV oranları (büyükten küçüğe)
+  const kdvler = () => { const l = [...new Set(T.load('vergi').filter((v) => v.aktif !== false && v.tip === 'KDV').map((v) => +v.oran))].sort((a, b) => b - a); return l.length ? l : [20, 10, 1, 0]; };
+  // Çalışma takvimi: hafta sonu, tatil ya da elle değiştirilmiş gün
+  function tatilAdi(d) {
+    const k = T.load('takvimTip')[0] || {}, o = O.read('girus.takvim.v1', {})[`${k.kod}|${d}`]; if (o) return o === 'İ' ? '' : 'tatil';
+    const t = T.load('tatil').find((x) => x.aktif !== false && (x.tur === 'Her yıl' ? x.gun === d.slice(5) : d >= x.bas && d <= (x.bit || x.bas))), g = new Date(`${d}T12:00:00`).getDay(); return t ? t.ad : g === 0 || (g === 6 && !k.cumartesi) ? 'hafta sonu' : '';
+  }
   const MODUL = ['Muhasebe', 'Kasa', 'Banka', 'Çek/Senet', 'Cari', 'Stok', 'Fatura', 'İrsaliye', 'Satış Siparişi', 'Satınalma Siparişi'];
-  Object.assign(T, { PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
+  Object.assign(T, { numara, ZORUNLU, zorunlu, zorunluIsaret, zorunluEksik, kdvler, tatilAdi, PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
   // Hareket kodu adları tanımdan değişebilir
   [['Fatura', F], ['İrsaliye', I], ['Satış Siparişi', S]].forEach(([m, D]) => { if (D) T.load('hareketKod').filter((r) => r.modul === m && r.kod in D.HAREKET).forEach((r) => { D.HAREKET[r.kod] = r.ad; }); });
 })();

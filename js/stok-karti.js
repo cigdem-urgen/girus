@@ -19,7 +19,7 @@
   const sw = (id, ad) => `<div class="frow frow--switch"><span class="form__label"></span><div class="form__switch"><label class="switch"><input type="checkbox" id="${id}" data-c="${id}"><span class="switch__track" aria-hidden="true"></span><span>${ad}</span></label></div></div>`;
   const kutu = (ad, sol, sag = '', not = '') => `<section class="card"><header class="card__head"><div><h2>${ad}</h2>${not ? `<p class="ck-not">${not}</p>` : ''}</div></header><div class="form-flow"><div class="fi-stack">${sol}</div><div class="fi-stack">${sag}</div></div></section>`;
   const tb = (id, ad, ikon, on) => `<button class="tab${on ? ' is-active' : ''}" type="button" role="tab" id="t-${id}" aria-controls="p-${id}" aria-selected="${!!on}">${ic(ikon, '')}${ad}</button>`;
-  const BRM = () => T.ops('birim'), KDV = ['20', '10', '1', '0'].map((v) => ({ v, n: `%${v}` })), HES = N.PLAN.filter((p) => p.aktif !== false && !p.cari && p.kod.length > 3 && !N.PLAN.some((q) => q.kod.startsWith(p.kod + ' '))).map((p) => ({ v: p.kod, n: `${p.kod} ${p.ad}` }));
+  const BRM = () => T.ops('birim'), KDV = T.kdvler().map((v) => ({ v: String(v), n: `%${v}` })), HES = N.PLAN.filter((p) => p.aktif !== false && !p.cari && p.kod.length > 3 && !N.PLAN.some((q) => q.kod.startsWith(p.kod + ' '))).map((p) => ({ v: p.kod, n: `${p.kod} ${p.ad}` }));
 
   /* ---------- Satırlı bölümler ---------- */
   const L = { birimler: [], barkodlar: [] };
@@ -43,7 +43,7 @@
       ${kutu('Temel Bilgiler', `<div id="sablonS">${satir('sablon', 'Kod Şablonu', sel('sablon', bos(T.ops('kodSablon'), 'Kodu elle yaz')))}</div>` + satir('kod', 'Stok Kodu', met('kod', 'Stok kodu', 'maxlength="25"'), 1) + satir('ad', 'Stok Adı', met('ad', 'Stok adı', 'maxlength="100"'), 1).replace('form__fields--1', 'ck-gen') + satir('ad2', 'Stok Adı 2', met('ad2', 'Stok adı 2', 'maxlength="100"')).replace('form__fields--1', 'ck-gen') + satir('unit', 'Stok Takip Birimi', sel('unit', BRM()), 1) + satir('acik', 'Açıklama', met('acik', 'Açıklama', 'maxlength="200"')).replace('form__fields--1', 'ck-gen'),
         `<div class="st-resim"><div id="resimOn"></div><div class="st-resim__is"><label class="btn btn--sm" id="resimSec">${ic('plus')}Resim seç<input type="file" id="resimDos" accept="image/*" hidden></label><button class="btn btn--sm" type="button" id="resimSil">${ic('trash')}Kaldır</button></div></div>`)}
       ${kutu('Sınıflama', satir('kategori', 'Kategori', sel('kategori', bos([...S.KATEGORI]))) + satir('marka', 'Marka / Model', sel('marka', bos(T.ops('marka')), 'Marka') + sel('model', bos([]), 'Model')) + satir('tip', 'Stok Tipi', sel('tip', T.ops('stokTip'))) + satir('tedarik', 'Tedarik Tipi', sel('tedarik', T.ops('tedarik'))),
-        satir('uretici', 'Üretici Kodu', met('uretici', 'Üretici kodu')) + satir('orijinal', 'Tedarikçideki Kodu', met('orijinal', 'Tedarikçideki kodu')) + satir('eski', 'Eski Stok Kodu', met('eski', 'Eski stok kodu')) + satir('ent', 'Muhasebe Hesabı', sel('ent', bos(HES))) + satir('gtip', 'GTİP No', met('gtip', 'GTİP no', 'inputmode="numeric" maxlength="16" placeholder="12 hane"')))}
+        satir('uretici', 'Üretici Kodu', met('uretici', 'Üretici kodu')) + satir('orijinal', 'Tedarikçideki Kodu', met('orijinal', 'Tedarikçideki kodu')) + satir('eski', 'Eski Stok Kodu', met('eski', 'Eski stok kodu')) + satir('ent', 'Stok Hesabı', sel('ent', bos(HES, 'Entegrasyondaki gibi'))) + satir('entS', 'Entegrasyon Kodu', sel('entS', bos(T.load('entStok').filter((x) => x.aktif !== false && x.tur === 'Stok').map((x) => ({ v: x.kod, n: `${x.kod} · ${x.ad}` })), 'Standart'))) + satir('gtip', 'GTİP No', met('gtip', 'GTİP no', 'inputmode="numeric" maxlength="16" placeholder="12 hane"')))}
     </section>
     <section class="tab-panel" id="p-sat" role="tabpanel" aria-labelledby="t-sat" hidden>
       ${kutu('Satış Bilgileri', satir('satBirim', 'Satış Birimi', sel('satBirim', [])) + satir('kdv', 'Satış KDV Oranı', sel('kdv', KDV)) + satir('fiyatGrup', 'Fiyat Grubu', sel('fiyatGrup', bos(T.ops('stokFiyatGrup'), 'Yok'))) + satir('vadeGrup', 'Vade / İskonto Grubu', sel('vadeGrup', bos(T.ops('vadeGrup'), 'Yok'))), sw('satYok', 'Satışa kapalı') + sw('iskYok', 'İskonto uygulanmasın'))}
@@ -91,6 +91,7 @@
   function kaydet() {
     const v = Object.fromEntries(ALAN.map((k) => { const e = $('#' + k); return [k, e.type === 'checkbox' ? e.checked : e.value.trim()]; })), hepsi = T.load('stok').filter((r) => !rec || r.id !== rec.id);
     v.kod = v.kod.toLocaleUpperCase('tr-TR'); if (!v.kod) return hata('#kod', 'Stok kodunu girin'); if (hepsi.some((r) => r.kod === v.kod)) return hata('#kod', 'Bu kod başka bir stokta kullanılıyor'); if (!v.ad) return hata('#ad', 'Stok adını girin');
+    const ze = T.zorunluEksik('Stok Kartı'); if (ze) return hata('#' + ze[0], `${ze[1]} zorunlu`);
     for (const k of SAYI) { if (v[k] && !/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+([.,]\d+)?$/.test(v[k])) return hata('#' + k, 'Sıfır ya da büyük bir sayı girin'); v[k] = num(v[k]); }
     if (v.gtip && v.gtip.replace(/\D/g, '').length !== 12) return hata('#gtip', 'GTİP no 12 hane olmalı');
     for (const [a, b, m] of [['emniyet', 'max', 'En çok stok, en az stoktan küçük olamaz'], ['satMin', 'satMax', 'En çok sipariş, en az siparişten küçük olamaz'], ['alMin', 'alMax', 'En çok sipariş, en az siparişten küçük olamaz']]) if (v[b] && v[b] < v[a]) return hata('#' + b, m);
@@ -128,6 +129,6 @@
     KM.kur({ mod, ad: 'Stok kartı', form: FORM, liste: LISTE, id: rec && rec.id, no: rec ? rec.kod : '', kilit: '', silinmez: ku.length ? `Kullanıldığı için silinemez: ${ku.join(', ')}. Pasife alabilirsiniz.` : '', idler: T.load('stok').filter((x) => x.aktif !== false).map((x) => x.id), kaydet, sil: () => { T.save('stok', T.load('stok').filter((x) => x.id !== rec.id)); S.kartTazele(); },
       imza: () => JSON.stringify([ALAN.map((k) => { const e = $('#' + k); return e.type === 'checkbox' ? e.checked : e.value; }), L, resim.length]) });
   }
-  O.shell();
+  O.shell(); T.zorunluIsaret('Stok Kartı');
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
 })();
