@@ -13,12 +13,16 @@
   const URETICI = { '320 5 001': 'Mehmet Yıldırım', '320 5 002': 'Ayşe Demirtaş', '320 5 003': 'Hasan Öztürk', '320 5 004': 'Fatma Kılıç', '320 5 005': 'İbrahim Aydın', '320 5 006': 'Zeynep Arslan' };
   const PARA = [{ v: 'TRY', n: 'Türk Lirası' }, { v: 'USD', n: 'ABD Doları' }, { v: 'EUR', n: 'Avro' }];
   const KUR = { TRY: 1, USD: 35.184, EUR: 38.6215 };
-  const DEPO = [{ v: 'DP001', n: 'Merkez Depo' }, { v: 'DP003', n: 'Hammadde Depo' }];
-  const STOK = [
+  // Tanım ekranlarında kaydedilen liste; hiç kaydedilmediyse boş
+  const tanim = (k) => { try { return (JSON.parse(localStorage.getItem('girus.tanim.' + k) || 'null') || []).filter((x) => x.aktif !== false); } catch (e) { return []; } };
+  const DEPO = ((l) => (l.length ? l.map((d) => ({ v: d.kod, n: d.ad })) : [{ v: 'DP001', n: 'Merkez Depo' }, { v: 'DP002', n: 'Şube Depo' }, { v: 'DP003', n: 'Hammadde Depo' }]))(tanim('depo'));
+  const URUN = [
     { v: 'TRM-001', n: 'Kabuklu Fındık', unit: 'Kg', price: 92 }, { v: 'TRM-002', n: 'Kuru İncir', unit: 'Kg', price: 145 },
     { v: 'TRM-003', n: 'Sofralık Zeytin', unit: 'Kg', price: 78 }, { v: 'TRM-004', n: 'Süzme Çiçek Balı', unit: 'Kg', price: 410 },
     { v: 'TRM-005', n: 'Ceviz İçi', unit: 'Kg', price: 380 }, { v: 'TRM-006', n: 'Yumurta (Köy)', unit: 'Adet', price: 6.5 },
   ];
+  // Seçilebilen ürünler: stok kartlarında "Zirai Ürün" kategorisindekiler
+  const STOK = ((l) => (l.length ? l.map((k) => ({ v: k.kod, n: k.ad, unit: k.unit, price: (URUN.find((u) => u.v === k.kod) || {}).price || +k.maliyet || 0 })) : URUN))(tanim('stok').filter((k) => k.kategori === 'Zirai Ürün'));
   const MUH = [{ v: '760 01 001', n: 'Nakliye Gideri', unit: 'Adet', price: 0 }, { v: '770 01 004', n: 'Hamaliye Gideri', unit: 'Adet', price: 0 }];
   const HIZ = [{ v: 'HZM-001', n: 'Ürün Eleme Hizmeti', unit: 'Kg', price: 0 }, { v: 'HZM-002', n: 'Paketleme Hizmeti', unit: 'Adet', price: 0 }];
   const ENT = [{ v: 'EMM-01', n: 'e-Müstahsil Entegratörü (Uyumsoft)' }, { v: 'EMM-02', n: 'GİB Portal' }];
@@ -32,7 +36,7 @@
   const STATE = { Hazır: 'open', Gönderildi: 'done', Onaylandı: 'done', İptal: 'cancel' };
 
   /* ---------- Kayıtlar ---------- */
-  const L = (code, qty, o = {}) => { const s = STOK.find((x) => x.v === code); return { tip: 'Stok', depot: 'DP003', code, name: s.n, unit: s.unit, qty, price: s.price, ...o }; };
+  const L = (code, qty, o = {}) => { const s = URUN.find((x) => x.v === code); return { tip: 'Stok', depot: 'DP003', code, name: s.n, unit: s.unit, qty, price: s.price, ...o }; };
   const M = (o) => ({ isyeri: 'ZDTEST', hareket: 'MM-101', para: 'TRY', kur: 1, tipi: 'Asıl', entKod: 'EMM-01', oz1: '', oz2: '', stopaj: 'STP-2', borsa: 'BRS-02', bagkur: 'BGK-1', fon: 'FON-0', yuv: 0, aciklama: '', not: '', durum: 'Onaylandı', iptalTarih: '', ...o });
   const SEED = [
     M({ id: 3108, tarih: '2026-12-26', saat: '10:42', no: 'MSB2026000000048', seri: 'MSB', sira: '48', cari: '320 5 001', durum: 'Hazır', lines: [L('TRM-001', 1250)], aciklama: 'Aralık hasadı 2. parti' }),
@@ -79,5 +83,5 @@
     return { mal, ...k, kesinti, net, odenecek: round2(net + (r.yuv || 0)) };
   }
 
-  window.MUSTAHSIL = { calc, ISYERI, HAREKET, URETICI, TC, PARA, KUR, DEPO, STOK, MUH, HIZ, ENT, OZ, KES, STATE, rateOf, load, save, addUretici, nextNo };
+  window.MUSTAHSIL = { calc, ISYERI, HAREKET, URETICI, TC, PARA, KUR, DEPO, URUN, STOK, MUH, HIZ, ENT, OZ, KES, STATE, rateOf, load, save, addUretici, nextNo };
 })();

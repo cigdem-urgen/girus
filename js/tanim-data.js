@@ -31,7 +31,7 @@
     birim: L('kod ad tip hassasiyet ulus temel', [['Adet', 'Adet', 'ADET', 0, 'C62', ''], ['Çift', 'Çift', 'ADET', 0, 'PR', ''], ['Set', 'Set', 'ADET', 0, 'SET', ''], ['Koli', 'Koli', 'ADET', 0, 'CT', ''], ['Gr', 'Gram', 'AGIRLIK', 2, 'GRM', 1], ['Kg', 'Kilogram', 'AGIRLIK', 3, 'KGM', 1000], ['Mt', 'Metre', 'UZUNLUK', 2, 'MTR', 1]]),
     marka: L('kod ad b2b', [['GİRUS', 'Girus Takı', true], ['LUNA', 'Luna Örnek Marka', true], ['PERA', 'Pera Örnek Marka', false]]),
     model: L('kod ad marka', [['MNM', 'Minimal', 'GİRUS'], ['KLS', 'Klasik', 'GİRUS'], ['YAZ', 'Yaz Koleksiyonu', 'LUNA']]),
-    depo: L('kod ad isyeri negatif', [['DP001', 'Merkez Depo', 'ZDTEST', 'Uyar'], ['DP002', 'Şube Depo', 'ZDTEST', 'Uyar']]),
+    depo: L('kod ad isyeri negatif', [['DP001', 'Merkez Depo', 'ZDTEST', 'Uyar'], ['DP002', 'Şube Depo', 'ZDTEST', 'Uyar'], ['DP003', 'Hammadde Depo', 'ZDTEST', 'Uyar']]),
     parti: L('kod stok isyeri min max bas bit', [['PRT-2601', 'YZK-010', 'ZDTEST', 10, 300, `${Y}-01-01`, `${Y}-12-31`], ['PRT-2602', 'SET-001', 'ZDTEST', 5, 250, `${Y}-11-01`, '']]),
     hizmetGrup: L('kod ad', [['HIZMET', 'Satılan hizmetler'], ['GIDER', 'Giderler'], ['MALZEME', 'Sarf malzemeleri']]),
     hizmet: L('kod ad tip grup birim kdv ent', [['HZM-201', 'Hediye Paketleme', 'Satış', 'HIZMET', 'Adet', '20', '600 01 001'], ['HZM-202', 'Kişiye Özel Yazı', 'Satış', 'HIZMET', 'Adet', '20', '600 01 001'], ['760 01 001', 'Nakliye Gideri', 'Alış', 'GIDER', 'Adet', '20', '760 01 001'], ['770 01 010', 'Ofis Giderleri', 'Alış', 'GIDER', 'Adet', '20', '770 01 010']]),

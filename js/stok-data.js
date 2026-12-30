@@ -9,6 +9,16 @@
   // Kategori, en az ve en çok stok
   const EK = { 'KOL-00000000001': ['Kolye', 60, 1500], 'KOL-00000000002': ['Küpe', 60, 1500], 'BLZ-002': ['Bileklik', 80, 1200], 'YZK-010': ['Yüzük', 40, 600], 'KUP-005': ['Küpe', 60, 900], 'SET-001': ['Set', 50, 500], 'HLH-012': ['Halhal', 100, 900], 'BRS-003': ['Broş', 80, 900] };
   T.SEED.stok = E.STOK.map((s, i) => ({ id: i + 1, kod: s.v, ad: s.n, unit: s.unit, maliyet: s.maliyet, kategori: EK[s.v][0], emniyet: EK[s.v][1], max: EK[s.v][2], marka: 'GİRUS', model: '', tip: s.v.startsWith('SET') ? 'MM' : 'TM', tedarik: s.v.startsWith('SET') ? 'URT' : 'SAT', fiyatGrup: 'STANDART', vadeGrup: 'STD', ambalaj: '', kdv: '20', gtip: '', ent: '153 01 001', oz1: s.v.startsWith('SET') ? 'SET' : 'TEK', aktif: true, barkodlar: [{ kod: T.uret('869000000', i + 1), birim: s.unit, carpan: 1 }], ...({ 'KOL-00000000001': { birimler: [{ birim: 'Koli', miktar: 48 }], netAg: 6, dara: 2, en: 6, boy: 6, yuk: 3 }, 'HLH-012': { satFazla: 10, satEksik: 5 }, 'YZK-010': { satMin: 5 } }[s.v] || {}) }));
+  // Müstahsil makbuzuyla alınan zirai ürünler de stok kartıdır. Daha önce kaydedilmiş listede yoksa bir kez eklenir
+  if (window.MUSTAHSIL) {
+    const ZK = (n0) => window.MUSTAHSIL.URUN.map((s, i) => ({ id: n0 + i + 1, kod: s.v, ad: s.n, unit: s.unit, maliyet: s.price, kategori: 'Zirai Ürün', emniyet: 0, max: 0, marka: '', model: '', tip: 'TM', tedarik: 'SAT', fiyatGrup: 'STANDART', vadeGrup: 'STD', ambalaj: '', kdv: '1', gtip: '', ent: '153 01 001', oz1: 'TEK', aktif: true, barkodlar: [{ kod: T.uret('869000000', 101 + i), birim: s.unit, carpan: 1 }] }));
+    T.SEED.stok.push(...ZK(T.SEED.stok.length)); const Z0 = 'girus.zirai.v1', O1 = window.ORTAK;
+    if (!O1.read(Z0, 0)) {
+      const l = T.load('stok'), e = ZK(l.reduce((m, x) => Math.max(m, x.id), 0)).filter((x) => !l.some((y) => y.kod === x.kod)); if (e.length) T.save('stok', [...l, ...e]);
+      const d = T.load('depo'); if (!d.some((x) => x.kod === 'DP003')) T.save('depo', [...d, { id: d.reduce((m, x) => Math.max(m, x.id), 0) + 1, aktif: true, kod: 'DP003', ad: 'Hammadde Depo', isyeri: 'ZDTEST', negatif: 'Uyar' }]);
+      O1.write(Z0, 1);
+    }
+  }
   // Kartlar tek dizidir; tanım ekranında kaydedilince yerinde tazelenir
   const KART = [], KATEGORI = [], SECIM = [];
   function kartTazele() {
@@ -41,6 +51,8 @@
     const ekle = (r, kaynak, H) => r.lines.forEach((l, i) => { if (var1(l.code)) h.push({ id: `${kaynak}${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur: H[r.hareket], yon: giris(r.hareket) ? 'Giriş' : 'Çıkış', code: l.code, depot: l.depot || 'DP001', qty: l.qty * (+l.carpan || 1), price: l.price / (+l.carpan || 1), para: r.para, kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); });
     I.load().forEach((r) => ekle(r, 'İrsaliye', I.HAREKET));
     F.load().filter((r) => r.durum !== 'İptal' && !r.irs && r.kaynak !== 'İrsaliye' && !(F.kod && F.kod(r.hareket).stoksuz)).forEach((r) => ekle(r, 'Fatura', F.HAREKET));
+    // Müstahsil makbuzu alıştır; stoğa makbuzdaki depodan girer
+    const MU = window.MUSTAHSIL; if (MU) MU.load().filter((r) => r.durum !== 'İptal').forEach((r) => r.lines.forEach((l, i) => { if (l.tip === 'Stok' && var1(l.code)) h.push({ id: `M${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak: 'Müstahsil', tur: MU.HAREKET[r.hareket], yon: r.hareket === 'MM-110' ? 'Çıkış' : 'Giriş', code: l.code, depot: l.depot || 'DP003', qty: l.qty, price: l.price, para: r.para || 'TRY', kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); }));
     if (!haric.dis) h.push(...fisHareket(haric.fis));
     return h.sort((a, b) => a.tarih.localeCompare(b.tarih) || (a.no === 'DEVİR' ? -1 : b.no === 'DEVİR' ? 1 : a.no.localeCompare(b.no)));
   }
