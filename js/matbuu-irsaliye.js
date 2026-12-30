@@ -284,7 +284,7 @@
     $('#miStamp').textContent = lastRun ? `Saat ${lastRun.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla` : '';
     $('.mi-body').classList.toggle('is-bos', !shown.length); $$('[data-matbu]').forEach((x) => { x.hidden = !matb; });
     $('#miIndex').innerHTML = shown.map((r, i) => `<div class="mi-oge${i ? '' : ' is-active'}" data-oge="${r.id}"><input type="checkbox" class="check" data-sec="${r.id}"${secim.has(r.id) ? ' checked' : ''} aria-label="${esc(r.no)} yazdırılsın"><button type="button" data-go="${r.id}"><b>${esc(r.no)}</b><span>${esc(D.CARI[r.cari] || r.cari)}</span><small>${fmtDate(r.tarih)}<em>${CFG.doc === 'fatura' ? money(hesap(r).genel, r.para) : `${r.lines.length} kalem`}</em></small></button></div>`).join('');
-    pg.innerHTML = shown.length ? shown.map((r) => page(r, m)).join('') : `<div class="empty-state"><strong>Kriterlere uyan ${CFG.noun} yok</strong><p>Tarih aralığını genişletmeyi deneyin.</p></div>`;
+    pg.innerHTML = shown.length ? shown.map((r) => page(r, m)).join('') : `<div class="empty-state"><strong>Kriterlere uyan ${CFG.noun} yok</strong>${$('#tarihBas').value ? '<p>Seçtiğiniz tarih aralığında kayıt yok.</p><button class="btn" type="button" data-tumtarih>Tüm tarihleri göster</button>' : '<p>Kriterleri değiştirip yeniden deneyin.</p>'}</div>`;
     pg.scrollTop = 0; ara(); secimYaz(); hizaUygula(); olcekle(); sira = 0; sayfaYaz();
   }
   let sira = 0; const syf = () => $$('#miPages .mi-page');
@@ -295,6 +295,7 @@
   const konum = (el) => { const p = git('miPages'); return el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; };
   let gidiyor = 0; function sayfaGit(i, ani) { const P = syf(); if (!P[i]) return; sira = i; gidiyor = Date.now() + (ani ? 80 : 700); git('miPages').scrollTo({ top: konum(P[i]) - 16, behavior: ani ? 'auto' : 'smooth' }); sayfaYaz(); }
   git('miPages').addEventListener('scroll', () => { if (Date.now() < gidiyor) return; const p = git('miPages'), orta = p.scrollTop + p.clientHeight / 3, P = syf(); let k = 0; P.forEach((x, i) => { if (konum(x) <= orta) k = i; }); if (k !== sira) { sira = k; sayfaYaz(); } }, { passive: true });
+  git('miPages').addEventListener('click', (e) => { if (e.target.closest('[data-tumtarih]')) { $('#tarihBas').value = ''; $('#tarihBit').value = today(); run(false); } });
   git('pgOnce').addEventListener('click', () => sayfaGit(sira - 1)); git('pgSonra').addEventListener('click', () => sayfaGit(sira + 1));
   const adim = (y) => { const z = olcekle(), L = [0.5, 0.67, 0.8, 1, 1.25, 1.5], n = y > 0 ? L.find((x) => x > z + 0.01) : [...L].reverse().find((x) => x < z - 0.01), k = sira; if (n) { olcek = n; olcekle(); sayfaGit(k, true); } };
   git('zEks').addEventListener('click', () => adim(-1)); git('zArt').addEventListener('click', () => adim(1)); git('zSig').addEventListener('click', () => { olcek = 0; olcekle(); sayfaGit(sira, true); });
@@ -312,7 +313,7 @@
   $('#raporDosya').addEventListener('change', () => { if (lastRun) render(); });
   $('#btnGoruntule2').addEventListener('click', () => run(false));
   $('.page').addEventListener('keydown', (e) => { if (e.key === 'Enter' && menu.hidden && e.target.matches('.form-flow .input')) { e.preventDefault(); run(false); } });
-  $('#btnTemizle').addEventListener('click', () => { writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: monthStart(), tarihBit: today() }); $('#sablon').value = ''; lastRun = null; shown = []; secim.clear(); $('.mi-card').hidden = true; secimYaz(); toast('Kriterler varsayılana döndü'); });
+  $('#btnTemizle').addEventListener('click', () => { writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: '', tarihBit: today() }); $('#sablon').value = ''; lastRun = null; shown = []; secim.clear(); $('.mi-card').hidden = true; secimYaz(); toast('Kriterler varsayılana döndü'); });
   $$('[data-aralik]').forEach((b) => b.addEventListener('click', () => { $('#tarihBas').value = { gun: today(), ay: monthStart(), yil: today().slice(0, 4) + '-01-01', hepsi: '' }[b.dataset.aralik]; $('#tarihBit').value = today(); if (lastRun) run(true); }));
 
   /* ---------- Yazdır: işaretli belgeler gerçek kâğıt ölçüsünde ---------- */
@@ -498,6 +499,6 @@
   function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   const monthStart = () => today().slice(0, 8) + '01';
   fillSablon(); dizaynDoldur();
-  writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: monthStart(), tarihBit: today() });
+  writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: '', tarihBit: today() });
   secimYaz();
 })();
