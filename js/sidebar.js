@@ -517,9 +517,17 @@
       // Alt modül (e-Fatura vb.): kendi içinde açılıp kapanır
       const open = query ? true : groups.has(it.t);
       const kids = query && !matches(it) ? it.items.filter(uyan) : it.items;
-      return `<li><button type="button" class="side-item side-item--sub${open ? ' is-open' : ''}" style="--d:${depth}" data-group="${esc(it.t)}" aria-expanded="${open}"><span>${label}</span><svg class="ic ic--xs"><use href="#i-chevron-right"/></svg></button></li>${open ? kids.map((x) => leaf(x, depth + 1)).join('') : ''}`;
+      return `<li class="side-subgrp${hasCur(it) ? ' has-active' : ''}"><button type="button" class="side-item side-item--sub${open ? ' is-open' : ''}" style="--d:${depth}" data-group="${esc(it.t)}" aria-expanded="${open}"><span>${label}</span><svg class="ic ic--xs"><use href="#i-chevron-down"/></svg></button>${open ? `<ul class="side-nest">${dal(kids, depth + 1)}</ul>` : ''}</li>`;
     }
     return `<li><a href="${it.href || '#'}" class="side-item${cur ? ' is-active' : ''}${it.href ? '' : ' is-soon'}" style="--d:${depth}"${cur ? ' aria-current="page"' : ''}${it.href ? '' : ` data-soon="${esc(it.t)}"`}><span>${label}</span></a></li>`;
+  }
+  // Ardışık sayfa bağlantıları tek bir kartın içinde, alt gruplar ayrı kart satırı olarak
+  function dal(items, depth) {
+    let out = '', run = '';
+    const kapat = () => { if (run) { out += `<li class="side-list"><ul>${run}</ul></li>`; run = ''; } };
+    items.forEach((it) => { if (it.items) { kapat(); out += leaf(it, depth); } else run += leaf(it, depth); });
+    kapat();
+    return out;
   }
   function mark(t) {
     const i = norm(t).indexOf(norm(query));
@@ -529,8 +537,23 @@
   const matches = (it) => norm(it.t).includes(norm(query));
   const uyan = (it) => matches(it) || (it.items || []).some(uyan);
 
+  const BOLUM = { 'Hızlı Bilgi İzleme': 'İzleme', 'Stok Yönetimi': 'Lojistik / Ticari', 'İrsaliye-Fatura Yönetimi': 'Lojistik / Ticari', 'Satınalma Sipariş Yönetimi': 'Lojistik / Ticari', 'Satış Siparişi Yönetimi': 'Lojistik / Ticari', 'Dış Ticaret Yönetimi': 'Lojistik / Ticari', 'Finans Yönetimi': 'Finans / Muhasebe', 'Muhasebe Yönetimi': 'Finans / Muhasebe', 'Sabit Kıymet Yönetimi': 'Finans / Muhasebe', 'Genel Sistem Tanımları': 'Sistem', 'Dinamik Listeler': 'Sistem' };
+  const bolumAd = (g) => (g.fav ? 'Sık kullanılanlar' : BOLUM[g.t] || 'Diğer');
+  const SIRA = [...new Set(MENU.map(bolumAd))];
+  const SIRALI = [...MENU].sort((a, b) => SIRA.indexOf(bolumAd(a)) - SIRA.indexOf(bolumAd(b)));
   function render() {
-    const html = MENU.map((g) => {
+    let son = '';
+    const html = SIRALI.map((g) => {
+      const parca = ciz1(g);
+      if (!parca) return '';
+      const b = bolumAd(g), bas = b !== son ? `<li class="side-sec" aria-hidden="true">${esc(b)}</li>` : '';
+      son = b;
+      return bas + parca;
+    }).join('');
+    menu.innerHTML = html || '<li class="side-empty side-empty--search">Eşleşen menü yok</li>';
+  }
+  function ciz1(g) {
+    return [g].map((g) => {
       const active = hasCur(g);
       const title = esc(g.t);
       if (!g.items) {
@@ -544,7 +567,7 @@
       }
       const open = query ? true : groups.has(g.t);
       const body = kids.length
-        ? kids.map((it) => leaf(it, 1)).join('')
+        ? dal(kids, 1)
         : '<li class="side-empty">Bu modülün ekranları henüz eklenmedi</li>';
       return `<li class="side-group${open ? ' is-open' : ''}${active ? ' has-active' : ''}">
         <button type="button" class="side-top" title="${title}" aria-expanded="${open}" data-group="${title}">
@@ -554,7 +577,6 @@
         <ul class="side-sub">${body}</ul>
       </li>`;
     }).join('');
-    menu.innerHTML = html || '<li class="side-empty side-empty--search">Eşleşen menü yok</li>';
   }
 
   function setOpen(open, remember = true) {
@@ -579,8 +601,45 @@
   /* Arama kutusu: logonun altına */
   const search = document.createElement('label');
   search.className = 'side-search';
-  search.innerHTML = '<svg class="ic ic--sm"><use href="#i-search"/></svg><input type="search" placeholder="Menüde ara" aria-label="Menüde ara">';
+  search.innerHTML = '<svg class="ic ic--sm"><use href="#i-search"/></svg><input type="search" placeholder="Hızlı arama..." aria-label="Menüde ara">';
   nav.insertBefore(search, menu);
+  const logo = nav.querySelector('.sidebar__logo');
+  if (logo && toggle) {
+    const head = document.createElement('div');
+    head.className = 'sidebar__head';
+    nav.insertBefore(head, logo); head.append(logo, toggle);
+    const u = toggle.querySelector('use');
+    if (u && document.getElementById('i-chevron-left')) u.setAttribute('href', '#i-chevron-left');
+  }
+  /* Alt: kullanıcı kartı + sürüm */
+  const alt = document.createElement('div');
+  alt.className = 'side-foot';
+  alt.innerHTML = `<div class="side-user-wrap">
+      <div class="side-user-menu" id="sideUserMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-soon="Profilim">Profilim</button>
+        <button type="button" role="menuitem" data-soon="Firma / dönem değiştir">Firma / dönem değiştir</button>
+        <button type="button" role="menuitem" data-soon="Şifre değiştir">Şifre değiştir</button>
+        <hr>
+        <button type="button" role="menuitem" class="is-danger" data-soon="Çıkış yap">Çıkış yap</button>
+      </div>
+      <button type="button" class="side-user" aria-haspopup="menu" aria-expanded="false" aria-controls="sideUserMenu" title="Çiğdem Ürgen">
+        <span class="side-user__av" aria-hidden="true">ÇU</span>
+        <span class="side-user__txt"><b>Çiğdem Ürgen</b><small>cigdem.urgen</small></span>
+        <svg class="side-user__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>
+      </button>
+    </div>
+    <div class="side-ver">V3.1.16373 ORACLE ORATEST</div>`;
+  nav.appendChild(alt);
+  const uBtn = alt.querySelector('.side-user'), uMenu = alt.querySelector('.side-user-menu');
+  const uKapat = () => { uMenu.hidden = true; uBtn.setAttribute('aria-expanded', 'false'); };
+  uBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!app.classList.contains('is-nav-open')) { setOpen(true); return; }
+    const ac = uMenu.hidden; uMenu.hidden = !ac; uBtn.setAttribute('aria-expanded', String(ac));
+  });
+  uMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-soon]'); if (b) { uKapat(); toast(`${b.dataset.soon} · prototipte henüz yok`); } });
+  document.addEventListener('click', (e) => { if (!alt.contains(e.target)) uKapat(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !uMenu.hidden) { uKapat(); uBtn.focus(); } });
   const input = search.querySelector('input');
   input.addEventListener('input', () => { query = input.value.trim(); render(); });
   input.addEventListener('keydown', (e) => {
@@ -635,7 +694,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslikSabitle); else baslikSabitle();
 
   render();
-  if (!narrow() && read(KEY_OPEN, false)) setOpen(true, false);
+  // Yeni kayıt ekranında (?yeni / ?kopya ya da başlığı "Yeni …" olan form) menü hep ikon halinde gelir;
+  // kayıtlı açık/kapalı tercihi değişmez, formdan çıkınca tercihe döner.
+  const yeniMi = () => /[?&](yeni|kopya)(=|&|$)/.test(location.search) || /^Yeni\s/.test(document.title);
+  let yeniOnce = yeniMi();
+  if (!narrow() && read(KEY_OPEN, false) && !yeniOnce) setOpen(true, false);
+  if (yeniOnce && app.classList.contains('is-nav-open')) setOpen(false, false);
+  const yeniKontrol = () => {
+    const y = yeniMi(); if (y === yeniOnce) return; yeniOnce = y;
+    if (narrow()) return;
+    if (y) setOpen(false, false); else if (read(KEY_OPEN, false)) setOpen(true, false);
+  };
+  const ttl = document.querySelector('title');
+  if (ttl) new MutationObserver(yeniKontrol).observe(ttl, { childList: true, characterData: true, subtree: true });
+  window.addEventListener('popstate', yeniKontrol);
   const etkin = menu.querySelector('.side-item.is-active');
   if (etkin) menu.scrollTop = Math.max(0, etkin.offsetTop - menu.clientHeight / 2);
 })();

@@ -113,7 +113,7 @@
         ${panelde.length ? `<div class="ek-panel" id="ekPanel" hidden><div class="ek-panel__ic">${panelde.map(panelHtml).join('')}</div></div>` : ''}
         <div class="ek-etiket" id="ekEtiket" hidden></div>
         <div class="table-wrap ek-wrap"><table class="lines ms-table irs-table ek-table" id="ekTablo"></table></div>
-        <nav class="pager" aria-label="Sayfalar"><span class="pager__info" id="ekBilgi" aria-live="polite"></span><label class="pager__size">Sayfa başına <span class="select"><select id="ekBoy"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></span></label><div class="pager__nav" id="ekNav"></div></nav>
+        <nav class="pager" aria-label="Sayfalar"><span class="pager__info" id="ekBilgi" aria-live="polite"></span><label class="pager__size">Sayfa başına <span class="select"><select id="ekBoy"><option selected>10</option><option>25</option><option>50</option><option>100</option></select></span></label><div class="pager__nav" id="ekNav"></div></nav>
         ${toplu.length ? `<div class="ek-secbar" id="ekSecbar" role="region" aria-label="Seçili kayıtlar" hidden><b id="ekSecN"></b><span id="ekSecT"></span><span class="card__foot-gap"></span><button class="btn btn--sm" type="button" id="ekSecX">Seçimi kaldır</button>${toplu.map(btn).join('').replace(/class="btn/g, 'class="btn btn--sm')}</div>` : ''}
       </section>` : ''}
       ${d.altHtml || ''}`;
@@ -183,7 +183,27 @@
       $('#ekTablo tbody').innerHTML = pg.length ? pg.map((r, i) => { const neden = d.secilemez && d.secilemez(r), gr = d.grup && !sirala && d.grup(r), gb = gr && (!i || d.grup(pg[i - 1]).k !== gr.k) ? `<tr class="ek-grup"><td colspan="${bosluk}">${gr.html}</td></tr>` : ''; return `${gb}<tr data-r="${esc(kid(r))}" class="${sec.has(r) ? 'is-selected' : ''}${d.sinif ? ' ' + (d.sinif(r) || '') : ''}" tabindex="0">${d.secim ? `<td class="col-check"><input type="checkbox" data-sec aria-label="Satırı seç"${sec.has(r) ? ' checked' : ''}${neden ? ` disabled title="${esc(neden)}"` : ''}></td>` : ''}${g.map((c) => `<td class="${sayi(c) ? 'num' : ''}" title="${esc(metin(c, r))}">${hucre(c, r)}</td>`).join('')}${isW ? `<td class="ek-son">${satirDg(r)}</td>` : ''}</tr>`; }).join('')
         : `<tr class="empty"><td colspan="${bosluk}"><div class="empty-state"><strong>${suzulu ? 'Aramanıza uyan kayıt yok' : esc((d.bos && d.bos(aktifSekme)) || 'Kayıt yok')}</strong><p>${suzulu ? '<button type="button" class="ek-link" data-kaldir="*">Aramayı ve filtreleri temizle</button>' : onde.some((a) => a.t === 'tarih2') ? 'Daha geniş bir tarih aralığı deneyebilirsiniz.' : ''}</p></div></td></tr>`;
       const tk = g.filter((c) => c.top);
-      $('#ekTablo tfoot').innerHTML = tk.length && shown.length > 1 ? `<tr>${d.secim ? '<td></td>' : ''}${g.map((c, i) => { if (!c.top) return `<td>${i === 0 ? 'Toplam' : ''}</td>`; if (c.topla) return `<td class="num">${metin({ ...c, get: null, k: 'x' }, { x: c.topla(shown) })}</td>`; if (c.t !== 'para') return `<td class="num">${fmt2.format(shown.reduce((s, r) => s + (ham(c, r) || 0), 0))}</td>`; const m = {}; shown.forEach((r) => { const p = r.para || 'TRY'; m[p] = (m[p] || 0) + (ham(c, r) || 0); }); return `<td class="num">${Object.entries(m).map(([p, x]) => `${fmt2.format(x)}\u00a0${SYM[p]}`).join('<br>')}</td>`; }).join('')}${isW ? '<td class="ek-son"></td>' : ''}</tr>` : '';
+      // Toplam: her para birimi kendi satırında, rakamlar kendi kolonunun altında sağa yaslı
+      const pMap = (c) => { const m = {}; shown.forEach((r) => { const p = r.para || 'TRY'; m[p] = (m[p] || 0) + (ham(c, r) || 0); }); return m; };
+      const paraK = g.filter((c) => c.top && !c.topla && c.t === 'para'), pm = new Map(paraK.map((c) => [c, pMap(c)]));
+      const birim = [...new Set(paraK.flatMap((c) => Object.keys(pm.get(c))))].sort((a, b) => (a === 'TRY' ? -1 : b === 'TRY' ? 1 : 0));
+      const satirlar = birim.length ? birim : [null], cok = birim.length > 1;
+      // Tek para kolonu ve birden çok para birimi: tek satır; tutarlar yan yana, kolonun sağ kenarına yaslı
+      const pj = cok && paraK.length === 1 ? g.indexOf(paraK[0]) : -1;
+      const tekSatir = pj > 0 && !g.some((c, i) => c.top && i < pj && c !== paraK[0]);
+      const tamSatir = tekSatir && !g.some((c, i) => c.top && i > pj);
+      $('#ekTablo tfoot').innerHTML = !(tk.length && shown.length > 1) ? '' : tamSatir
+        ? `<tr class="ek-top ek-top--tek"><td colspan="${bosluk}"><div class="ek-top__lw"><b>Toplam</b><span class="ek-top__v">${birim.map((p) => `<span>${fmt2.format(pm.get(paraK[0])[p])}\u00a0${SYM[p]}</span>`).join('')}</span></div></td></tr>`
+        : tekSatir
+        ? `<tr class="ek-top ek-top--tek">${d.secim ? '<td></td>' : ''}<td colspan="${pj + 1}" class="num"><div class="ek-top__lw"><b>Toplam</b><span class="ek-top__v">${birim.map((p) => `<span>${fmt2.format(pm.get(paraK[0])[p])}\u00a0${SYM[p]}</span>`).join('')}</span></div></td>${g.slice(pj + 1).map((c) => (c.top ? `<td class="num">${c.topla ? metin({ ...c, get: null, k: 'x' }, { x: c.topla(shown) }) : fmt2.format(shown.reduce((s, r) => s + (ham(c, r) || 0), 0))}</td>` : '<td></td>')).join('')}${isW ? '<td class="ek-son"></td>' : ''}</tr>`
+        : satirlar.map((p, si) => `<tr class="ek-top${si ? ' ek-top--ek' : ''}">${d.secim ? '<td></td>' : ''}${g.map((c, i) => {
+        if (i === 0) return `<td class="ek-top__l"><div class="ek-top__lw"><b>${si ? '' : 'Toplam'}</b>${cok ? `<span class="ek-top__p">${esc(p)}</span>` : ''}</div></td>`;
+        if (!c.top) return '<td></td>';
+        if (c.t === 'para' && !c.topla) { const m = pm.get(c), x = p ? m[p] : undefined; return `<td class="num">${x === undefined ? '' : `${fmt2.format(x)}\u00a0${SYM[p]}`}</td>`; }
+        if (si) return '<td></td>';
+        if (c.topla) return `<td class="num">${metin({ ...c, get: null, k: 'x' }, { x: c.topla(shown) })}</td>`;
+        return `<td class="num">${fmt2.format(shown.reduce((s, r) => s + (ham(c, r) || 0), 0))}</td>`;
+      }).join('')}${isW ? '<td class="ek-son"></td>' : ''}</tr>`).join('');
       const a = shown.length ? (sayfa - 1) * boy + 1 : 0;
       $('#ekBilgi').innerHTML = shown.length ? `<b>${a}–${Math.min(sayfa * boy, shown.length)}</b> / ${shown.length} kayıt` : '0 kayıt';
       const nums = [...new Set([1, sayfa - 1, sayfa, sayfa + 1, say])].filter((p) => p >= 1 && p <= say).sort((x, y) => x - y); let h = '', o = 0;
