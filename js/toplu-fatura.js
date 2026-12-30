@@ -20,7 +20,6 @@
   /* ---------- Örnek listeler ---------- */
   const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
   const EFATURA = { '120 1 001': true, '120 1 002': false, '120 1 003': true, '120 1 004': true, '120 1 005': false, '120 1 006': true, '120 1 010': true, '120 2 001': false, '120 3 001': false, '320 1 001': true, '320 1 002': true };
-  const ALIS_HAREKET = ['IRS-201'];
   // Firma Fatura Hareket Kodu listesi (eski ekrandaki "Hareket Kod Listesi")
   const FAT_HAREKET = [
     { v: 'FTS-101', n: 'Satış Faturası', as: 'Satış' }, { v: 'FTS-101-01', n: 'Satış Faturası (İhracat Kayıtlı)', as: 'Satış' },
@@ -28,6 +27,7 @@
     { v: 'FTS-103', n: 'Satış Vade Farkı', as: 'Satış' }, { v: 'FTS-104', n: 'Satış Kur Farkı', as: 'Satış' },
     { v: 'FTS-110', n: 'Kapalı Satış Faturası (Kasa)', as: 'Satış', kapali: 'Kasa' },
     { v: 'FTA-201', n: 'Alış Faturası', as: 'Alış' }, { v: 'FTA-202', n: 'Kapalı Alış Faturası (Banka)', as: 'Alış', kapali: 'Banka' },
+    { v: 'FTS-105', n: 'Satış İade Faturası', as: 'Satış İade' }, { v: 'FTA-204', n: 'Alış İade Faturası', as: 'Alış İade' },
   ];
   const KAR_MERKEZI = [{ v: 'KM01', n: 'Merkez' }, { v: 'KM02', n: 'Online Satış' }, { v: 'KM03', n: 'Bayi Kanalı' }];
   const KAPALI_HESAP = { Cari: [], Kasa: [{ v: 'KAS01', n: 'Merkez Kasa' }, { v: 'KAS02', n: 'Şube Kasa' }], Banka: [{ v: 'BNK01', n: 'Garanti Bankası' }, { v: 'BNK02', n: 'İş Bankası' }], 'Kredi Kartı': [{ v: 'KK01', n: 'POS · Garanti' }] };
@@ -39,7 +39,7 @@
   let as = 'Satış';
   let searched = false;
 
-  const asOf = (r) => (ALIS_HAREKET.includes(r.hareket) ? 'Alış' : 'Satış');
+  const asOf = (r) => ({ 'IRS-201': 'Alış', 'IRS-205': 'Alış İade', 'IRS-105': 'Satış İade' }[r.hareket] || 'Satış');
   const sums = (r) => {
     if (r.matrah != null && r.total != null) return { mal: r.matrah, miktar: r.lines.reduce((s, l) => s + l.qty, 0), isk: 0, kdv: r.total - r.matrah, top: r.total };
     const mal = r.lines.reduce((s, l) => s + l.qty * l.price, 0);
@@ -144,10 +144,10 @@
     const fh = FAT_HAREKET.find((h) => h.v === $('#fatHareket').value);
     if (fh && fh.as !== v) setPicked($('#fatHareket'), null);
     const onF = $('#alisOnFatura');
-    onF.disabled = v === 'Satış';
-    onF.closest('.input-group').querySelector('.input-group__btn').disabled = v === 'Satış';
-    if (v === 'Satış') onF.value = '';
-    onF.title = v === 'Satış' ? 'Yalnız alış faturalarında kullanılır' : '';
+    onF.disabled = v !== 'Alış';
+    onF.closest('.input-group').querySelector('.input-group__btn').disabled = v !== 'Alış';
+    if (v !== 'Alış') onF.value = '';
+    onF.title = v !== 'Alış' ? 'Yalnız alış faturalarında kullanılır' : '';
   }
   $('#asSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v !== as) { setAs(b.dataset.v); if (searched) search(true); } });
 
@@ -398,7 +398,7 @@
       const f = { no: manualNo || '', cari: g[0].cari, para: g[0].para, irs: g.map((r) => r.no), top };
       // Fatura İşlemleri listesine kaydedilir
       if (FT) {
-        const rec = FT.add({ no: f.no, hareket, tip: as, tarih, matrah: g.reduce((s, r) => s + sums(r).mal, 0), vade: (!$('#fatVade').disabled && vade) || g.map((r) => (r.form && r.form.vadeTarihi) || '').sort().pop() || tarih, cari: f.cari, para: f.para, kur: g[0].kur || 1, kaynak: 'İrsaliye', irs: f.irs.join(', '), total: top, files: files.length,
+        const rec = FT.add({ no: f.no, hareket, tip: FT.tipOf(hareket), tarih, matrah: g.reduce((s, r) => s + sums(r).mal, 0), vade: (!$('#fatVade').disabled && vade) || g.map((r) => (r.form && r.form.vadeTarihi) || '').sort().pop() || tarih, cari: f.cari, para: f.para, kur: g[0].kur || 1, kaynak: 'İrsaliye', irs: f.irs.join(', '), total: top, files: files.length,
           lines: g.flatMap((r) => r.lines.map((l) => ({ ...l }))) });
         f.no = rec.no; f.id = rec.id;
       } else f.no = f.no || nextFatNo();

@@ -386,13 +386,13 @@
 
   // Ürün kartları: kod seçilince ad, birim, depo ve fiyat dolar
   const alisMi = () => /^(FTA|IRS-2)/.test($('#hareketKodu') ? $('#hareketKodu').value : ''), tarihOf = () => ($('#belgeTarihi') && $('#belgeTarihi').value) || new Date().toISOString().slice(0, 10);
-  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış' }) : null);
+  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış', odeme: ($('#odemeSekli') || {}).value || '', teslim: ($('#teslimSekli') || {}).value || '', miktar: l.qty || 1 }) : null);
   if (window.STOK && window.TANIM) document.body.insertAdjacentHTML('beforeend', `<datalist id="urunStok">${window.STOK.SECIM.map((k) => `<option value="${esc(k.v)}">${esc(k.n)}</option>`).join('')}</datalist><datalist id="urunHizmet">${window.TANIM.load('hizmet').filter((h) => h.aktif !== false).map((h) => `<option value="${esc(h.kod)}">${esc(h.ad)}</option>`).join('')}</datalist>`);
   function urunDoldur(line) {
     if (!window.STOK || line.urun === line.code) return false;
     const k = line.type === 'Stok' ? window.STOK.SECIM.find((x) => x.v === line.code) : line.type === 'Hizmet' ? window.TANIM.load('hizmet').find((h) => h.kod === line.code) : null; if (!k) return false;
     line.urun = line.code; line.name = k.n || k.ad; line.unit = k.unit || k.birim || 'Adet'; line.vatCode = { 20: 'KDV20', 10: 'KDV10', 1: 'KDV01', 0: 'KDV00' }[k.kdv] || line.vatCode;
-    const f = listeFiyati(line); if (f) { line.price = f.fiyat; line.disc = f.isk; } return true;
+    const f = listeFiyati(line); if (f) { line.price = f.fiyat; line.disc = f.isk; line.listeF = f.fiyat; } return true;
   }
 
   // Hücre düzenleme
@@ -436,6 +436,8 @@
     const f = e.target.dataset.f;
     const line = findLine(e.target);
     if (!f || !line) return;
+    // Miktara bağlı liste fiyatı: elle değiştirilmemişse yenilenir
+    if (f === 'qty' && line.listeF !== undefined && line.price === line.listeF) { const y = listeFiyati(line); if (y && y.fiyat !== line.price) { line.price = y.fiyat; line.disc = y.isk; line.listeF = y.fiyat; const tr = e.target.closest('tr'); tr.querySelector('[data-f="price"]').value = fmtPrice(line.price); tr.querySelector('[data-f="disc"]').value = fmtMoney(line.disc); updateRowCalc(tr, line); recalc(); } }
     if (f === 'selected') {
       line.selected = e.target.checked;
       e.target.closest('tr').classList.toggle('is-selected', line.selected);
@@ -1059,7 +1061,7 @@
     let ok = true;
     const yok = ['#hareketKodu', '#hesapKodu', '#isyeriKodu'].map((s) => $(s)).find((el) => el.value.trim() && el.classList.contains('is-invalid'));
     // Alışta belge numarasını satıcı verir
-    if (window.EBELGE && window.EBELGE.yon($('#hareketKodu').value) === 'Alış' && $('#hareketKodu').value !== 'FTA-203' && !$('#belgeNo').value.trim()) { $('#belgeNo').classList.add('is-invalid'); return `Tedarikçinin ${DOC_LBL} numarasını girin`; }
+    if (window.EBELGE && window.EBELGE.yon($('#hareketKodu').value) === 'Alış' && $('#hareketKodu').value !== 'FTA-203' && !$('#belgeNo').value.trim()) { $('#belgeNo').classList.add('is-invalid'); return $('#hareketKodu').value === 'FTS-105' ? 'Müşterinin iade faturası numarasını girin' : `Tedarikçinin ${DOC_LBL} numarasını girin`; }
     if (yok) { yok.focus(); return `${yok.value.trim()} listede yok`; }
     required.forEach((el) => {
       const bad = !String(el.value).trim();
@@ -1095,7 +1097,7 @@
     return { vkn: k.vkn || m.vkn || '', vd: k.vd || k.vergiDairesi || '', tms: k.temsilci || m.tem || '', adr: k.adres || '', ulke: k.ulke || m.ulke || 'Türkiye', il, ilce: k.ilce || '', posta: k.posta || '' };
   };
   const HAREKET_INFO = {
-    'FTS-101': { ent: '600' }, 'FTS-103': { ent: '642' }, 'FTS-104': { ent: '646' }, 'FTS-106': { ent: '600' }, 'FTS-107': { ent: '600' }, 'FTA-201': { ent: '153' }, 'FTA-203': { ent: '770' }, 'FTA-206': { ent: '153' },
+    'FTS-101': { ent: '600' }, 'FTS-103': { ent: '642' }, 'FTS-104': { ent: '646' }, 'FTS-105': { ent: '610' }, 'FTA-204': { ent: '153' }, 'FTS-106': { ent: '600' }, 'FTS-107': { ent: '600' }, 'FTA-201': { ent: '153' }, 'FTA-203': { ent: '770' }, 'FTA-206': { ent: '153' },
     'FTA-202': { ent: '153', closed: 'Banka' }, 'FTS-110': { ent: '600', closed: 'Kasa' },
   };
   const setVal = (sel, v) => { const el = $(sel); if (el) el.value = v; };
@@ -1274,6 +1276,7 @@
     onFatura: { title: 'Gelen e-Faturalar', cols: ['Belge No', 'Gönderen', 'Tutar'], rows: [['GIB2026000123', 'Demir Lojistik A.Ş.', '660,00'], ['GIB2026000131', 'Akdeniz Yapı Ltd.', '175.000,00']] },
   };
   // Cari listesi bütün ekranlardaki cari kartlardan gelir
+  if (window.TANIM && window.FINANS) { LISTS.teslim.rows = window.TANIM.ops('teslimSekli').map((x) => [x.v, x.n]); LISTS.odeme.rows = window.TANIM.ops('odemeSekli').map((x) => [x.v, x.n]); }
   if (window.EBELGE) LISTS.temsilci.rows = window.EBELGE.TEMSILCI.map((x) => [x.v, x.n, '']);
   function cariSatir() { const E = window.EBELGE; return E ? E.cariler().map((x) => [x.v, x.n, (E.CK[x.v] || {}).il || '']) : Object.entries(window.IRSALIYE.CARI).map(([k, n]) => [k, n, '']); }
   if (!IRS && window.FATURA) {
@@ -1284,7 +1287,7 @@
   if (IRS) {
     // İrsaliye hareket kodları ve Mal Sevk ile aynı cariler
     LISTS.hareket.rows = [['IRS-101', 'Satış İrsaliyesi', 'Satış'], ['IRS-104', 'Konsinye Çıkış İrsaliyesi', 'Satış'],
-      ['IRS-105', 'Satış İade İrsaliyesi', 'Satış'], ['IRS-201', 'Alış İrsaliyesi', 'Alış']];
+      ['IRS-105', 'Satış İade İrsaliyesi', 'Satış'], ['IRS-201', 'Alış İrsaliyesi', 'Alış'], ['IRS-205', 'Alış İade İrsaliyesi', 'Alış']];
     LISTS.cari.rows = cariSatir();
     Object.assign(LISTS, {
       gumruk: { title: 'Gümrükler', cols: ['Kod', 'Gümrük Müdürlüğü'], rows: [['340100', 'Halkalı Gümrük Müdürlüğü'], ['340200', 'Ambarlı Gümrük Müdürlüğü'], ['060100', 'Ankara Gümrük Müdürlüğü']] },
@@ -2546,7 +2549,7 @@
   function sipNo() { return irsRec ? irsRec.siparis || '' : kaynakSip ? kaynakSip.no : ''; }
   // Yeni belge bugünün tarihiyle açılır
   if (!irsId) { const g = window.ORTAK.today(); setVal('#belgeTarihi', g); setVal('#fiiliSevk', g); if (vadeGun.value) syncVadeFromGun(); }
-  if (kaynakIrs || kaynakSip) { const al = kaynakSip ? qs.has('alis') : window.EBELGE.yon(kaynakIrs.hareket) === 'Alış', h = IRS ? (al ? 'IRS-201' : 'IRS-101') : al ? 'FTA-201' : 'FTS-101'; setVal('#hareketKodu', h); setVal('#hareketAdi', STORE.HAREKET[h]); }
+  if (kaynakIrs || kaynakSip) { const al = kaynakSip ? qs.has('alis') : window.EBELGE.yon(kaynakIrs.hareket) === 'Alış', h = IRS ? (al ? 'IRS-201' : 'IRS-101') : { 'IRS-105': 'FTS-105', 'IRS-205': 'FTA-204' }[kaynakIrs && kaynakIrs.hareket] || (al ? 'FTA-201' : 'FTS-101'); setVal('#hareketKodu', h); setVal('#hareketAdi', STORE.HAREKET[h]); }
   if (kaynakIrs) {
     LISTS.cari.rows = cariSatir();
     const r = kaynakIrs;

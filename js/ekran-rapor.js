@@ -8,7 +8,7 @@
   const { ISY, TARIH, arada, ayBasi, yilBasi, yazdirAlani } = window.EORTAK;
   const { $, $$, esc, toast, today, fmt2, fmtDate, round2, read, write, xlsx, indir, norm } = O;
   // Hareketin yönü: alış/satış ve iadeleri
-  const tur = (h) => ({ 'IRS-105': 'Satış İade', 'IRS-201': 'Alış' }[h] || (h.startsWith('FTA') ? 'Alış' : 'Satış'));
+  const tur = (h) => ({ 'IRS-105': 'Satış İade', 'IRS-201': 'Alış', 'IRS-205': 'Alış' }[h] || (h.startsWith('FTA') ? 'Alış' : 'Satış'));
   // Alış, satış ve iade listenin sekmeleridir
   const YS = (...y) => [{ id: '', ad: 'Tümü' }, ...y.map((id) => ({ id, ad: id }))];
   const cevir = (r, f) => (f.kurTip === 'Yerel Para' ? r.kur || 1 : 1), pb = (r, f) => (f.kurTip === 'Yerel Para' ? 'TRY' : r.para);
@@ -31,7 +31,7 @@
   const faturalar = (f) => F.load().filter((r) => uy(r, f) && (!f.ed || edurumF(r) === f.ed) && (!f.kay || (r.kaynak || 'Elle') === f.kay) && (f.ed === 'İptal' || r.durum !== 'İptal')).sort((a, b) => b.tarih.localeCompare(a.tarih) || b.id - a.id);
   const irsaliyeler = (f) => I.load().filter((r) => uy(r, f) && (!f.ed || edurumI(r) === f.ed) && (!f.fd || r.durum === f.fd)).sort((a, b) => b.tarih.localeCompare(a.tarih) || b.id - a.id);
   // Fatura satırına düşen net tutar ve KDV: belge toplamı satırlara oranlanır
-  const kalemler = (r, f) => { const k = cevir(r, f), net = F.net(r), kdv = F.total(r) - net; return r.lines.map((l, i) => { const t = (l.mal || l.qty * l.price); return { l, i, net: round2(t * k), kdv: round2((net ? (kdv * t) / net : 0) * k) }; }); };
+  const kalemler = (r, f) => { const k = cevir(r, f), net = F.net(r), kdv = F.total(r) - net; return r.lines.map((l, i) => { const t = (F.iade(r.hareket) ? -1 : 1) * (l.mal || l.qty * l.price); return { l, i, net: round2(t * k), kdv: round2((net ? (kdv * t) / net : 0) * k) }; }); };
   const stokUy = (l, f) => (!f.stok || l.code === f.stok) && (!f.depo || l.depot === f.depo);
   const maliyet = (code) => (E.STOK.find((x) => x.v === code) || {}).maliyet;
 
@@ -118,9 +118,9 @@
       const o = { r, l: x.l }, a = { per: f.per === 'Yok' ? '' : donem(r.tarih, f.per), sira: f.per === 'Yok' ? '' : siraD(r.tarih, f.per), yon: tur(r.hareket) };
       Object.entries(GRUP).forEach(([k, [, fn]]) => { a[k] = f[k] ? fn(o) : ''; });
       const id = JSON.stringify([a, pb(r, f), f.g_stok ? x.l.unit : '']), y = g.get(id) || { id, ...a, para: pb(r, f), birim: f.g_stok ? x.l.unit : '', qty: 0, net: 0, kdv: 0, toplam: 0, maliyet: 0, eksik: false, fat: new Set() };
-      y.qty += x.l.qty; y.net += x.net; y.kdv += x.kdv; y.toplam += x.net + x.kdv; y.fat.add(r.id);
+      const q = (F.iade(r.hareket) ? -1 : 1) * x.l.qty; y.qty += q; y.net += x.net; y.kdv += x.kdv; y.toplam += x.net + x.kdv; y.fat.add(r.id);
       // Maliyet TL kartından gelir; belge parasında çalışırken kura bölünür
-      const m = maliyet(x.l.code); if (m === undefined) y.eksik = true; else y.maliyet += (x.l.qty * m) / (f.kurTip === 'Yerel Para' ? 1 : r.kur || 1); g.set(id, y);
+      const m = maliyet(x.l.code); if (m === undefined) y.eksik = true; else y.maliyet += (q * m) / (f.kurTip === 'Yerel Para' ? 1 : r.kur || 1); g.set(id, y);
     }));
     return [...g.values()].map((y) => { ['net', 'kdv', 'toplam', 'maliyet'].forEach((k) => { y[k] = round2(y[k]); }); y.say = y.fat.size; y.ort = y.qty ? round2(y.net / y.qty) : 0; y.kar = round2(y.net - y.maliyet); y.oran = y.net ? round2((y.kar / y.net) * 100) : 0; y.uyari = y.eksik ? 'Maliyeti olmayan kalem var' : ''; return y; }).sort((a, b) => a.sira.localeCompare(b.sira) || b.net - a.net);
   }

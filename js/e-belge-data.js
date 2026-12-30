@@ -56,7 +56,8 @@
     return `${o.slice(0, 8)}-${o.slice(8, 12)}-4${o.slice(13, 16)}-a${o.slice(17, 20)}-${o.slice(20, 32)}`.toUpperCase();
   }
   const DEPO = { fatura: F, irsaliye: I, mustahsil: window.MUSTAHSIL, smm: window.SMM };
-  const yon = (h) => (/^(FTA|IRS-201)/.test(h) ? 'Alış' : 'Satış');
+  // Belgeyi karşı taraf düzenliyorsa Alış: satış iadesinde faturayı müşteri, alış iadesinde biz keseriz
+  const yon = (h) => (h !== 'FTA-204' && /^(FTA|IRS-201|FTS-105)/.test(h) ? 'Alış' : 'Satış');
   // Hazır → Gönderildi (irsaliyede Onay Bekliyor) → Onaylandı; Hatalı belge yenilenip Hazır'a döner
   function durum(tur, r) {
     const m = meta(tur, r.id);
@@ -82,7 +83,7 @@
       return { ...r, _k: tur, tur, eDurum: durum(tur, r), hata: m.hata || '', ettn: ettn(tur, r.id), gonderim: m.gonderim || '', ek: m.ek || '', yazdir: m.yazdir || '', vkn: k.vkn || '', mail: k.mail || '', il: k.il || '',
         cariAd: tur === 'mustahsil' ? window.MUSTAHSIL.URETICI[r.cari] : cariAd(r.cari), hareketAd: DEPO[tur].HAREKET[r.hareket] || r.hareket,
         sekil: tur === 'fatura' ? (mukellef(r.cari) ? 'e-Fatura' : 'e-Arşiv') : '', senaryo: tur === 'fatura' ? (mukellef(r.cari) ? (r.para === 'TRY' ? 'Ticari Fatura' : 'İhracat') : 'e-Arşiv Fatura') : '',
-        toplam: tur === 'fatura' ? round2(F.total(r)) : tur === 'irsaliye' ? round2(I.total(r)) : tur === 'smm' ? window.SMM.calc(r).tahsil : window.MUSTAHSIL.calc(r).odenecek,
+        toplam: tur === 'fatura' ? Math.abs(round2(F.total(r))) : tur === 'irsaliye' ? round2(I.total(r)) : tur === 'smm' ? window.SMM.calc(r).tahsil : window.MUSTAHSIL.calc(r).odenecek,
         plaka: m.plaka !== undefined ? m.plaka : r.id > 36024 && tur === 'irsaliye' ? '' : '34 ZDT 101', sofor: m.sofor ?? 'Örnek', soforSoyad: m.soforSoyad ?? 'Sürücü', soforTc: m.soforTc ?? '11111111190', soforTel: m.soforTel ?? '0500 000 00 01', dorse: m.dorse || '', nakliyeci: m.nakliyeci || '', sevkIl: m.sevkIl ?? (k.il === '-' ? '' : k.il || ''), sevkIlce: m.sevkIlce || 'Merkez', sevkTarih: m.sevkTarih || r.tarih, sevkSaat: m.sevkSaat || r.saat || '' };
     });
   }

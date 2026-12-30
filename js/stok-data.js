@@ -20,7 +20,7 @@
   const depoStok = () => O().read('girus.depoStok', {}), negatif = (code, depo) => { const x = (depoStok()[`${code}|${depo}`] || {}).negatif; return x && x !== 'Depodaki gibi' ? x : (T.load('depo').find((d) => d.kod === depo) || {}).negatif || 'Uyar'; };
   // [stok, depo, miktar]: yıl başı devri
   const ACILIS = [['KOL-00000000001', 'DP001', 620], ['KOL-00000000002', 'DP001', 540], ['BLZ-002', 'DP001', 40], ['BLZ-002', 'DP002', 180], ['YZK-010', 'DP002', 260], ['KUP-005', 'DP001', 410], ['SET-001', 'DP001', 240], ['HLH-012', 'DP002', 150], ['BRS-003', 'DP002', 90], ['BRS-003', 'DP001', 0], ['KOL-00000000001', 'DP002', 60]];
-  const giris = (h) => h === 'IRS-201' || h === 'IRS-105' || h.startsWith('FTA');
+  const giris = (h) => h === 'IRS-201' || h === 'IRS-105' || h === 'FTS-105' || (h.startsWith('FTA') && h !== 'FTA-204');
   // Tarih sırasında bütün hareketler; irsaliyeli fatura ikinci kez sayılmaz
   function hareketler(haric = {}) {
     const y = String(new Date().getFullYear()), var1 = (c) => KART.some((k) => k.v === c), h = ACILIS.filter((a) => a[2]).map(([code, depot, qty], i) => ({ id: 'A' + i, tarih: y + '-01-01', no: 'DEVİR', kaynak: 'Devir', yon: 'Giriş', code, depot, qty, price: KART.find((k) => k.v === code).maliyet, para: 'TRY', kur: 1, cari: '', isyeri: 'ZDTEST' }));
@@ -44,7 +44,7 @@
      Hepsi stok miktarını değiştirir (sayım yalnız fark fişi oluşunca). */
   const YIL = new Date().getFullYear(), O = () => window.ORTAK;
   const FKEY = 'girus.stokFis.v1', SKEY = 'girus.seriFis.v1', BKEY = 'girus.seriBilgi.v1';
-  const HAREKET = [{ v: 'STG-101', n: 'Stok girişi', yon: 'Giriş' }, { v: 'STG-102', n: 'Üretimden giriş', yon: 'Giriş' }, { v: 'STC-101', n: 'Sarf çıkışı', yon: 'Çıkış' }, { v: 'STC-102', n: 'Fire çıkışı', yon: 'Çıkış' }, { v: 'STT-101', n: 'Depolar arası transfer', yon: 'Transfer' }];
+  const HAREKET = [{ v: 'STG-101', n: 'Stok girişi', yon: 'Giriş' }, { v: 'STG-102', n: 'Üretimden giriş', yon: 'Giriş' }, { v: 'STD-101', n: 'Devir', yon: 'Giriş' }, { v: 'STC-101', n: 'Sarf çıkışı', yon: 'Çıkış' }, { v: 'STC-102', n: 'Fire çıkışı', yon: 'Çıkış' }, { v: 'STT-101', n: 'Depolar arası transfer', yon: 'Transfer' }];
   const KIT = [{ v: 'SET-001', bilesen: [['KOL-00000000001', 1], ['KOL-00000000002', 1]] }];
   const kart = (c) => KART.find((k) => k.v === c);
   const L = (l) => l.map(([code, qty, price]) => ({ code, qty, price: price ?? kart(code).maliyet }));
@@ -65,7 +65,7 @@
   function yeniFis(tur, x) { const l = fisler(), n = l.filter((r) => r.tur === tur).reduce((m, r) => Math.max(m, +r.no.slice(-6)), 0) + 1; return { id: l.reduce((m, r) => Math.max(m, r.id), 0) + 1, tur, no: `${ON[tur]}${YIL}${String(n).padStart(6, '0')}`, isyeri: 'ZDTEST', ...x }; }
   const yonOf = (r) => (HAREKET.find((h) => h.v === r.hareket) || {}).yon;
   function fisHareket(haric) {
-    const out = [], ekle = (r, kaynak, yon, depot, l, i, tur) => out.push({ id: `F${r.id}-${yon}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur, yon, code: l.code, depot, qty: l.qty, price: l.price, para: 'TRY', kur: 1, cari: '', acik: r.acik, isyeri: r.isyeri });
+    const out = [], ekle = (r, kaynak, yon, depot, l, i, tur) => out.push({ id: `F${r.id}-${yon}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur, yon, code: l.code, depot, qty: l.qty, price: l.price, para: 'TRY', kur: 1, cari: r.cari || '', acik: r.acik, isyeri: r.isyeri });
     fisler().forEach((r) => {
       if (r.id === haric || r.tur === 'sayim') return;
       if (r.tur === 'hareket') { const h = HAREKET.find((x) => x.v === r.hareket); r.lines.forEach((l, i) => { if (h.yon === 'Transfer') { ekle(r, 'Transfer', 'Çıkış', r.depo, l, i, h.n); ekle(r, 'Transfer', 'Giriş', r.depo2, l, i, h.n); } else ekle(r, r.sayimId ? 'Sayım Farkı' : 'Stok Fişi', h.yon, r.depo, l, i, r.sayimId ? 'Sayım farkı' : h.n); }); }
@@ -97,8 +97,10 @@
   function seriler(haric) {
     const m = new Map(), B = O().read(BKEY, {});
     SERI.forEach(([no, code, raf, har]) => m.set(no, { no, code, raf, depot: code === 'SET-001' ? 'DP001' : 'DP002', har: [...har] }));
-    [...seriFis()].filter((r) => r.id !== haric).sort((a, b) => a.tarih.localeCompare(b.tarih) || a.id - b.id).forEach((r) => r.seriler.forEach((no) => { const h = { ...SH(r.tarih, r.yon, '', r.no, r.acik), fis: r.id }; if (!m.has(no)) m.set(no, { no, code: r.code, raf: '', depot: r.depot, har: [] }); const x = m.get(no); x.har.push(h); x.har.sort((a, b) => a.tarih.localeCompare(b.tarih)); if (r.yon === 'Giriş') x.depot = r.depot; }));
+    [...seriFis()].filter((r) => r.id !== haric).sort((a, b) => a.tarih.localeCompare(b.tarih) || a.id - b.id).forEach((r) => r.seriler.forEach((no) => { const h = { ...SH(r.tarih, r.yon, r.cari || '', r.no, r.acik), fis: r.id }; if (!m.has(no)) m.set(no, { no, code: r.code, raf: '', depot: r.depot, har: [] }); const x = m.get(no); x.har.push(h); x.har.sort((a, b) => a.tarih.localeCompare(b.tarih)); if (r.yon === 'Giriş') x.depot = r.depot; }));
     return [...m.values()].map((x, i) => { const s = x.har[x.har.length - 1]; return { id: i + 1, seri2: `T${1000 + i}`, ust: '', garanti: '', not: '', ...x, ...B[x.no], name: kart(x.code).n, yon: s.yon, cari: s.yon === 'Çıkış' ? s.cari : '', tarih: s.tarih, isyeri: 'ZDTEST', ...(s.yon === 'Çıkış' ? { raf: '' } : {}) }; });
   }
-  window.STOK = { KART, SECIM, KATEGORI, kartTazele, depoStok, negatif, malHar, malDahil, kilit, HAREKET, KIT, kart, hareketler, durum, giris, fisler, fisYaz, fisSil, yeniFis, yonOf, mevcut, maliyet, eksiler, seriler, seriFis, seriFisYaz, seriBilgiYaz };
+  // Satılan malın maliyetine giren hareketler: satış çıkışı artı, satış iadesi eksi; konsinye ve alış iadesi girmez
+  const satisMi = (h) => h.qty > 0 && ['Fatura', 'İrsaliye'].includes(h.kaynak) && (h.yon === 'Çıkış' ? !/Konsinye|Alış İade/.test(h.tur) : /Satış İade/.test(h.tur));
+  window.STOK = { satisMi, KART, SECIM, KATEGORI, kartTazele, depoStok, negatif, malHar, malDahil, kilit, HAREKET, KIT, kart, hareketler, durum, giris, fisler, fisYaz, fisSil, yeniFis, yonOf, mevcut, maliyet, eksiler, seriler, seriFis, seriFisYaz, seriBilgiYaz };
 })();

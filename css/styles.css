@@ -2487,3 +2487,8 @@ html { scrollbar-gutter: stable; }
 .sk-tsec b { font-size: 13px; font-weight: 600; }
 .sk-tsec small { font-size: 12px; color: var(--gray-500); }
 .sk-tsec em { font-style: normal; font-size: 13px; white-space: nowrap; }
+.seri-uret { margin: 0 0 14px; font-size: 13px; }
+.seri-uret summary { cursor: pointer; color: var(--blue-600); font-weight: 600; }
+.seri-uret__a .btn { height: 36px; min-height: 0; }
+.seri-uret__a { display: grid; grid-template-columns: 1fr 1fr 1fr 90px auto; gap: 8px; margin-top: 10px; }
+@media (max-width: 640px) { .seri-uret__a { grid-template-columns: 1fr 1fr; } }

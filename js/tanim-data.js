@@ -53,7 +53,7 @@
     fiyatKod: L('kod ad', [['PRK', 'Perakende satış'], ['TPT', 'Toptan satış'], ['IHR', 'İhracat (EUR)'], ['ALS', 'Tedarikçi alış']]),
     cariFiyatGrup: L('kod ad tip cariler', [['TOPTAN', 'Toptan müşteriler', 'Müşteri', [{ cari: '120 1 004' }, { cari: '120 1 001' }]], ['IHRACAT', 'İhracat müşterileri', 'Müşteri', [{ cari: '120 2 001' }]], ['TEDARIK', 'Ana tedarikçiler', 'Tedarikçi', [{ cari: '320 1 001' }, { cari: '320 1 002' }]]]),
     stokFiyatGrup: L('kod ad', [['STANDART', 'Standart fiyatlı ürünler'], ['OZEL', 'Özel fiyatlı ürünler']]),
-    fiyatKosul: L('kod ad ozellik', [['ALTINFARK', 'Altın kaplama fiyat farkı', 'ALTIN'], ['TASFARK', 'Zirkon taşlı fiyat farkı', 'ZRK']]),
+    fiyatKosul: L('kod ad alan islem dO dM', [['PESIN', 'Peşin ödeme fiyatı', 'odeme', 'Eşit', 'PES', ''], ['TOP100', '100 adet ve üzeri', 'miktar', 'En az', '', 100]]),
     fiyatListe: L('kod ad yon para kdv grup bas bit lines', [
       ['PRK', 'Perakende satış', 'Satış', 'TRY', 'Hariç', '', `${Y}-01-01`, '', FL(F1)], ['TPT', 'Toptan satış', 'Satış', 'TRY', 'Hariç', 'TOPTAN', `${Y}-01-01`, '', FL(F1.map(([c, f]) => [c, f * 0.9]))],
       ['IHR', 'İhracat (EUR)', 'Satış', 'EUR', 'Hariç', 'IHRACAT', `${Y}-01-01`, `${Y}-12-31`, FL([['KOL-00000000001', 5.4], ['KOL-00000000002', 5.4], ['SET-001', 14.2]])], ['ALS', 'Tedarikçi alış', 'Alış', 'TRY', 'Hariç', 'TEDARIK', `${Y}-01-01`, `${Y}-11-30`, FL([['KOL-00000000001', 118], ['BLZ-002', 62], ['KUP-005', 104]])]]),

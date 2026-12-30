@@ -71,11 +71,11 @@
      ========================================================= */
   let rec = null;          // seçilen fatura
   let viewing = null;      // incelenen iptal kaydı
-  const iptalEdilebilir = () => FT.load().filter((f) => (f.tip || FT.tipOf(f.hareket)) === 'Satış' && f.durum !== 'İptal' && f.isyeri === $('#isyeri').value.trim()
+  const iptalEdilebilir = () => FT.load().filter((f) => window.EBELGE.yon(f.hareket) === 'Satış' && f.durum !== 'İptal' && f.isyeri === $('#isyeri').value.trim()
     && !list.some((x) => x.faturaId === f.id));
   function optionsOf(key) {
     if (key === 'isyeri') return ISYERI;
-    if (key === 'belge') return iptalEdilebilir().sort((a, b) => b.tarih.localeCompare(a.tarih)).map((f) => ({ v: f.no, n: `${CARI[f.cari] || f.cari} · ${fmtDate(f.tarih)} · ${money(FT.total(f), f.para)}` }));
+    if (key === 'belge') return iptalEdilebilir().sort((a, b) => b.tarih.localeCompare(a.tarih)).map((f) => ({ v: f.no, n: `${CARI[f.cari] || f.cari} · ${fmtDate(f.tarih)} · ${money(Math.abs(FT.total(f)), f.para)}` }));
     return [];
   }
 
@@ -143,8 +143,8 @@
     $('#vTarih').value = r ? fmtDate(r.tarih) : ''; $('#vVade').value = r ? fmtDate(r.vade) : '';
     $('#vEDurum').value = r ? (r.edurum || r.durum) : ''; $('#vESekil').value = r ? (r.esekil || eSekil(r.cari)) : '';
     $('#vKaynak').value = r ? (r.kaynak || '') : '';
-    $('#vMal').value = r ? money(r.mal ?? FT.net(r), r.para) : '';
-    $('#vGenel').value = r ? money(r.top ?? FT.total(r), r.para) : '';
+    $('#vMal').value = r ? money(r.mal ?? Math.abs(FT.net(r)), r.para) : '';
+    $('#vGenel').value = r ? money(r.top ?? Math.abs(FT.total(r)), r.para) : '';
   }
   function fillFatura(no) {
     rec = no ? FT.load().find((f) => f.no === no) || null : null;
@@ -212,7 +212,7 @@
     }
     const r = {
       id: list.reduce((m, x) => Math.max(m, x.id), 0) + 1, iptal: $('#iptalTarih').value, faturaId: rec.id, no: rec.no, tarih: rec.tarih, vade: rec.vade, cari: rec.cari, para: rec.para,
-      mal: FT.net(rec), top: FT.total(rec), edurum: rec.durum, esekil: eSekil(rec.cari), kaynak: rec.kaynak || 'Elle', isyeri: rec.isyeri, neden: $('#neden').value.trim(),
+      mal: Math.abs(FT.net(rec)), top: Math.abs(FT.total(rec)), edurum: rec.durum, esekil: eSekil(rec.cari), kaynak: rec.kaynak || 'Elle', isyeri: rec.isyeri, neden: $('#neden').value.trim(),
       ters: $('#ters').checked ? { muh: $('#tersMuh').checked, fin: $('#tersFin').checked, stok: $('#tersStok').checked } : null, kep: $('#kep').value.trim(),
     };
     r.ent = entegrasyonlar(r);

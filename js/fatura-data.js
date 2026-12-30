@@ -43,10 +43,12 @@
 
   const HAREKET = {
     'FTS-101': 'Satış Faturası', 'FTS-101-01': 'Satış Faturası (İhracat Kayıtlı)', 'FTS-102': 'İnternet Satış Faturası',
-    'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-106': 'Satış Fiyat Farkı', 'FTS-107': 'Perakende Satış Faturası', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
-    'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)', 'FTA-203': 'Gider Pusulası', 'FTA-206': 'Alış Fiyat Farkı',
+    'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-105': 'Satış İade Faturası', 'FTS-106': 'Satış Fiyat Farkı', 'FTS-107': 'Perakende Satış Faturası', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
+    'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)', 'FTA-203': 'Gider Pusulası', 'FTA-204': 'Alış İade Faturası', 'FTA-206': 'Alış Fiyat Farkı',
   };
   const tipOf = (hareket) => (String(hareket).startsWith('FTA') ? 'Alış' : 'Satış');
+  // İade faturaları stoğu ve cariyi ters yönde etkiler; toplamlarda eksi görünür
+  const iade = (hareket) => ['FTS-105', 'FTA-204'].includes(hareket);
   const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {};
   const KDV = 0.2;
 
@@ -61,7 +63,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
   }
   // Formdan kaydedilen faturada matrah hazırdır (iskonto, KDV dahil fiyat düşülmüş)
-  const net = (r) => (r.matrah != null ? r.matrah : r.lines.reduce((s, l) => s + (l.mal || l.qty * l.price), 0));
+  const net = (r) => (iade(r.hareket) ? -1 : 1) * (r.matrah != null ? r.matrah : r.lines.reduce((s, l) => s + (l.mal || l.qty * l.price), 0));
   // Siler; irsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur
   function sil(id) {
     const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id));
@@ -69,7 +71,7 @@
     // Doğrudan siparişten kesildiyse miktar siparişe geri döner
     if (r.siparis && !r.irs && window.SIPARIS && window.SIPARIS.sevkFark) window.SIPARIS.sevkFark(r.siparis, r.lines, []);
   }
-  const total = (r) => (r.total != null ? r.total : net(r) * (1 + KDV));
+  const total = (r) => (r.total != null ? (iade(r.hareket) ? -r.total : r.total) : net(r) * (1 + KDV));
   // Sıradaki fatura numarası: FTS/FTA + yıl + 9 hane
   function nextNo(list, tip, year) {
     const pre = (tip === 'Alış' ? 'FTA' : 'FTS') + year;
@@ -89,5 +91,5 @@
     return r;
   }
 
-  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, HAREKET, CARI, KDV, KEY };
+  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, iade, HAREKET, CARI, KDV, KEY };
 })();

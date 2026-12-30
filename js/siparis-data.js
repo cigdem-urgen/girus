@@ -114,12 +114,24 @@
   ], { kalan: (l) => (l.kapali ? 0 : Math.max(0, l.qty - (l.karsi || 0))), ilk: 5100 });
 
   /* ---------- Fiyat listesinden fiyat ----------
-     Önce carinin fiyat grubuna ait liste, yoksa bütün carilere açık liste kullanılır. */
-  function fiyat({ code, cari = '', para = 'TRY', tarih, yon = 'Satış' }) {
+     Öncelik: cariye özel liste → carinin fiyat grubu → herkese açık liste; eşitlikte yeni başlayan.
+     Listede koşulu sağlanan satır koşulsuzdan, stoka yazılan fiyat stok fiyat grubundan (#GRUP) önce gelir.
+     Listeler KDV hariç fiyat döndürür; KDV dahil listede vergi ayrılır. */
+  const KOSUL = { odeme: 'Ödeme şekli', teslim: 'Teslim şekli', miktar: 'Miktar' };
+  function kosulUyar(kod, d) {
+    const k = window.TANIM.load('fiyatKosul').find((x) => x.kod === kod); if (!k || k.aktif === false || !k.alan) return false;
+    if (k.alan !== 'miktar') return !!d[k.alan] && d[k.alan] === (k.alan === 'odeme' ? k.dO : k.dT);
+    const q = +d.miktar || 0, v = +k.dM || 0; return k.islem === 'En az' ? q >= v : k.islem === 'En çok' ? q > 0 && q <= v : q === v;
+  }
+  function fiyat({ code, cari = '', para = 'TRY', tarih, yon = 'Satış', isyeri = 'ZDTEST', ...d }) {
     const T = window.TANIM; if (!T) return null;
-    const G = T.load('cariFiyatGrup').filter((g) => g.aktif !== false && (g.cariler || []).some((c) => c.cari === cari)).map((g) => g.kod);
-    const L = T.load('fiyatListe').filter((l) => l.aktif !== false && l.yon === yon && l.para === para && l.bas <= tarih && (!l.bit || l.bit >= tarih) && (!l.grup || G.includes(l.grup))).sort((a, b) => (b.grup ? 1 : 0) - (a.grup ? 1 : 0) || b.bas.localeCompare(a.bas));
-    for (const l of L) { const x = l.lines.find((y) => y.code === code); if (x) return { fiyat: x.fiyat, isk: x.isk || 0, liste: l.ad }; } return null;
+    const G = T.load('cariFiyatGrup').filter((g) => g.aktif !== false && (g.cariler || []).some((c) => c.cari === cari)).map((g) => g.kod), arada = (x) => (!x.bas || x.bas <= tarih) && (!x.bit || x.bit >= tarih);
+    const st = T.load('stok').find((x) => x.kod === code) || T.load('hizmet').find((x) => x.kod === code) || {}, sg = st.fiyatGrup ? `#${st.fiyatGrup}` : '', kdv = +(st.kdv ?? 20), sira = (l) => (l.cari ? 2 : l.grup ? 1 : 0);
+    const L = T.load('fiyatListe').filter((l) => l.aktif !== false && l.yon === yon && l.para === para && arada(l) && (!l.isyeri || l.isyeri === isyeri) && (!l.cari || l.cari === cari) && (!l.grup || G.includes(l.grup))).sort((a, b) => sira(b) - sira(a) || b.bas.localeCompare(a.bas));
+    for (const l of L) {
+      const x = l.lines.filter((y) => (y.code === code || (sg && y.code === sg)) && arada(y) && (!y.kosul || kosulUyar(y.kosul, d))).sort((a, b) => !!b.kosul - !!a.kosul || (b.code === code) - (a.code === code))[0];
+      if (x) return { fiyat: l.kdv === 'Dahil' ? Math.round((x.fiyat / (1 + kdv / 100)) * 1e4) / 1e4 : x.fiyat, isk: x.isk || 0, liste: l.ad, kosul: x.kosul || '' };
+    } return null;
   }
   // Teklifi siparişe çevirir: fiyat, iskonto, adres ve ödeme bilgileri taşınır
   function tekliften(t, ek = {}) {
@@ -144,5 +156,5 @@
     const { esc, fmtDate, money, fmt2 } = window.ORTAK, h = hesap(r), ad = (n) => fmt2.format(n).replace(/,00$/, '');
     return `<article class="ek-belge"><header><div><b>ZD TEST FİRMASI</b><span>${esc(r.isyeri)}</span></div><div><b>${esc(baslik)}</b><span>${esc(r.no)}</span><span>${fmtDate(r.tarih)}</span></div></header><p><b>Sayın</b> ${esc(window.EBELGE.cariAd(r.cari))}${r.teslim ? `<br>Teslim: ${fmtDate(r.teslim)}` : ''}${r.gecer ? `<br>Geçerlilik: ${fmtDate(r.gecer)}` : ''}</p><table><thead><tr><th>Kod</th><th>Ad</th><th class="num">Miktar</th><th class="num">Birim Fiyat${r.kdvDahil ? ' (KDV dahil)' : ''}</th><th class="num">İsk.</th><th class="num">Tutar</th></tr></thead><tbody>${r.lines.map((l, i) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="num">${ad(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price, r.para)}</td><td class="num">%${ad(l.isk || 0)}</td><td class="num">${money(h.satir[i].net, r.para)}</td></tr>`).join('')}</tbody></table><p class="num">Mal tutarı ${money(h.brut, r.para)}${h.isk ? `<br>İskonto −${money(h.isk, r.para)}` : ''}${h.alt ? `<br>Belge altı iskonto −${money(h.alt, r.para)}` : ''}<br>KDV ${money(h.kdv, r.para)}<br><b>Genel toplam ${money(h.genel, r.para)}</b></p></article>`;
   }
-  window.SIPARIS = { ...SATIS, fiyat, sevkFark, sevkFazla, talebeIsle, talepFark, tekliften, sil, yazdirHtml }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
+  window.SIPARIS = { ...SATIS, fiyat, KOSUL, sevkFark, sevkFazla, talebeIsle, talepFark, tekliften, sil, yazdirHtml }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
 })();

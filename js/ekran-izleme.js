@@ -66,7 +66,7 @@
   const link = (yol) => (r) => (r.belgeId ? `<a class="ek-link" href="${yol(r)}">${esc(r.no)}</a>` : esc(r.no));
   const YOL = { Fatura: (r) => `index.html?id=${r.belgeId}`, İrsaliye: (r) => `irsaliye-giris.html?id=${r.belgeId}`, Sipariş: () => 'siparis-sevk.html' };
   const BK = (tur) => [{ k: 'tarih', ad: 'Tarih', w: 104, t: 'tarih' }, { k: 'no', ad: 'Belge No', w: 170, html: link(YOL[tur]) }, { k: 'turAd', ad: 'Hareket', w: 170 }, { k: 'cariAd', ad: 'Cari', w: 190 }, { k: 'qty', ad: 'Miktar', w: 90, t: 'num' }, { k: 'price', ad: 'Birim Fiyat', w: 116, t: 'para' }, { k: 'tutar', ad: 'Tutar', w: 126, t: 'para' }];
-  const belgeSatir = (code, L, H, uy) => L.filter(uy).flatMap((r) => r.lines.filter((x) => x.code === code).map((x) => ({ belgeId: r.id, tarih: r.tarih, no: r.no, turAd: H[r.hareket] || r.hareket, cariAd: E.cariAd(r.cari), qty: x.qty, price: x.price, para: r.para, tutar: round2(x.qty * x.price) }))).sort((a, b) => b.tarih.localeCompare(a.tarih));
+  const belgeSatir = (code, L, H, uy) => L.filter(uy).flatMap((r) => r.lines.filter((x) => x.code === code).map((x) => ({ belgeId: r.id, tarih: r.tarih, no: r.no, turAd: H[r.hareket] || r.hareket, cariAd: E.cariAd(r.cari), qty: x.qty, price: x.price, para: r.para, tutar: round2((F.iade(r.hareket) ? -1 : 1) * x.qty * x.price) }))).sort((a, b) => b.tarih.localeCompare(a.tarih));
 
   /* ---------- Hizmet ---------- */
   X.tanim('hizmet-izleme', () => {
@@ -125,7 +125,7 @@
     // Seçili stokun bütün bilgileri tek panelde, sekmelerle
     const ac = (r, ctx) => {
       const S1 = (id, ad, html) => ({ id, ad, ciz: (el) => { el.innerHTML = html(); } }), topla = (l, x) => l.reduce((t, y) => t + y[x], 0);
-      const bel = (alis) => { const uy = (x) => (x.hareket.startsWith('FTA') || x.hareket === 'IRS-201') === alis, F1 = belgeSatir(r.code, F.load().filter((x) => x.durum !== 'İptal'), F.HAREKET, uy), I1 = belgeSatir(r.code, I.load(), I.HAREKET, uy); return `<h3 class="form__group">Faturalar</h3>${ctx.tablo(BK('Fatura'), F1, 'TRY')}<h3 class="form__group">İrsaliyeler</h3>${ctx.tablo(BK('İrsaliye'), I1, 'TRY')}`; };
+      const bel = (alis) => { const uy = (x) => (x.hareket.startsWith('FTA') || x.hareket.startsWith('IRS-2')) === alis, F1 = belgeSatir(r.code, F.load().filter((x) => x.durum !== 'İptal'), F.HAREKET, uy), I1 = belgeSatir(r.code, I.load(), I.HAREKET, uy); return `<h3 class="form__group">Faturalar</h3>${ctx.tablo(BK('Fatura'), F1, 'TRY')}<h3 class="form__group">İrsaliyeler</h3>${ctx.tablo(BK('İrsaliye'), I1, 'TRY')}`; };
       ctx.cekmece({ baslik: r.name, alt: `${r.code} · ${r.depot}`, sekme: [
         S1('e', 'Ekstre', () => { let t = 0; return ctx.tablo(EKS, S.hareketler().filter((h) => h.code === r.code && h.depot === r.depot).map((h) => ({ ...h, cariAd: h.cari ? E.cariAd(h.cari) : '', g: h.yon === 'Giriş' ? h.qty : 0, c: h.yon === 'Çıkış' ? h.qty : 0, kalan: (t += h.yon === 'Giriş' ? h.qty : -h.qty) }))); }),
         S1('d', 'Depolar', () => { const l = S.durum(ctx.f.isy).filter((x) => x.code === r.code), A = ['giren', 'cikan', 'miktar', 'alinanSip', 'serbest']; return ctx.tablo([{ k: 'depot', ad: 'Depo', w: 110 }, { k: 'giren', ad: 'Giren', w: 120, t: 'num' }, { k: 'cikan', ad: 'Çıkan', w: 120, t: 'num' }, { k: 'miktar', ad: 'Mevcut', w: 120, t: 'num' }, { k: 'alinanSip', ad: 'Alınan Sipariş', w: 130, t: 'num' }, { k: 'serbest', ad: 'Serbest', w: 120, t: 'num' }], [...l, { depot: 'Toplam', ...Object.fromEntries(A.map((x) => [x, topla(l, x)])) }]); }),

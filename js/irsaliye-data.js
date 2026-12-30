@@ -49,7 +49,7 @@
     '120 1 005': 'Defne Mücevherat', '120 1 006': 'Atlas Moda Tekstil', '120 1 010': 'Pembe Bijüteri',
     '120 2 001': 'Bella Bijoux GmbH', '120 3 001': 'Coral Accessories LLC', '320 1 001': 'Tedarikçi 1', '320 1 002': 'Çelik Takı Üretim A.Ş.',
   };
-  const HAREKET = { 'IRS-101': 'Satış İrsaliyesi', 'IRS-104': 'Konsinye Çıkış İrsaliyesi', 'IRS-105': 'Satış İade İrsaliyesi', 'IRS-201': 'Alış İrsaliyesi' };
+  const HAREKET = { 'IRS-101': 'Satış İrsaliyesi', 'IRS-104': 'Konsinye Çıkış İrsaliyesi', 'IRS-105': 'Satış İade İrsaliyesi', 'IRS-201': 'Alış İrsaliyesi', 'IRS-205': 'Alış İade İrsaliyesi' };
 
   function load() {
     try {
