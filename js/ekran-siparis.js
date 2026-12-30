@@ -30,6 +30,7 @@
         const t = $('#svTar').value, d = $('#svDepo').value, H = (s, m) => { const x = $(s, el); x.classList.add('is-invalid'); x.focus(); toast(m, 'error'); }; if (!t || t > today() || t < r.tarih) return H('#svTar', t && t < r.tarih ? 'İrsaliye tarihi siparişten önce olamaz' : 'Geçerli bir tarih girin');
         const l = I.load(), no0 = alis ? $('#svNo').value.trim().toLocaleUpperCase('tr-TR') : ''; if (alis && !no0) return H('#svNo', 'İrsaliye numarasını girin'); if (no0 && l.some((x) => x.no === no0 && x.cari === r.cari)) return H('#svNo', `${no0} zaten kayıtlı`);
         for (const x of L) { const q = num(Q[x.i]); if (q < 0 || q > x.kalan) return H(`[data-sv="${x.i}"]`, `${x.name}: en çok ${adet(x.kalan)} olabilir`); } const G = L.map((x) => ({ ...x, sv: num(Q[x.i]) })).filter((x) => x.sv > 0); if (!G.length) return toast('En az bir satırda miktar girin', 'error');
+        const tk = T.tarihKural('İrsaliye', t); if (tk) return H('#svTar', tk);
         const kl = S.kilit(); if (kl && t <= kl) return H('#svTar', `${fmtDate(kl)} ve öncesi maliyet için kilitli`);
         const ek = alis ? [] : G.filter((x) => stokMu(x.code) && x.sv * (+x.carpan || 1) > S.mevcut(x.code, d)), ys = ek.filter((x) => S.negatif(x.code, d) === 'Engelle'); if (ys.length) return toast(`Bu depoda eksiye izin yok: ${ys.map((x) => x.name).join(', ')}`, 'error');
         if (ek.some((x) => S.negatif(x.code, d) === 'Uyar') && !onayli) { onayli = true; $('#svUyari').innerHTML = `${ic('alert', '')}<span><b>Stok eksiye düşecek:</b> ${esc(ek.map((x) => x.name).join(', '))}. Miktarı azaltın ya da düğmeye yeniden basın.</span>`; $('#svUyari').hidden = false; return; }
@@ -39,7 +40,7 @@
       } } });
   }
   const NEDEN = ['Müşteri vazgeçti', 'Fiyat uygun değil', 'Stok yok', 'Süresi geçti', 'Mükerrer kayıt', 'Diğer'], NEDENA = ['İhtiyaç kalmadı', 'Tedarikçi vazgeçti', 'Fiyat uygun değil', 'Süresi geçti', 'Mükerrer kayıt', 'Diğer'];
-  const kapatSor = (c, baslik, alis, metin) => c.sor({ baslik, metin, alan: [{ k: 'neden', ad: 'Neden', t: 'sec', ops: alis ? NEDENA : NEDEN }, { k: 'not', ad: 'Not', t: 'uzun' }], onay: 'Kapat', ikon: 'x', kontrol: (x) => (x.neden === 'Diğer' && !x.not ? 'Diğer seçildiğinde not yazın' : '') }), nedenY = (v) => [v.neden, v.not].filter(Boolean).join(' · ');
+  const kapatSor = (c, baslik, alis, metin) => c.sor({ baslik, metin, alan: [{ k: 'neden', ad: 'Neden', t: 'sec', ops: T.param(alis ? 'sas.neden' : 'ssp.neden') === false ? ['', ...(alis ? NEDENA : NEDEN)].map((x) => (x === '' ? { v: '', n: 'Belirtilmedi' } : x)) : alis ? NEDENA : NEDEN }, { k: 'not', ad: 'Not', t: 'uzun' }], onay: 'Kapat', ikon: 'x', kontrol: (x) => (x.neden === 'Diğer' && !x.not ? 'Diğer seçildiğinde not yazın' : '') }), nedenY = (v) => [v.neden, v.not].filter(Boolean).join(' · ');
   const LK = (alis) => [{ k: 'code', ad: 'Kod', w: 150 }, { k: 'name', ad: 'Ad', w: 250 }, { k: 'qty', ad: 'Miktar', w: 84, t: 'num' }, { k: 'sevk', ad: alis ? 'Gelen' : 'Sevk', w: 76, t: 'num' }, { k: 'kl', ad: 'Kalan', w: 76, t: 'num' }, { k: 'price', ad: 'Birim Fiyat', w: 104, t: 'para' }, { k: 'isk', ad: 'İsk.', w: 70, t: 'yuzde' }, { k: 'tt', ad: 'Net Tutar', w: 116, t: 'para' }];
   function yazdir(r, baslik) { window.EORTAK.yazdirAlani(SP.yazdirHtml(r, baslik)); }
 

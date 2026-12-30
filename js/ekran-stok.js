@@ -67,6 +67,7 @@
         for (const a of gorunen()) { if (a.req && !String(V[a.k]).trim()) return hata('#fs_' + a.k, `${a.ad} boş olamaz`); if (a.t === 'tarih' && V[a.k] > today()) return hata('#fs_' + a.k, 'Tarih bugünden sonra olamaz'); if (a.t === 'sayi' && !(Number.isInteger(parseNum(V[a.k])) && parseNum(V[a.k]) > 0)) return hata('#fs_' + a.k, `${a.ad} sıfırdan büyük tam sayı olmalı`); }
         const h = o.kontrol && o.kontrol(V); if (h) return toast(h, 'error');
         for (const t of o.tablo) { if (!dolu(t.k).length) return hata(`[data-lk="fis:${t.k}"]`, `${t.ad}: en az bir stok ekleyin`); const i = L[t.k].findIndex((l) => l.code && !(parseNum(l.qty) > 0)); if (i >= 0) return hata(`[data-m="${t.k}:${i}:qty"]`, `${i + 1}. satırda miktar girin`); if (fiyatli(t)) { const j = L[t.k].findIndex((l) => l.code && !(parseNum(l.price) > 0)); if (j >= 0) return hata(`[data-m="${t.k}:${j}:price"]`, `${j + 1}. satırda birim maliyet girin`); } }
+        const tk = window.TANIM.tarihKural('Stok', V.tarih); if (tk) return hata('#fs_tarih', tk);
         const kl = S.kilit(); if (kl && V.tarih <= kl) return hata('#fs_tarih', `${fmtDate(kl)} ve öncesi maliyet için kilitli`);
         const yasak = o.tablo.flatMap((t) => dolu(t.k).filter((l) => eksi(t, l) && S.negatif(l.code, V[t.depo]) === 'Engelle').map((l) => S.kart(l.code).n)); if (yasak.length) return toast(`Bu depoda eksiye izin yok: ${yasak.join(', ')}`, 'error');
         const ek = eksikler().filter(() => o.tablo.some((t) => dolu(t.k).some((l) => eksi(t, l) && S.negatif(l.code, V[t.depo]) === 'Uyar')));

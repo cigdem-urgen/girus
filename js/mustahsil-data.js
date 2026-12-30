@@ -8,7 +8,7 @@
   const KEY_URETICI = 'girus.ureticiList.v1';
 
   /* ---------- Listeler ---------- */
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const HAREKET = { 'MM-101': 'Müstahsil Alış (Bitkisel Ürün)', 'MM-102': 'Müstahsil Alış (Hayvansal Ürün)', 'MM-110': 'Müstahsil Alış İadesi' };
   const URETICI = { '320 5 001': 'Mehmet Yıldırım', '320 5 002': 'Ayşe Demirtaş', '320 5 003': 'Hasan Öztürk', '320 5 004': 'Fatma Kılıç', '320 5 005': 'İbrahim Aydın', '320 5 006': 'Zeynep Arslan' };
   const PARA = [{ v: 'TRY', n: 'Türk Lirası' }, { v: 'USD', n: 'ABD Doları' }, { v: 'EUR', n: 'Avro' }];

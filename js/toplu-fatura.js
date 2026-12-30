@@ -18,7 +18,7 @@
   const KDV = 0.2;
 
   /* ---------- Örnek listeler ---------- */
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const EFATURA = { '120 1 001': true, '120 1 002': false, '120 1 003': true, '120 1 004': true, '120 1 005': false, '120 1 006': true, '120 1 010': true, '120 2 001': false, '120 3 001': false, '320 1 001': true, '320 1 002': true };
   // Firma Fatura Hareket Kodu listesi (eski ekrandaki "Hareket Kod Listesi")
   const FAT_HAREKET = [
@@ -375,7 +375,7 @@
     const tooEarly = picked.filter((r) => r.tarih > $('#fatTarih').value);
     if (tooEarly.length) { $('#fatTarih').classList.add('is-invalid'); return toast(`Fatura tarihi irsaliye tarihinden önce olamaz (${tooEarly[0].no} · ${fmtDate(tooEarly[0].tarih)})`, 'error'); }
 
-    const en = picked.map((r) => D.faturaEngel(r, $('#fatTarih').value)).find(Boolean); if (en) { $('#fatTarih').classList.add('is-invalid'); return toast(en, 'error'); }
+    const en = (window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', $('#fatTarih').value)) || picked.map((r) => D.faturaEngel(r, $('#fatTarih').value)).find(Boolean); if (en) { $('#fatTarih').classList.add('is-invalid'); return toast(en, 'error'); }
 
     const separate = $('#ayriFatura').checked;
     let groups;

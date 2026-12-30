@@ -16,7 +16,7 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const FT = window.FATURA, CARI = FT.CARI;
   const KEY = 'girus.faturaIptal.v1';
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   // e-Fatura mükellefi olan cariler; diğerlerine e-Arşiv düzenlenir
   const eSekil = (cari) => (window.EBELGE.mukellef(cari) ? 'e-Fatura' : 'e-Arşiv');
   const STATE = { Taslak: 'open', Onaylandı: 'done', Gönderildi: 'done' };

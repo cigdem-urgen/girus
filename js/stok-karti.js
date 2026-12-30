@@ -91,7 +91,7 @@
   function kaydet() {
     const v = Object.fromEntries(ALAN.map((k) => { const e = $('#' + k); return [k, e.type === 'checkbox' ? e.checked : e.value.trim()]; })), hepsi = T.load('stok').filter((r) => !rec || r.id !== rec.id);
     v.kod = v.kod.toLocaleUpperCase('tr-TR'); if (!v.kod) return hata('#kod', 'Stok kodunu girin'); if (hepsi.some((r) => r.kod === v.kod)) return hata('#kod', 'Bu kod başka bir stokta kullanılıyor'); if (!v.ad) return hata('#ad', 'Stok adını girin');
-    const ze = T.zorunluEksik('Stok Kartı'); if (ze) return hata('#' + ze[0], `${ze[1]} zorunlu`);
+    const ze = T.formKural('Stok Kartı'); if (ze) return hata('#' + ze.el.id, ze.m);
     for (const k of SAYI) { if (v[k] && !/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+([.,]\d+)?$/.test(v[k])) return hata('#' + k, 'Sıfır ya da büyük bir sayı girin'); v[k] = num(v[k]); }
     if (v.gtip && v.gtip.replace(/\D/g, '').length !== 12) return hata('#gtip', 'GTİP no 12 hane olmalı');
     for (const [a, b, m] of [['emniyet', 'max', 'En çok stok, en az stoktan küçük olamaz'], ['satMin', 'satMax', 'En çok sipariş, en az siparişten küçük olamaz'], ['alMin', 'alMax', 'En çok sipariş, en az siparişten küçük olamaz']]) if (v[b] && v[b] < v[a]) return hata('#' + b, m);
@@ -129,6 +129,6 @@
     KM.kur({ mod, ad: 'Stok kartı', form: FORM, liste: LISTE, id: rec && rec.id, no: rec ? rec.kod : '', kilit: '', silinmez: ku.length ? `Kullanıldığı için silinemez: ${ku.join(', ')}. Pasife alabilirsiniz.` : '', idler: T.load('stok').filter((x) => x.aktif !== false).map((x) => x.id), kaydet, sil: () => { T.save('stok', T.load('stok').filter((x) => x.id !== rec.id)); S.kartTazele(); },
       imza: () => JSON.stringify([ALAN.map((k) => { const e = $('#' + k); return e.type === 'checkbox' ? e.checked : e.value; }), L, resim.length]) });
   }
-  O.shell(); T.zorunluIsaret('Stok Kartı');
+  O.shell(); T.zorunluIsaret('Stok Kartı'); T.yetkiUygula('Stok Kartı');
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
 })();

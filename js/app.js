@@ -908,6 +908,7 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     kur.title = isLocal ? 'Yerel para biriminde kur 1’dir' : kurTipi.value ? 'Kur Tipinden otomatik gelir' : 'Manuel kur girişi';
   }
   paraBirimi.addEventListener('change', () => {
+    const fk = window.TANIM && window.TANIM.firma && window.TANIM.firma().kurTip; if (fk && paraBirimi.value !== 'TRY' && !kurTipi.value && [...kurTipi.options].some((o) => o.value === fk)) kurTipi.value = fk; // firma tanımındaki kur tipi
     applyCurrency();
     state.lines.forEach((l) => (l.currency = paraBirimi.value));
     autoCols();
@@ -1078,10 +1079,11 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
       if (bad) ok = false;
     });
     if (!ok) return 'Zorunlu alanları doldurun';
-    const ze = window.TANIM && window.TANIM.zorunluEksik && window.TANIM.zorunluEksik(IRS ? 'İrsaliye' : 'Fatura'); if (ze) { const el = $('#' + ze[0]); el.classList.add('is-invalid'); el.focus(); return `${ze[1]} zorunlu`; }
+    const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural(IRS ? 'İrsaliye' : 'Fatura', $('#belgeTarihi').value, $('#isyeriKodu').value.trim()); if (tk) { $('#belgeTarihi').classList.add('is-invalid'); return tk; }
     const filled = state.lines.filter(doluMu);
     if (!filled.length) return state.lines.some((l) => l.code.trim()) ? 'Kaleme miktar ya da tutar girin' : `En az bir ${DOC_LBL} kalemi ekleyin`;
     if (!IRS && $('#hareketKodu').value === 'FTS-104' && !$('#farkPara').value) { $('#farkPara').classList.add('is-invalid'); return 'Kur farkı para birimini seçin'; }
+    const fk = window.TANIM && window.TANIM.formKural && window.TANIM.formKural(IRS ? 'İrsaliye' : 'Fatura'); if (fk) { fk.el.classList.add('is-invalid'); if (fk.el.focus) fk.el.focus(); return fk.m; }
     return null;
   }
 
@@ -1584,6 +1586,9 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
       vergiDairesi: 'Kadıköy', vergiNo: '9000068418', cadde: 'Eski Londra Asfaltı', ulke: 'Türkiye', il: 'İstanbul', ilce: 'Kadıköy',
       efaturaTarih: '2020-01-01', efatura: true, earsivTarih: '2020-01-01', earsiv: true },
   };
+
+  // İşyeri Tanım kayıtları belgede de seçilir
+  if (window.TANIM && window.TANIM.isyeri) window.TANIM.load('isyeri').filter((r) => r.aktif !== false).forEach((r) => { const i = window.TANIM.isyeri(r.kod), f = window.TANIM.firma(r.firma), s = LISTS.isyeri.rows, k = s.findIndex((x) => x[0] === r.kod), y = [r.kod, r.ad, i.vkn || i.tckn || '']; if (k >= 0) s[k] = y; else s.push(y); ISYERI_RECORDS[r.kod] = { ...(ISYERI_RECORDS[r.kod] || {}), kod: r.kod, ad: r.ad, unvan: i.unvan, kisa: r.kisa || '', firmaKodu: r.firma, firmaAdi: f.ad, vergiDairesi: i.vd, vergiNo: i.vkn, cadde: i.adres, ulke: 'Türkiye', il: i.il, ilce: i.ilce || '', efaturaTarih: i.ef, efatura: !!i.ef, earsivTarih: i.ea, earsiv: !!i.ea, eirsaliyeTarih: i.ei, eirsaliye: !!i.ei }; });
 
   // Alan tanımı: [anahtar, etiket, seçenekler]
   const FORMS = {
@@ -2682,5 +2687,5 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     if (topbar) ro.observe(topbar);
     if (tabsBar) ro.observe(tabsBar);
   }
-  if (window.TANIM && window.TANIM.zorunluIsaret) window.TANIM.zorunluIsaret(IRS ? 'İrsaliye' : 'Fatura');
+  if (window.TANIM && window.TANIM.zorunluIsaret) { window.TANIM.zorunluIsaret(IRS ? 'İrsaliye' : 'Fatura'); window.TANIM.yetkiUygula(IRS ? 'İrsaliye' : 'Fatura'); }
 })();

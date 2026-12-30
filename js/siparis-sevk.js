@@ -25,7 +25,7 @@
   const load = () => SP.load().map((r) => (r.durum === 'Açık' ? { ...r, lines: r.lines.filter((l) => SP.kalan(l) > 0).map((l) => ({ ...l, qty: SP.kalan(l), price: Math.round(SP.birimNet(r, l) * 1e6) / 1e6, isk: 0, sevk: 0 })) } : r));
 
   /* ---------- Listeler ---------- */
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const SIP_HAREKET = [{ v: 'SSP-101', n: 'Yurt İçi Satış Siparişi' }, { v: 'SSP-102', n: 'İhracat Siparişi' }, { v: 'SSP-103', n: 'Bayi Siparişi' }];
   const TEMSILCI = [{ v: 'CURGEN', n: 'Çiğdem Ürgen' }, { v: 'AYILMAZ', n: 'Ahmet Yılmaz' }, { v: 'EDEMIR', n: 'Elif Demir' }, { v: 'MKAYA', n: 'Mert Kaya' }];
   const NAKLIYE = [{ v: 'KRG', n: 'Kargo' }, { v: 'KMY', n: 'Kendi Aracımız' }, { v: 'ALC', n: 'Alıcı Teslim Alır' }, { v: 'NKL', n: 'Nakliye Firması' }];
@@ -222,7 +222,7 @@
     toast(`${made.length} ${kind === 'irs' ? 'irsaliye' : 'fatura'} oluşturuldu · ${picked.length} sipariş sevk edildi`, 'success');
   }
   $('#btnIrsaliye').addEventListener('click', () => {
-    const picked = check('irs'); if (!picked) return;
+    const picked = check('irs'); if (!picked) return; const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('İrsaliye', $('#irsTarih').value); if (tk) { $('#irsTarih').classList.add('is-invalid'); return toast(tk, 'error'); }
     const il = IRS.load();
     const manual = $('#irsNo').value.trim();
     if (manual && il.some((r) => r.no === manual)) { $('#irsNo').classList.add('is-invalid'); return toast(`${manual} numaralı irsaliye zaten var`, 'error'); }
@@ -231,7 +231,7 @@
     let id = il.reduce((m, r) => Math.max(m, r.id), 0);
     const made = picked.map((o) => {
       const rec = { id: ++id, isyeri: o.isyeri, hareket: $('#irsHareket').value.trim(), cari: o.cari, para: o.para, kur: o.kur, durum: 'İrsaliye',
-        saat: new Date().toTimeString().slice(0, 5), tarih: $('#irsTarih').value, no: manual || `ZDI${y}${String(++max).padStart(9, '0')}`, km: 'KM01', siparis: o.no,
+        saat: new Date().toTimeString().slice(0, 5), tarih: $('#irsTarih').value, no: manual || (window.TANIM && window.TANIM.numara && window.TANIM.numara('İrsaliye', 'ZDI', $('#irsTarih').value, il.map((r) => r.no))) || `ZDI${y}${String(++max).padStart(9, '0')}`, km: 'KM01', siparis: o.no,
         lines: o.lines.map((l) => ({ ...l })) };
       il.push(rec);
       return { id: rec.id, no: rec.no, cari: o.cari, sip: o.no, para: o.para, top: sums(o).para };
@@ -241,7 +241,7 @@
     finish(picked, made, 'irs');
   });
   $('#btnFatura').addEventListener('click', () => {
-    const picked = check('fat'); if (!picked) return;
+    const picked = check('fat'); if (!picked) return; const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', $('#fatTarih').value); if (tk) { $('#fatTarih').classList.add('is-invalid'); return toast(tk, 'error'); }
     const manual = $('#fatNo').value.trim();
     if (manual && FT.load().some((r) => r.no === manual)) { $('#fatNo').classList.add('is-invalid'); return toast(`${manual} numaralı fatura zaten var`, 'error'); }
     const made = picked.map((o) => {

@@ -20,7 +20,7 @@
     Teklif: { hareket: [{ v: 'TKL-101', n: 'Satış Teklifi' }], load: () => read(TEKLIF, []), save: (l) => write(TEKLIF, l), nextNo: (l, y) => sonraki(l, 'TKL' + y), pre: 'TKL' },
   };
   function sonraki(l, pre) { return pre + String(l.filter((r) => r.no.startsWith(pre)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0) + 1).padStart(9, '0'); }
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const TEMSILCI = [{ v: 'CURGEN', n: 'Çiğdem Ürgen' }, { v: 'AYILMAZ', n: 'Ahmet Yılmaz' }, { v: 'EDEMIR', n: 'Elif Demir' }, { v: 'MKAYA', n: 'Mert Kaya' }];
   // Yurt içi alıcılar; yabancı para birimli cariler Fatura ekranından işlenir
   const CARI = rows(I.CARI).filter((c) => c.v.startsWith('120 1'));
@@ -155,6 +155,7 @@
     const miss = [['#isyeri', 'İşyeri Kodu'], ['#hareket', 'Hareket Kodu'], ['#cari', 'Cari Kodu'], ['#tarih', 'Belge Tarihi']].filter(([s]) => !v(s));
     if (miss.length) { miss.forEach(([s]) => $(s).classList.add('is-invalid')); return hataAlan(miss[0][0], 'Zorunlu alanları doldurun: ' + miss.map((m) => m[1]).join(', ')); }
     const bad = $('main .input.is-invalid'); if (bad) { sekme(bad.closest('.tab-panel').id.slice(2)); bad.focus(); return toast('Hatalı alanları düzeltin', 'error'); }
+    const tk = op !== ISLEM.Teklif && window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural(op === ISLEM.Fatura ? 'Fatura' : op === ISLEM.İrsaliye ? 'İrsaliye' : 'Satış Siparişi', v('#tarih'), v('#isyeri')); if (tk) return hataAlan('#tarih', tk);
     if (v('#tarih') > today() && op !== ISLEM.Teklif) return hataAlan('#tarih', 'Belge tarihi bugünden sonra olamaz');
     if (v('#no') && list.some((x) => x.no === v('#no'))) return hataAlan('#no', `${v('#no')} numaralı belge zaten var`);
     if (v('#email') && !/^\S+@\S+\.\S+$/.test(v('#email'))) return hataAlan('#email', 'E-posta adresi geçersiz');

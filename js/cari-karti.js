@@ -80,7 +80,7 @@
   function kaydet() {
     const v = Object.fromEntries(ALAN.map((k) => { const e = $('#' + k); return [k, e.type === 'checkbox' ? e.checked : e.value.trim()]; })), hepsi = T.load('cari'), bas = (n) => (rec ? hepsi.filter((c) => c.id !== rec.id) : hepsi).some(n);
     if (!v.ad) return hata('#ad', 'Unvanı girin'); if (!/^\d{3}( \d+)+$/.test(v.kod)) return hata('#kod', 'Cari kodu örneği: 120 1 014'); if ((v.tur === 'Tedarikçi') !== v.kod.startsWith('320')) return hata('#kod', `${v.tur} kodu ${v.tur === 'Tedarikçi' ? '320' : '120'} ile başlar`); if (bas((c) => c.kod === v.kod)) return hata('#kod', 'Bu kod başka bir caride kullanılıyor');
-    const ze = T.zorunluEksik('Cari Kart'); if (ze) return hata('#' + ze[0], `${ze[1]} zorunlu`);
+    const ze = T.formKural('Cari Kart'); if (ze) return hata('#' + ze.el.id, ze.m);
     const h = v.kisi === 'G' ? 11 : 10; if (v.vkn && !new RegExp(`^\\d{${h}}$`).test(v.vkn)) return hata('#vkn', `${h === 11 ? 'TC kimlik no 11' : 'Vergi no 10'} hane olmalı`);
     if (v.vkn && T.param(h === 11 ? 'cari.tckn' : 'cari.vkn') === 'Engelle' && bas((c) => c.vkn === v.vkn)) return hata('#vkn', 'Bu numara başka bir caride kayıtlı'); if (v.kisi === 'G' && (!v.gercekAd || !v.gercekSoyad)) return hata(v.gercekAd ? '#gercekSoyad' : '#gercekAd', 'Şahıslarda ad ve soyad zorunlu');
     if (!telK(v.tel)) return hata('#tel', 'Telefon en az 10 haneli olmalı'); if (!mailK(v.mail)) return hata('#mail', 'Geçerli bir e-posta girin'); if (v.mailYol === 'mail' && L.yet.length === 0 && !v.mail && (E.CK[v.kod] || {}).ef === false && v.ulke === 'Türkiye' && v.vkn && !rec) toast('E-posta girilmedi; e-arşiv fatura gönderilemez');
@@ -126,6 +126,6 @@
     KM.kur({ mod, ad: 'Cari kart', form: FORM, liste: LISTE, id: rec && rec.id, no: rec ? rec.ad : '', kilit: '', silinmez: ku.length ? `Kullanıldığı için silinemez: ${ku.join(', ')}. Pasife alabilirsiniz.` : '', idler: T.load('cari').filter((x) => x.aktif !== false).map((x) => x.id), kaydet,
       sil: () => { T.save('cari', T.load('cari').filter((x) => x.id !== rec.id)); ['kontak', 'cariBanka'].forEach((d) => T.save(d, T.load(d).filter((x) => x.cari !== rec.kod))); N.cariEsitle(); N.sifirla(); }, imza: () => JSON.stringify([ALAN.map((k) => { const e = $('#' + k); return e.type === 'checkbox' ? e.checked : e.value; }), L]) });
   }
-  O.shell(); T.zorunluIsaret('Cari Kart');
+  O.shell(); T.zorunluIsaret('Cari Kart'); T.yetkiUygula('Cari Kart');
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
 })();

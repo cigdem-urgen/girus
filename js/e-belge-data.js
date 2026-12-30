@@ -77,6 +77,11 @@
     if ((tur === 'fatura' || tur === 'irsaliye') && yon(r.hareket) === 'Alış') return '';
     return ['Hazır', 'Hatalı'].includes(durum(tur, r)) ? '' : 'GİB’e gönderildiği için değiştirilemez';
   }
+  // İşyeri kartındaki e-Belge geçiş tarihi: geçişten önceki belge gönderilemez
+  function gecisEngel(r) {
+    const T = window.TANIM; if (!T || !T.isyeri || !r.isyeri) return ''; const [k, ad] = r.tur === 'irsaliye' ? ['ei', 'e-İrsaliye'] : r.tur === 'fatura' ? (mukellef(r.cari) ? ['ef', 'e-Fatura'] : ['ea', 'e-Arşiv']) : ['em', 'e-Müstahsil / e-SMM'], g = T.isyeri(r.isyeri)[k];
+    return !g ? `${r.isyeri} işyerinde ${ad} geçiş tarihi girilmemiş` : r.tarih < g ? `${r.no}: ${ad} geçişinden (${window.ORTAK.fmtDate(g)}) önceki belge gönderilemez` : '';
+  }
   function belgeler(tur) {
     return DEPO[tur].load().filter((r) => tur === 'mustahsil' || tur === 'smm' || yon(r.hareket) === 'Satış').map((r) => {
       const m = meta(tur, r.id), k = CK[r.cari] || {};
@@ -150,5 +155,5 @@
   const DEPOLAR = [{ v: 'DP001', n: 'Merkez Depo' }, { v: 'DP002', n: 'Şube Depo' }];
   const OZEL = [{ v: 'MGZ', n: 'Mağaza Satışı' }, { v: 'TEL', n: 'Telefonla Satış' }, { v: 'FUAR', n: 'Fuar Satışı' }, { v: 'GDR', n: 'Gider Faturası' }, { v: 'MAL', n: 'Mal Alımı' }];
 
-  window.EBELGE = { kilit, KULLANICI, ISYERI, CK, cariYaz, cariAd, cariler, mukellef, TEMSILCI, temsilci, GIB, META, meta, metaYaz, ettn, yon, durum, belgeler, durumYaz, yenile, loglar, logla, alinan, hesap, lnTutar, vknCari, gelenIrs, yanitlar, yanitEkle, STOK, MUH, DEPOLAR, OZEL, gun, simdi };
+  window.EBELGE = { kilit, gecisEngel, KULLANICI, ISYERI, CK, cariYaz, cariAd, cariler, mukellef, TEMSILCI, temsilci, GIB, META, meta, metaYaz, ettn, yon, durum, belgeler, durumYaz, yenile, loglar, logla, alinan, hesap, lnTutar, vknCari, gelenIrs, yanitlar, yanitEkle, STOK, MUH, DEPOLAR, OZEL, gun, simdi };
 })();

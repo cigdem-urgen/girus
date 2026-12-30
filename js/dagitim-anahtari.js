@@ -8,7 +8,7 @@
 (() => {
   const { $, $$, esc, norm, fmt2, round2, parseNum, read, write, toast, ic, lkCell, lookup, shell } = window.ORTAK;
   const KEY = 'girus.dagitimList.v1';
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const MUH = [{ v: '760 01 001', n: 'Nakliye Gideri' }, { v: '760 02 001', n: 'Reklam Gideri' }, { v: '770 01 001', n: 'Elektrik Gideri' }, { v: '770 01 002', n: 'Kira Gideri' }, { v: '770 01 003', n: 'Haberleşme Gideri' }, { v: '740 01 001', n: 'Üretim Enerji Gideri' }];
   const HIZ = [{ v: 'HZM-301', n: 'Kargo Hizmeti' }, { v: 'HZM-302', n: 'Temizlik Hizmeti' }, { v: 'HZM-303', n: 'Güvenlik Hizmeti' }];
   const KDV = [{ v: 'KDV-20', n: '%20 KDV' }, { v: 'KDV-10', n: '%10 KDV' }, { v: 'KDV-0', n: 'KDV yok' }];

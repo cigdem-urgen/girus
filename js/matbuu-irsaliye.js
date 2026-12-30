@@ -28,7 +28,7 @@
 
   /* ---------- Örnek listeler ---------- */
   const FIRMA = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }];
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   // Hareket özel kodları: 1 = satış kanalı (kar merkezinden), 2 = bölge (cariden)
   const OZ1 = [{ v: 'MRK', n: 'Merkez Satış' }, { v: 'ONL', n: 'Online Satış' }, { v: 'BAY', n: 'Bayi Kanalı' }];
   const OZ1_KM = { KM01: 'MRK', KM02: 'ONL', KM03: 'BAY' };
@@ -266,7 +266,7 @@
     const K = ft ? [['Stok Kodu', 'kod', (l) => esc(l.code)], ['Mal / Hizmet', '', (l) => esc(l.name)], ['Miktar', 'num', (l) => fmt2.format(l.qty)], ['Birim', '', (l) => esc(l.unit)], ['Birim Fiyat', 'num', (l) => fmt2.format(l.price)], ...(h.satir.some((x) => x.isk) ? [['İskonto', 'num', (l, x) => fmt2.format(x.isk)]] : []), ['KDV', 'num', (l, x) => `%${oran(l)}${a5 ? '' : ` · ${fmt2.format(x.kdv)}`}`], ['Tutar', 'num', (l, x) => fmt2.format(x.net)]]
       : [['Sıra', 'num', (l, x, i) => i], ['Stok Kodu', 'kod', (l) => esc(l.code)], ['Mal / Hizmet', '', (l) => esc(l.name)], ['Miktar', 'num', (l) => fmt2.format(l.qty)], ['Birim', '', (l) => esc(l.unit)], ...(fiyat ? [['Birim Fiyat', 'num', (l) => fmt2.format(l.price)], ['Tutar', 'num', (l) => money((l.mal || l.qty * l.price), r.para)]] : [])];
     const T = !p.son || !fiyat ? '' : `<div class="mi-page__tot"><span>Mal / Hizmet Tutarı</span><b>${money(h.mal, r.para)}</b>${h.isk ? `<span>İskonto</span><b>−${money(h.isk, r.para)}</b>` : ''}<span>KDV${oranAd(r)}</span><b>${money(h.kdv, r.para)}</b>${h.ek ? `<span>${h.ek < 0 && r.lines.some((l) => l.tevkifat) ? 'KDV Tevkifatı' : 'Diğer / Yuvarlama'}</span><b>${h.ek < 0 ? '−' : ''}${money(Math.abs(h.ek), r.para)}</b>` : ''}<span>${ft ? 'Toplam Tutar' : 'Genel Toplam'}</span><b class="mi-genel">${money(h.genel, r.para)}</b>${doviz ? `<span>TL Karşılığı</span><b>${money(h.genel * r.kur)}</b>` : ''}</div>`;
-    return kabuk(r, mode, p, `<header class="mi-page__head"><div><b>${esc(firmaAdi())}</b><span>Örnek Mah. Deneme Cad. No:1 Ataşehir / İstanbul</span><span>Ataşehir V.D. · 1234567890</span></div>
+    return kabuk(r, mode, p, `<header class="mi-page__head"><div><b>${esc(firmaAdi())}</b>${((i) => `<span>${esc([i.adres, i.il].filter(Boolean).join(' / '))}</span><span>${esc(i.vd)} · ${esc(i.kisi === 'G' ? i.tckn : i.vkn)}</span>`)(window.TANIM.isyeri(r.isyeri))}</div>
         <div class="mi-page__title"><b>${baslik}</b><dl>${B.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div></header>
       <section class="mi-page__cari"><span>Sayın</span><b>${esc(D.CARI[r.cari] || r.cari)}</b><span>${esc(ci.adres || '')}</span><span>${ci.vkn ? `${esc(ci.vd)} V.D. · ${esc(ci.vkn)} · ` : ''}Cari Kodu ${esc(r.cari)}</span></section>
       <table class="mi-page__lines"><thead><tr>${K.map(([a, c]) => `<th class="${c}">${a}</th>`).join('')}</tr></thead><tbody>${p.L.map((l, i) => `<tr>${K.map(([, c, f]) => `<td class="${c}">${f(l, h.satir[p.bas + i], p.bas + i + 1)}</td>`).join('')}</tr>`).join('')}</tbody>${ft || !p.son ? '' : `<tfoot><tr><td colspan="3">Toplam ${r.lines.length} kalem</td><td class="num">${fmt2.format(r.lines.reduce((s, l) => s + l.qty, 0))}</td><td></td>${fiyat ? '<td></td><td></td>' : ''}</tr></tfoot>`}</table>

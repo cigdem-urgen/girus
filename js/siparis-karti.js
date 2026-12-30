@@ -223,7 +223,7 @@
   if (TK) { $('#gecerGun').addEventListener('input', () => { const g = parseInt($('#gecerGun').value, 10); if (g >= 0 && $('#tarih').value) $('#gecer').value = gunEkle($('#tarih').value, g); }); $('#gecer').addEventListener('change', () => { $('#gecerGun').value = $('#gecer').value && $('#tarih').value ? gunFark($('#tarih').value, $('#gecer').value) : ''; }); }
   $('#page').addEventListener('input', (e) => { if (!e.target.dataset.f && e.target.dataset.isk === undefined && e.target.id !== 'altIsk') e.target.classList.remove('is-invalid'); });
 
-  if (!TK) $('#karsiNo').addEventListener('change', () => { const n = $('#karsiNo').value.trim(), y = n && SX.load().find((x) => x.karsiNo === n && x.cari === $('#cari').value && (!rec || x.id !== rec.id)); if (y) toast(AL ? `Bu tedarikçinin ${n} numaralı belgesi zaten kullanıldı: ${y.no}` : `Bu müşterinin ${n} numaralı siparişi zaten var: ${y.no}`, 'error'); });
+  if (!TK) $('#karsiNo').addEventListener('change', () => { const n = $('#karsiNo').value.trim(), y = n && SX.load().find((x) => x.karsiNo === n && x.cari === $('#cari').value && (!rec || x.id !== rec.id)); if (y && (AL || T.param('ssp.ayniNo') !== 'İzin ver')) toast(AL ? `Bu tedarikçinin ${n} numaralı belgesi zaten kullanıldı: ${y.no}` : `Bu müşterinin ${n} numaralı siparişi zaten var: ${y.no}`, 'error'); });
 
   /* ---------- Kaydet ---------- */
   const ALAN = ['cari', 'hareket', 'tarih', 'para', 'kurSec', 'teslim', 'sevkTar', 'odemePlan', 'odemeSekli', 'teslimSekli', 'temsilci', 'depo', 'acik', 'sevkCari', 'sevkIl', 'sevkIlce', 'nakliye', 'nakliyeci', 'fatIl', 'fatIlce', 'yetkili', 'yetMail', 'yetTel', 'not', 'banka', 'bankaRef', 'muhabir', 'muhabirRef', ...(TK ? ['gecer', ...(AL ? ['ref'] : [])] : ['karsiNo', 'karsiTar', 'istek'])];
@@ -233,17 +233,17 @@
     const v = Object.fromEntries(ALAN.map((k) => [k, $('#' + k).value.trim()])), L = lines.filter((l) => l.code || l.qty || l.price);
     if (!v.cari) return hata('#cari', `${CR} seçin`);
     if (!v.tarih) return hata('#tarih', 'Belge tarihini girin'); if (v.tarih > today()) return hata('#tarih', 'Belge tarihi bugünden sonra olamaz');
-    const si = !TK && T.sonIslem && T.sonIslem(AL ? 'Satınalma Siparişi' : 'Satış Siparişi'); if (si && v.tarih <= si) return hata('#tarih', `Son işlem tarihi ${fmtDate(si)}`);
+    const si = !TK && T.tarihKural(AL ? 'Satınalma Siparişi' : 'Satış Siparişi', v.tarih); if (si) return hata('#tarih', si);
     if (!(num($('#kur').value) > 0)) return hata('#kur', 'Kur sıfırdan büyük olmalı');
     if (v.teslim && v.teslim < v.tarih) return hata('#teslim', 'Teslim tarihi belge tarihinden önce olamaz'); if (v.sevkTar && v.sevkTar < v.tarih) return hata('#sevkTar', 'Sevk tarihi belge tarihinden önce olamaz'); if (v.sevkTar && v.teslim && v.sevkTar > v.teslim) return hata('#sevkTar', 'Sevk tarihi teslim tarihinden sonra olamaz');
-    if (!TK && !AL && !v.teslim && T.param && T.param('ssp.zorunlu')) return hata('#teslim', 'Teslim tarihi zorunlu (modül parametresi)'); if (TK && v.gecer && v.gecer < v.tarih) return hata('#gecer', 'Geçerlilik tarihi belge tarihinden önce olamaz');
-    const ze = !TK && T.zorunluEksik(AL ? 'Satınalma Siparişi' : 'Satış Siparişi'); if (ze) return hata('#' + ze[0], `${ze[1]} zorunlu`);
+    if (!TK && !AL && !v.teslim && T.param && T.param('ssp.zorunlu')) return hata('#teslim', 'Teslim tarihi zorunlu (modül parametresi)'); if (!TK && !AL && !v.sevkTar && T.param('ssp.sevkZor')) return hata('#sevkTar', 'Sevk tarihi zorunlu (modül parametresi)'); if (!TK && !AL && v.karsiNo && T.param('ssp.ayniNo') === 'Engelle') { const y = SX.load().find((x) => x.karsiNo === v.karsiNo && x.cari === v.cari && (!rec || x.id !== rec.id)); if (y) return hata('#karsiNo', `Bu müşterinin ${v.karsiNo} numaralı siparişi zaten var: ${y.no}`); } if (TK && v.gecer && v.gecer < v.tarih) return hata('#gecer', 'Geçerlilik tarihi belge tarihinden önce olamaz');
     const vd = $('#vade').value.trim(); if (vd && !/^\d+$/.test(vd)) return hata('#vade', 'Vade gün sayısı olmalı');
     if (!L.length) { sekme($('#t-genel')); toast('En az bir kalem ekleyin', 'error'); return false; }
     for (const l of L) { const i = lines.indexOf(l), nr = (i + 1) * 10; if (!l.code) return hata(`#kalem [data-lk="kod"][data-i="${i}"]`, `${nr}. satırda ürün seçin`); if (!(l.qty > 0)) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${nr}. satırda miktar girin`); if (!(l.price > 0) && !(TK && AL)) return hata(`#kalem [data-f="price"][data-i="${i}"]`, `${nr}. satırda fiyat girin`); if (mod !== 'kopya' && l.sevk && l.qty < l.sevk) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${l.name}: ${adet(l.sevk)} ${l.unit} ${SV}; miktar bunun altına inemez`); const kr = !l.kapali && S.kural(l.code, YON, l.qty * katOf(l)); if (kr) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, kr); }
     const bz = $$('#page .is-invalid')[0]; if (bz) return hata('#' + (bz.id || 'page'), 'Hatalı alanları düzeltin');
     // Teklif miktarı talebi ancak parametre açıksa aşar; siparişte talebin kalanı aşılırsa fazlası serbesttir
     if (AL && TK && T.param && !T.param('atk.asim')) for (const l of L.filter((x) => x.talep)) { const t = TL.load().find((x) => x.no === l.talep), k = t && t.lines.find((x) => x.code === l.code); if (k && l.qty > k.qty) return hata(`#kalem [data-f="qty"][data-i="${lines.indexOf(l)}"]`, `${l.name}: talep ${adet(k.qty)} ${l.unit}; teklif miktarı talebi aşamaz (modül parametresi)`); }
+    const ze = !TK && T.formKural(AL ? 'Satınalma Siparişi' : 'Satış Siparişi'); if (ze) return hata(ze.el.id ? '#' + ze.el.id : `#kalem [data-f="${ze.el.dataset.f}"][data-i="${ze.el.dataset.i}"]`, ze.m);
     const { b, rk } = hesapla(); if (rk && rk.davranis === 'Engelle') { sekme($('#t-genel')); $('#risk').scrollIntoView({ block: 'center' }); toast('Risk limiti aşıldığı için kaydedilemez', 'error'); return false; }
     const x = { ...v, vade: vd === '' ? 0 : +vd, kur: b.para === 'TRY' ? 1 : b.kur, kdvDahil: b.kdvDahil, iskler: b.iskler, iskKod: iskler.filter(Boolean), altIsk: b.altIsk, altIskKod: $('#altIsk').value, lines: L.map(({ _oto, _liste, ...l }) => ({ ...l, sevk: l.sevk || 0 })) };
     Object.entries(AK).forEach(([k, id]) => { x[k] = [1, 2, 3].map((n) => $(`#${id}${n}`).value.trim()).filter(Boolean); });
@@ -328,7 +328,7 @@
       sil: () => (TK ? ST.save(ST.load().filter((x) => x.id !== rec.id)) : SX.sil(rec.id)), silMetni: !TK && rec && rec.teklif ? `Bu işlem geri alınamaz. ${rec.teklif} teklifi yeniden açılır.` : '',
       imza: () => JSON.stringify([ALAN.map((k) => $('#' + k).value), $('#kur').value, $('#vade').value, $('#altIsk').value, $('#kdvDahil').checked, iskler, Object.values(AK).map((id) => [1, 2, 3].map((n) => $(`#${id}${n}`).value)), lines.filter((l) => l.code || l.qty).map(({ _oto, _liste, ...l }) => l)]) });
   }
-  O.shell(); if (!TK) T.zorunluIsaret(AL ? 'Satınalma Siparişi' : 'Satış Siparişi');
+  O.shell(); if (!TK) { const ek = AL ? 'Satınalma Siparişi' : 'Satış Siparişi'; T.zorunluIsaret(ek); T.yetkiUygula(ek); }
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
   if (!src && qs.get('cari')) { lk.setById('cari', qs.get('cari')); }
 })();

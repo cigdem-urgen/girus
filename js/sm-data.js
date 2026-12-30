@@ -7,7 +7,7 @@
   const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
   /* ---------- Listeler ---------- */
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }]);
   const HAREKET = { 'SMM-101': 'Serbest Meslek Kazancı', 'SMM-102': 'Danışmanlık Hizmeti', 'SMM-103': 'Eğitim Hizmeti' };
   const CARI = { '120 1 001': 'Elmas Bijüteri', '120 1 002': 'Lale Bijüteri', '120 1 003': 'Mavi Takı Ltd. Şti.', '120 1 004': 'Yıldız Aksesuar A.Ş.', '120 1 005': 'Defne Mücevherat', '120 1 006': 'Atlas Moda Tekstil', '120 1 010': 'Pembe Bijüteri' };
   const PARA = [{ v: 'TRY', n: 'Türk Lirası' }, { v: 'USD', n: 'ABD Doları' }, { v: 'EUR', n: 'Avro' }];

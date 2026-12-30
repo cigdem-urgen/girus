@@ -32,7 +32,7 @@
   }
 
   /* ---------- Sarı alan listeleri (filtre) ---------- */
-  const ISYERI = [{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }, { v: 'UYUM02', n: 'UYUMSOFT ANKARA' }];
+  const ISYERI = ((l) => { const T = window.TANIM, y = T && T.isyerleri ? T.isyerleri() : []; return [...y, ...l.filter((x) => !y.some((i) => i.v === x.v))]; })([{ v: 'ZDTEST', n: 'ZD TEST FİRMASI' }, { v: 'UYUM01', n: 'UYUMSOFT MERKEZ' }, { v: 'UYUM02', n: 'UYUMSOFT ANKARA' }]);
   const stokOpts = () => {
     const m = new Map();
     list.forEach((r) => r.lines.forEach((l) => m.set(l.code, l.name)));
