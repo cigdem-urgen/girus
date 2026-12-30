@@ -537,19 +537,8 @@
   const matches = (it) => norm(it.t).includes(norm(query));
   const uyan = (it) => matches(it) || (it.items || []).some(uyan);
 
-  const BOLUM = { 'Hızlı Bilgi İzleme': 'İzleme', 'Stok Yönetimi': 'Lojistik / Ticari', 'İrsaliye-Fatura Yönetimi': 'Lojistik / Ticari', 'Satınalma Sipariş Yönetimi': 'Lojistik / Ticari', 'Satış Siparişi Yönetimi': 'Lojistik / Ticari', 'Dış Ticaret Yönetimi': 'Lojistik / Ticari', 'Finans Yönetimi': 'Finans / Muhasebe', 'Muhasebe Yönetimi': 'Finans / Muhasebe', 'Sabit Kıymet Yönetimi': 'Finans / Muhasebe', 'Genel Sistem Tanımları': 'Sistem', 'Dinamik Listeler': 'Sistem' };
-  const bolumAd = (g) => (g.fav ? 'Sık kullanılanlar' : BOLUM[g.t] || 'Diğer');
-  const SIRA = [...new Set(MENU.map(bolumAd))];
-  const SIRALI = [...MENU].sort((a, b) => SIRA.indexOf(bolumAd(a)) - SIRA.indexOf(bolumAd(b)));
   function render() {
-    let son = '';
-    const html = SIRALI.map((g) => {
-      const parca = ciz1(g);
-      if (!parca) return '';
-      const b = bolumAd(g), bas = b !== son ? `<li class="side-sec" aria-hidden="true">${esc(b)}</li>` : '';
-      son = b;
-      return bas + parca;
-    }).join('');
+    const html = MENU.map(ciz1).join('');
     menu.innerHTML = html || '<li class="side-empty side-empty--search">Eşleşen menü yok</li>';
   }
   function ciz1(g) {
