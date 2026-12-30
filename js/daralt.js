@@ -22,6 +22,7 @@
     btn.addEventListener('click', () => { ac(kart.classList.contains('is-dar')); if (!kart.classList.contains('is-dar')) { const x = kart.querySelector('.input:not([readonly]), select'); if (x) x.focus(); } });
     kart.querySelectorAll('.card__foot .btn').forEach((b) => b.addEventListener('click', () => setTimeout(yaz)));
     new MutationObserver((l) => { if (l.some((m) => m.target.classList.contains('is-invalid')) && kart.classList.contains('is-dar')) ac(true); }).observe(kart, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    setTimeout(() => ac(false));
+    setTimeout(() => ac(kart.hasAttribute('data-acik')));
+    kart.addEventListener('daralt', () => ac(false));
   });
 })();

@@ -1403,7 +1403,10 @@ button.cari-kpi:hover { border-color: var(--gray-300); }
 /* ===== Matbuu İrsaliye Dökümü ===== */
 .mi-stamp { font-size: 13px; color: var(--gray-500); }
 .mi-card { padding: 0; overflow: hidden; }
-.mi-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: max(520px, calc(100vh - var(--topbar-h, 72px) - 48px)); }
+.mi-card[hidden] { display: none; }
+.mi-body { display: grid; grid-template-columns: minmax(0, 1fr); height: max(520px, calc(100vh - var(--topbar-h, 72px) - 48px)); }
+.mi-body.is-liste { grid-template-columns: 280px minmax(0, 1fr); }
+.mi-body:not(.is-liste) .mi-yan { display: none; }
 .mi-yan { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--gray-200); }
 .mi-yan__bas { display: grid; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--gray-200); }
 .mi-yan__bas > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -1429,7 +1432,7 @@ button.cari-kpi:hover { border-color: var(--gray-300); }
 .mi-grup { display: flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .mi-grup > span { min-width: 46px; text-align: center; }
 .mi-grup .btn--icon { font-size: 18px; line-height: 1; }
-#zSig.is-active, #hizaBtn.is-ayarli { border-color: var(--blue-600); color: var(--blue-600); }
+#zSig.is-active, #hizaBtn.is-ayarli, #btnSec.is-ayarli { border-color: var(--blue-600); color: var(--blue-600); }
 .menu.mi-hiza { width: 320px; padding: 16px; }
 .mi-hiza p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--gray-600); }
 .mi-hiza > div { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; }
@@ -1441,7 +1444,7 @@ button.cari-kpi:hover { border-color: var(--gray-300); }
 .mi-tik.is-on { border-color: var(--blue-600); background: var(--blue-600); box-shadow: inset 0 0 0 2.5px #fff; }
 .mi-pages { flex: 1; min-height: 0; overflow: auto; padding: 24px; background: var(--gray-100, #F1F5F9); outline-offset: -2px; }
 .mi-pages .empty-state { margin: 80px auto; }
-.mi-body.is-bos .mi-yan__bas > :not(:first-child), .mi-body.is-bos .mi-grup { visibility: hidden; }
+.mi-body.is-bos .mi-yan__bas > :not(:first-child), .mi-body.is-bos .mi-grup, .mi-body.is-bos #btnSec { visibility: hidden; }
 .mi-page { position: relative; box-sizing: border-box; width: 794px; height: 1123px; margin: 0 auto 24px; zoom: var(--z, 1); display: flex; flex-direction: column; gap: 18px; padding: 46px 50px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .12), 0 8px 24px rgba(15, 23, 42, .06); color: #111827; font-size: 12.5px; line-height: 1.45; }
 .mi-page--a5 { width: 560px; height: 794px; padding: 28px 30px; font-size: 11px; gap: 12px; }
 .mi-page.is-off { opacity: .38; }
@@ -1486,7 +1489,7 @@ button.cari-kpi:hover { border-color: var(--gray-300); }
 .mi-page__sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: auto; }
 .mi-page__sign div { display: grid; gap: 34px; text-align: center; color: #4B5563; }
 .mi-page__sign i { border-top: 1px solid #9CA3AF; }
-@media (max-width: 1100px) { .mi-body { grid-template-columns: minmax(0, 1fr); height: auto; } .mi-yan { max-height: 280px; border-right: 0; border-bottom: 1px solid var(--gray-200); } .mi-pages { height: 75vh; flex: none; } }
+@media (max-width: 1100px) { .mi-body, .mi-body.is-liste { grid-template-columns: minmax(0, 1fr); height: auto; } .mi-yan { max-height: 280px; border-right: 0; border-bottom: 1px solid var(--gray-200); } .mi-pages { height: 75vh; flex: none; } }
 @media (max-width: 560px) { .mi-pages { padding: 12px; } .mi-dz { width: 100%; } .menu.mi-hiza { width: min(300px, calc(100vw - 32px)); } .mi-aralik { margin-left: 0; } }
 @media print {
   .mi-bas { display: block; }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270111a">
+  <link rel="stylesheet" href="css/styles.css?v=20270111b">
 </head>
 <body>
 
@@ -172,9 +172,11 @@
         </div>
       </div>
 
-      <section class="card is-dar" aria-labelledby="h-krit" data-daralt>
+      <section class="card" aria-labelledby="h-krit" data-daralt data-acik>
         <header class="card__head"><h2 id="h-krit">Kriterler</h2></header>
         <div class="form-flow">
+          <div class="frow"><label class="form__label" for="raporDosya">Rapor Dosyası</label><div class="form__fields form__fields--1"><div class="select"><select id="raporDosya"></select></div></div></div>
+          <div class="frow"><label class="form__label" for="sablon">Filtre Şablonu</label><div class="form__fields form__fields--1"><div class="select"><select id="sablon"><option value="">Şablon seçilmedi</option></select></div></div></div>
           <div class="frow"><label class="form__label is-required" for="firma">Firma</label><div class="form__fields"><div class="input-group lk"><input class="input req" id="firma" data-lk="firma" autocomplete="off"><button type="button" class="input-group__btn" data-lk-btn="firma" aria-label="Firma listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><input class="input" id="firmaAdi" data-lk-name="firma" readonly tabindex="-1" aria-label="Firma adı"></div></div>
           <div class="frow"><label class="form__label is-required" for="isyeri">İş Yeri</label><div class="form__fields"><div class="input-group lk"><input class="input req" id="isyeri" data-lk="isyeri" data-multi readonly autocomplete="off"><button type="button" class="input-group__btn" data-lk-btn="isyeri" aria-label="İş Yeri listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><input class="input" id="isyeriAdi" data-lk-name="isyeri" readonly tabindex="-1" aria-label="İş Yeri adı"></div></div>
           <div class="frow"><label class="form__label" for="cariBas">Cari Kodu</label><div class="form__fields"><div class="input-group lk"><input class="input" id="cariBas" data-lk="cariBas" autocomplete="off" aria-label="Cari kodu başlangıç"><button type="button" class="input-group__btn" data-lk-btn="cariBas" aria-label="Cari kodu başlangıç listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><div class="input-group lk"><input class="input" id="cariBit" data-lk="cariBit" autocomplete="off" aria-label="Cari kodu bitiş"><button type="button" class="input-group__btn" data-lk-btn="cariBit" aria-label="Cari kodu bitiş listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div></div></div>
@@ -182,7 +184,6 @@
           <div class="frow"><label class="form__label" for="hareket">Hareket Türü</label><div class="form__fields"><div class="input-group lk"><input class="input" id="hareket" data-lk="hareket" data-multi readonly autocomplete="off"><button type="button" class="input-group__btn" data-lk-btn="hareket" aria-label="Hareket Türü listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><input class="input" id="hareketAdi" data-lk-name="hareket" readonly tabindex="-1" aria-label="Hareket Türü adı"></div></div>
           <div class="frow"><label class="form__label" for="tarihBas">Tarih</label><div class="form__fields"><input class="input" type="date" id="tarihBas" aria-label="Başlangıç tarihi"><input class="input req" type="date" id="tarihBit" aria-label="Bitiş tarihi"></div></div>
           <div class="frow"><label class="form__label" for="noBas">Teklif No</label><div class="form__fields"><input class="input" id="noBas" placeholder="Başlangıç" aria-label="Teklif No başlangıç" autocomplete="off"><input class="input" id="noBit" placeholder="Bitiş" aria-label="Teklif No bitiş" autocomplete="off"></div></div>
-          <div class="frow"><label class="form__label" for="sablon">Filtre Şablonu</label><div class="form__fields form__fields--1"><div class="select"><select id="sablon"><option value="">Şablon seçilmedi</option></select></div></div></div>
         </div>
         <footer class="card__foot">
           <label class="switch" title="Açıkken önizleme her dakika yeniden hazırlanır"><input type="checkbox" id="otoYenile"><span class="switch__track" aria-hidden="true"></span><span>Raporu dakikada bir yenile</span></label>
@@ -193,10 +194,10 @@
         </footer>
       </section>
 
-      <section class="card mi-card" aria-labelledby="h-onizleme">
+      <section class="card mi-card" aria-labelledby="h-onizleme" hidden>
         <h2 class="sr-only" id="h-onizleme">Önizleme</h2>
         <div class="mi-body">
-          <aside class="mi-yan" aria-label="Belgeler">
+          <aside class="mi-yan" id="miYan" aria-label="Belgeler">
             <div class="mi-yan__bas"><div><b id="miCount"></b><span class="mi-stamp" id="miStamp"></span></div>
               <input class="input" type="search" id="miAra" placeholder="No, cari ara…" autocomplete="off" aria-label="Listede ara">
               <label class="mi-hepsi"><input type="checkbox" class="check" id="miHepsi"><span id="miSec"></span></label></div>
@@ -204,7 +205,7 @@
           </aside>
           <div class="mi-gorus">
             <div class="mi-cubuk" role="toolbar" aria-label="Önizleme araçları">
-              <div class="select mi-dz"><select id="raporDosya" aria-label="Form dizaynı"></select></div>
+              <button class="btn btn--sm" type="button" id="btnSec" aria-expanded="false" aria-controls="miYan"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-check"/></svg><span id="secAd">Belge seç</span></button>
               <label class="switch" data-matbu hidden title="Örnek kâğıt yalnız ekranda görünür, basılmaz"><input type="checkbox" id="kagitGoster" checked><span class="switch__track" aria-hidden="true"></span><span>Kâğıdı göster</span></label>
               <div class="dropdown" data-matbu hidden><button class="btn btn--sm" type="button" id="hizaBtn" data-dropdown aria-haspopup="dialog" aria-expanded="false"><svg class="ic ic--sm"><use href="#i-hiza"/></svg>Kâğıt hizası</button>
                 <div class="menu mi-hiza" role="dialog" aria-label="Kâğıt hizası"><p>Yazılar basılı kâğıttaki yerine denk gelmiyorsa kaydırın. Önce tek belgeyle deneyin.</p>
@@ -282,7 +283,7 @@
   window.MATBUU = { doc: 'fatura', noun: 'teklif', nounGen: 'teklifin', store: 'ALISTEKLIF', code: 'PSM4057', title: 'Matbuu Teklif Dökümü', file: 'matbuu-teklif', baslik: 'TEKLİF İSTEME FORMU', tarihAd: 'Tarih', noAd: 'Teklif No', ek: (r) => [['Teslim Tarihi', (r.teslim || '').split('-').reverse().join('.')], ['Teklif Ref. No', r.ref]],
     xmlRoot: 'Teklifler', xmlItem: 'Teklif', rapor: { a4: 'Matbuu Teklif Dökümü (A4)', a5: 'Matbuu Teklif Dökümü (A5)' } };
 </script>
-<script src="js/matbuu-irsaliye.js?v=20270111a"></script>
-<script src="js/daralt.js?v=20270108u"></script>
+<script src="js/matbuu-irsaliye.js?v=20270111b"></script>
+<script src="js/daralt.js?v=20270111b"></script>
 </body>
 </html>
