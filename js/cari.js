@@ -23,7 +23,7 @@
   /* ---------- Durum ---------- */
   const st = {
     firma: 'ZDTEST', durum: 'aktif', q: '', bakiye: '', cf: {},
-    sort: { key: 'kod', dir: 1 }, page: 1, size: 50, sel: null,
+    sort: { key: 'kod', dir: 1 }, page: 1, size: 10, sel: null,
   };
 
   function filtered(ignoreBakiye = false) {
