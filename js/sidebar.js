@@ -506,8 +506,30 @@
   const narrow = () => matchMedia('(max-width: 900px)').matches;
 
   let groups = new Set(read(KEY_GROUPS, []));
-  const acik = (g) => { if (g.items && hasCur(g)) { groups.add(g.t); g.items.forEach(acik); } };
+  // Açık sayfanın bulunduğu yol açık gelir; diğer menüler kapalı (akordeon)
+  const yol = new Set();
+  const acik = (g) => { if (g.items && hasCur(g)) { yol.add(g.t); g.items.forEach(acik); } };
   MENU.forEach(acik);
+  if (yol.size) groups = yol;
+  // Akordeon: bir menü açılınca aynı seviyedeki diğer menüler (ve altları) kapanır
+  const altAdlar = (it, out = []) => { (it.items || []).forEach((x) => { if (x.items) { out.push(x.t); altAdlar(x, out); } }); return out; };
+  const kardesListe = (list, name) => {
+    if (list.some((x) => x.items && x.t === name)) return list;
+    for (const x of list) { if (x.items) { const r = kardesListe(x.items, name); if (r) return r; } }
+    return null;
+  };
+  function tekAc(name, btn) {
+    const ust = btn.classList.contains('side-top');
+    let liste = MENU;
+    if (!ust) {
+      const mod = MENU.find((m) => m.t === btn.closest('.side-group')?.querySelector(':scope > .side-top')?.dataset.group);
+      liste = (mod && kardesListe(mod.items || [], name)) || [];
+    }
+    const hedef = liste.find((x) => x.items && x.t === name);
+    const koru = new Set(hedef ? [hedef.t, ...altAdlar(hedef)] : [name]);
+    liste.forEach((x) => { if (x.items && x !== hedef) [x.t, ...altAdlar(x)].forEach((n) => { if (!koru.has(n)) groups.delete(n); }); });
+    groups.add(name);
+  }
   let query = '';
 
   function leaf(it, depth) {
@@ -644,10 +666,13 @@
     const g = e.target.closest('[data-group]');
     if (g) {
       const name = g.dataset.group;
-      if (!app.classList.contains('is-nav-open')) { groups.add(name); setOpen(true); }
-      else if (!query) groups.has(name) ? groups.delete(name) : groups.add(name);
+      if (!app.classList.contains('is-nav-open')) { tekAc(name, g); setOpen(true); }
+      else if (!query) groups.has(name) ? groups.delete(name) : tekAc(name, g);
       localStorage.setItem(KEY_GROUPS, JSON.stringify([...groups]));
+      const ust = g.classList.contains('side-top');
       render();
+      // Üstteki menü kapanınca açılan başlık kaymasın: görünür alana getir
+      if (groups.has(name)) { const yeni = [...menu.querySelectorAll(ust ? '.side-top[data-group]' : '.side-item--sub[data-group]')].find((b) => b.dataset.group === name); if (yeni) yeni.scrollIntoView({ block: 'nearest' }); }
       return;
     }
     const soon = e.target.closest('[data-soon]');

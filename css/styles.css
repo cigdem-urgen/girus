@@ -2371,3 +2371,37 @@ html { scrollbar-gutter: stable; }
   .mi-duzen .mi-yan { position: static; width: auto; max-height: 280px; box-shadow: none; }
   .mi-duzen .mi-body.is-liste .mi-gorus { padding-left: 0; }
 }
+
+/* Sol menü · aktif durum: cam efekti (mavi yerine) */
+.sidebar {
+  background:
+    radial-gradient(140% 50% at 0% 0%, rgba(255, 255, 255, .07), transparent 60%),
+    radial-gradient(120% 40% at 100% 100%, rgba(255, 255, 255, .05), transparent 60%),
+    var(--navy-900);
+}
+.app.is-nav-open .sidebar .side-group.has-active > .side-top,
+.app.is-nav-open .sidebar .side-group.has-active > .side-top:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07));
+  border-color: rgba(255, 255, 255, .24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 18px rgba(3, 12, 28, .32);
+  -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  color: #fff;
+}
+.app.is-nav-open .sidebar .side-group.has-active > .side-top > .ic:first-child { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); color: #fff; }
+.sidebar .side-group.has-active > .side-top > .ic:first-child {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .08));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24), inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 14px rgba(3, 12, 28, .3);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: #fff;
+}
+.sidebar .side-list .side-item.is-active {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .2);
+  color: #fff;
+}
+.sidebar .side-list .side-item.is-active::before { background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); }
+.sidebar .side-user__av { background: linear-gradient(135deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .08)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .3); color: #fff; }
+
+/* Alt menüler kenarlıksız: yalnız hafif zemin */
+.sidebar .side-item--sub, .sidebar .side-item--sub[style], .sidebar .side-item--sub:hover { border-color: transparent; }
+.sidebar .side-list > ul { border-color: transparent; }
