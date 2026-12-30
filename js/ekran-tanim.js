@@ -13,7 +13,7 @@
 
   /* ---------- Kayıt formu ----------
      o: { baslik, alt, kayit, alan: [{ k, ad, t: 'metin|kod|sayi|tarih|sec|lk|sw|uzun', ops, req, def, genis, ipucu, gor, kilit, grup }],
-          satir: { k, ad, not, req, kolon: [{ k, ad, t: 'metin|sayi|sec|lk', ops, w, req }], yeni }, onizle: (v) => html,
+          satir: { k, ad, not, req, gor: (V) => bool, bosken: () => satırlar, kolon: [{ k, ad, t: 'metin|sayi|sec|lk', ops, w, req }], yeni }, onizle: (v) => html,
           kontrol: (v) => ({ alan: mesaj }), degisti: (k, v) => bool, kaydet: (v) => void, dugme, genis } */
   function kartForm(ctx, o) {
     const r = o.kayit || {}, V = {}, sat = o.satir; o.alan.forEach((a) => { const d = typeof a.def === 'function' ? a.def() : a.def; V[a.k] = r[a.k] !== undefined ? r[a.k] : d ?? (a.t === 'sw' ? false : ''); });
@@ -33,7 +33,7 @@
       const l = V[sat.k]; const K = [...sat.kolon.map((c) => ({ ...c, t: c.t === 'sayi' ? 'num' : undefined, duzen: (x, i) => (c.t === 'lk' ? lkCell('ks:' + c.k, i, x[c.k] || '', c.ad) : c.t === 'ad' ? `<span data-sad="${i}">${esc(c.goster ? c.goster(x, V) : stokAd(x.code))}</span>` : c.t === 'sec' ? `<div class="select"><select data-ks="${i}:${c.k}" aria-label="${esc(c.ad)}">${ops(c).map((y) => `<option value="${esc(y.v ?? y)}"${(y.v ?? y) === x[c.k] ? ' selected' : ''}>${esc(y.n ?? y)}</option>`).join('')}</select></div>` : `<input class="input${c.t === 'sayi' ? ' num' : ''}" data-ks="${i}:${c.k}" value="${esc(c.t === 'sayi' ? sayiYaz(x[c.k]) : x[c.k] ?? '')}"${c.t === 'sayi' ? ' inputmode="decimal"' : ''}${c.t === 'tarih' ? ' type="date"' : ''} autocomplete="off" aria-label="${esc(c.ad)}">`) })), { k: '_', ad: '', w: 48, duzen: (x, i) => (i < l.length - 1 ? `<button class="btn btn--icon btn--sm" type="button" data-ksil="${i}" aria-label="Satırı sil" title="Satırı sil">${ic('trash')}</button>` : '') }];
       return `<div class="fis-bas"><h3>${esc(sat.ad)}</h3>${sat.not ? `<small>${esc(sat.not)}</small>` : ''}${sat.dugme ? `<button class="btn btn--sm" type="button" data-kdg>${esc(sat.dugme.ad)}</button>` : ''}</div>${ctx.tablo(K, l)}`;
     };
-    let el; const ciz = () => { $('#kaAlan', el).innerHTML = alanlar(); }, satCiz = () => { if (sat) $('#kaSatir', el).innerHTML = tab(); }, oniz = () => { if (o.onizle) $('#kaOniz', el).innerHTML = o.onizle(V); };
+    let el; const ciz = () => { $('#kaAlan', el).innerHTML = alanlar(); }, satVar = () => !sat.gor || sat.gor(V), satCiz = () => { if (sat) $('#kaSatir', el).innerHTML = satVar() ? tab() : ''; }, oniz = () => { if (o.onizle) $('#kaOniz', el).innerHTML = o.onizle(V); };
     const uzat = (i) => { if (i === V[sat.k].length - 1 && dolu(V[sat.k][i])) { V[sat.k].push(sat.yeni ? sat.yeni() : {}); return true; } return false; };
     const hata = (k, m) => { const x = $('#' + id(k), el); if (!x) return toast(m, 'error'); x.classList.add('is-invalid'); const s = x.closest('.ek-alan'); if (s && !s.querySelector('.ka-hata')) s.insertAdjacentHTML('beforeend', `<small class="ka-hata" role="alert">${esc(m)}</small>`); };
     ctx.cekmece({
@@ -59,7 +59,7 @@
         $$('.ka-hata', el).forEach((x) => x.remove()); $$('.is-invalid', el).forEach((x) => x.classList.remove('is-invalid')); const H = {}, C = {};
         gorunen().forEach((a) => { let v = V[a.k]; if (typeof v === 'string') v = v.trim(); if (a.t === 'kod') v = v.toLocaleUpperCase('tr-TR'); if (a.t === 'lk' && $('#' + id(a.k), el).value.trim() && !v) H[a.k] = 'Listeden seçin'; else if (a.req && (v === '' || v === null)) H[a.k] = `${a.ad} boş olamaz`; if (a.t === 'sayi') { if (v !== '' && v !== null && !/^-?\d+([.,]\d+)?$/.test(String(v).trim())) H[a.k] = 'Sayı girin'; else { v = v === '' || v === null ? '' : typeof v === 'number' ? v : parseNum(v); if (v !== '' && v < (a.min ?? 0)) H[a.k] = `En az ${a.min ?? 0} olmalı`; } } C[a.k] = v; });
         o.alan.forEach((a) => { if (!(a.k in C)) C[a.k] = a.t === 'sw' ? false : ''; });
-        if (sat && !Object.keys(H).length) {
+        if (sat && !satVar()) C[sat.k] = sat.bosken(); else if (sat && !Object.keys(H).length) {
           C[sat.k] = V[sat.k].filter(dolu).map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => { const c = sat.kolon.find((y) => y.k === k); return [k, c && c.t === 'sayi' && typeof v === 'string' ? (v.trim() ? parseNum(v) : '') : typeof v === 'string' ? v.trim() : v]; })));
           const kot = C[sat.k].findIndex((x) => sat.kolon.some((c) => c.req && (x[c.k] === '' || x[c.k] === undefined || (c.t === 'sayi' && !(x[c.k] > 0))))); if (kot >= 0) { const c = sat.kolon.find((y) => y.req && (!C[sat.k][kot][y.k] || C[sat.k][kot][y.k] <= 0)); toast(`${sat.ad}, ${kot + 1}. satır: ${c.ad} girin`, 'error'); const y = $(`[data-ks="${V[sat.k].indexOf(V[sat.k].filter(dolu)[kot])}:${c.k}"]`, el); if (y) { y.classList.add('is-invalid'); y.focus(); } return; }
           if (sat.req && !C[sat.k].length) return toast(`${sat.ad}: en az bir satır ekleyin`, 'error');

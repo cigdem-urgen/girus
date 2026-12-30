@@ -914,11 +914,11 @@
   applyCurrency();
 
   /* ---------- Ödeme Planı ↔ Vade Tarihi ----------
-     İkisi aynı anda seçilemez. Plan seçilince vade alanları boşalır ve kilitlenir,
+     İkisi aynı anda seçilemez. Plan seçilince vade plandan hesaplanır (son taksit) ve kilitlenir,
      ekranın altında tutar vadelere ve oranlara göre bölünmüş plan görünür. */
   // Ödeme Planı Tanım kayıtları (sağ panelden yenisi eklenebilir)
   // Taksit satırı: { sira, oran }. Oranlar fatura toplamı üzerindendir: Peşinat + taksit oranları = %100.
-  // Taksitin vadesi = Vade Günü + (sıra − 1) × İzleyen süre (İzleyen Ay × 30 + İzleyen Gün; ikisi 0 ise 30 gün).
+  // Taksitin vadesi = Vade Günü + (sıra − 1) × 30 gün. İzleyen Ay / Gün yalnız Tek Ödeme'de: ödeme o ayın o gününde yapılır.
   function genTaksit(n, pesinat = 0) {
     const rows = [];
     const total = krs(100 - (Number(pesinat) || 0));
@@ -930,8 +930,7 @@
     }
     return rows;
   }
-  const izStep = (rec) => parseNum(rec.izAy) * 30 + parseNum(rec.izGun) || 30;
-  const dueDay = (rec, sira) => parseNum(rec.vadeGun) + (Math.max(1, parseNum(sira)) - 1) * izStep(rec);
+  const dueDay = (rec, sira) => parseNum(rec.vadeGun) + (Math.max(1, parseNum(sira)) - 1) * 30;
   const normTaksit = (rows) => (rows || []).map((t, i) => ({ sira: t.sira ?? i + 1, oran: parseNum(t.oran) }));
   const SEKILLER = ['Peşin', 'Tek Ödeme', 'Taksitli', 'Vadeli'];
   const hasTaksitTable = (sekil) => sekil === 'Taksitli' || sekil === 'Vadeli';
@@ -941,16 +940,19 @@
     T3: { kod: 'T3', aciklama: '3 Taksit (30/60/90)', sekil: 'Taksitli', vadeGun: '30', izAy: '1', izGun: '0', pesinat: '0', vergiPesinat: false, pasif: false, taksitler: genTaksit(3) },
     T6: { kod: 'T6', aciklama: '6 Taksit', sekil: 'Taksitli', vadeGun: '30', izAy: '1', izGun: '0', pesinat: '0', vergiPesinat: false, pasif: false, taksitler: genTaksit(6) },
   };
-  function planParts(rec) {
-    if (!rec) return null;
-    const g = parseNum(rec.vadeGun);
-    if (rec.sekil === 'Peşin') return [[0, 100]];
-    if (rec.sekil === 'Tek Ödeme') return [[g, 100]];
-    const p = Math.min(100, parseNum(rec.pesinat));
-    const rows = normTaksit(rec.taksitler);
-    const rest = rows.length ? rows.map((t) => [dueDay(rec, t.sira), t.oran]) : [[g, 100 - p]];
-    return p > 0 ? [[0, p], ...rest] : rest;
+  // Ödeme Planı Tanım ekranındaki planlar; buradan eklenen plan oraya da yazılır
+  const planKaydi = (p) => { const tek = p.tip === 'ay' || p.satir.length === 1, g = tek ? +p.satir[0].gun || 0 : Math.min(...p.satir.map((x) => +x.gun || 0)); return { kod: p.kod, aciklama: p.ad, sekil: tek ? (p.tip !== 'ay' && !g ? 'Peşin' : 'Tek Ödeme') : 'Vadeli', vadeGun: String(g), izAy: String(p.tip === 'ay' ? p.izAy : 0), izGun: String(p.tip === 'ay' ? p.izGun : 0), pesinat: '0', vergiPesinat: false, pasif: false, taksitler: tek ? [] : p.satir.map((x, i) => ({ sira: i + 1, oran: x.oran })), plan: p }; };
+  if (window.TANIM && window.FINANS) { Object.keys(PLAN_RECORDS).forEach((k) => delete PLAN_RECORDS[k]); window.TANIM.load('odemePlan').filter((p) => p.aktif !== false).forEach((p) => { PLAN_RECORDS[p.kod] = planKaydi(p); }); }
+  function kayitPlan(rec) {
+    if (rec.plan) return rec.plan;
+    const o = { kod: rec.kod, ad: rec.aciklama || rec.kod, tip: '', izAy: '', izGun: '' }, g = parseNum(rec.vadeGun);
+    if (rec.sekil === 'Peşin') return { ...o, satir: [{ gun: 0, oran: 100 }] };
+    if (rec.sekil === 'Tek Ödeme') return parseNum(rec.izGun) > 0 ? { ...o, tip: 'ay', izAy: parseNum(rec.izAy), izGun: parseNum(rec.izGun), satir: [{ gun: 0, oran: 100 }] } : { ...o, satir: [{ gun: g, oran: 100 }] };
+    const p = Math.min(100, parseNum(rec.pesinat)), t = normTaksit(rec.taksitler);
+    return { ...o, satir: [...(p > 0 ? [{ gun: 0, oran: p }] : []), ...(t.length ? t.map((x) => ({ gun: dueDay(rec, x.sira), oran: x.oran })) : [{ gun: g, oran: 100 - p }])] };
   }
+  const planParts = (rec) => (rec && window.FINANS ? window.FINANS.planVadeler(kayitPlan(rec), belgeTarihi.value || window.ORTAK.today()) : null);
+  function FORMS_ODEME(d) { return [d.kod, d.aciklama || '', d.sekil, d.sekil === 'Peşin' ? '0' : parseNum(d.izGun) > 0 && d.sekil === 'Tek Ödeme' ? `Ayın ${parseNum(d.izGun)}. günü` : String(parseNum(d.vadeGun)), `%${fmt2.format(parseNum(d.pesinat)).replace(',00', '')}`]; }
   const planOf = (v) => PLAN_RECORDS[String(v || '').trim().toLocaleUpperCase('tr-TR')];
   const odemePlani = $('#odemePlani');
   const fmtDate = (d) => d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -960,25 +962,23 @@
     const on = !!rec;
     vadeTarihi.readOnly = on;
     vadeGun.readOnly = on;
-    if (on) { vadeTarihi.value = ''; vadeGun.value = ''; }
-    else if (!vadeGun.value) { vadeGun.value = '30'; syncVadeFromGun(); }
+    if (!on && !vadeGun.value) { vadeGun.value = '30'; syncVadeFromGun(); }
     $('#vadeHint').hidden = !on;
-    $('#planCard').hidden = !on;
+    const pc = planParts(rec); $('#planCard').hidden = !on || !pc || pc.length < 2;
     renderPlan();
   }
   function renderPlan() {
     const rec = planOf(odemePlani.value);
     const parts = planParts(rec);
     if (!parts) return;
-    const total = state.genel || 0;
-    const base = toDate(belgeTarihi.value) || new Date();
+    const total = state.genel || 0, son = parts[parts.length - 1];
+    vadeTarihi.value = son.tarih; vadeGun.value = son.gun;
     let left = Math.round(total * 100);
-    const rows = parts.map(([days, pct], i) => {
+    const rows = parts.map(({ gun: days, oran: pct, tarih }, i) => {
       const cents = i === parts.length - 1 ? left : Math.round(total * pct);
       left -= cents;
-      const due = new Date(base.getTime() + days * DAY);
-      const hasP = parts.length > 1 && parts[0][0] === 0;
-      return `<tr><td>${hasP && i === 0 ? 'Peşinat' : `${i + (hasP ? 0 : 1)}. taksit`}</td><td>${fmtDate(due)}</td><td>${days}</td><td class="num">%${fmt2.format(pct)}</td><td class="num"><b>${money(cents / 100, state.cur)}</b></td></tr>`;
+      const hasP = parts.length > 1 && parts[0].gun === 0;
+      return `<tr><td>${hasP && i === 0 ? 'Peşinat' : `${i + (hasP ? 0 : 1)}. taksit`}</td><td>${fmtDate(toDate(tarih))}</td><td>${days}</td><td class="num">%${fmt2.format(pct)}</td><td class="num"><b>${money(cents / 100, state.cur)}</b></td></tr>`;
     });
     $('#planBody').innerHTML = rows.join('');
     $('#planHint').textContent = `${rec.kod} · ${rec.aciklama} · Genel toplam ${money(total, state.cur)}`;
@@ -1094,7 +1094,7 @@
     const T = window.TANIM, k = (T && T.load('cari').find((x) => x.kod === kod)) || {}, m = (window.EBELGE && window.EBELGE.CK[kod]) || {};
     if (!k.kod && !m.vkn && !m.tem) return null;
     const il = k.il || (m.il === '-' ? '' : m.il) || '';
-    return { vkn: k.vkn || m.vkn || '', vd: k.vd || k.vergiDairesi || '', tms: k.temsilci || m.tem || '', kara: !!k.kara, sevk: k.sevkAdres || [], adr: k.adres || '', ulke: k.ulke || m.ulke || 'Türkiye', il, ilce: k.ilce || '', posta: k.posta || '' };
+    return { vkn: k.vkn || m.vkn || '', vd: k.vd || k.vergiDairesi || '', tms: k.temsilci || m.tem || '', kara: !!k.kara, odeme: k.odeme || '', sevk: k.sevkAdres || [], adr: k.adres || '', ulke: k.ulke || m.ulke || 'Türkiye', il, ilce: k.ilce || '', posta: k.posta || '' };
   };
   const HAREKET_INFO = {
     'FTS-101': { ent: '600' }, 'FTS-103': { ent: '642' }, 'FTS-104': { ent: '646' }, 'FTS-105': { ent: '610' }, 'FTA-204': { ent: '153' }, 'FTS-106': { ent: '600' }, 'FTS-107': { ent: '600' }, 'FTA-201': { ent: '153' }, 'FTA-203': { ent: '770' }, 'FTA-206': { ent: '153' },
@@ -1126,6 +1126,7 @@
       setVal('#fAdres1', c.adr); setVal('#fAdres2', ''); setVal('#fAdres3', '');
       setVal('#fUlke', c.ulke); setVal('#fIl', c.il); setVal('#fIlce', c.ilce); setVal('#fPosta', c.posta); setVal('#fVkn', c.vkn);
       const rk = c.kara ? `${row[1] || 'Cari'} kara listede` : riskUyar(row[0], 0.01); toast(rk ? (rk.mesaj ? rk.mesaj.replace(': bu belgeyle ', ': ') : rk) : 'Vergi bilgileri, fatura adresi ve satış temsilcisi cari karttan getirildi', rk ? 'error' : undefined); adresListe();
+      if (c.odeme && planOf(c.odeme) && odemePlani.value !== c.odeme) { odemePlani.value = c.odeme; applyPlan(); }
     },
     sevkCari(row) {
       const c = cariBilgi(row[0]);
@@ -1291,6 +1292,7 @@
   };
   // Cari listesi bütün ekranlardaki cari kartlardan gelir
   if (window.TANIM && window.FINANS) { LISTS.teslim.rows = window.TANIM.ops('teslimSekli').map((x) => [x.v, x.n]); LISTS.odeme.rows = window.TANIM.ops('odemeSekli').map((x) => [x.v, x.n]); }
+  if (window.TANIM && window.FINANS) LISTS.odemePlani.rows = Object.values(PLAN_RECORDS).map((d) => FORMS_ODEME(d));
   if (window.EBELGE) LISTS.temsilci.rows = window.EBELGE.TEMSILCI.map((x) => [x.v, x.n, '']);
   function cariSatir() { const E = window.EBELGE; return E ? E.cariler().map((x) => [x.v, x.n, (E.CK[x.v] || {}).il || '']) : Object.entries(window.IRSALIYE.CARI).map(([k, n]) => [k, n, '']); }
   if (!IRS && window.FATURA) {
@@ -1603,7 +1605,7 @@
         ['aciklama', 'Açıklama', { pink: 1 }],
         ['sekil', 'Ödeme Şekli', { req: 1, options: SEKILLER }],
         ['vadeGun', 'Vade Günü', { num: 1 }],
-        ['izAy', 'İzleyen Ay / Gün', { num: 1, pair: ['izGun', 'Gün'], ph: 'Ay' }],
+        ['izAy', 'İzleyen Ay / Ayın Günü', { num: 1, pair: ['izGun', 'Gün'], ph: 'Ay' }],
         ['pesinat', 'Peşinat Oranı (%)', { num: 1 }],
         ['vergiPesinat', '', { sw: 'Vergi peşinat olarak hesaplanacak' }],
         ['pasif', '', { sw: 'Pasif' }]]] }] }],
@@ -1625,7 +1627,7 @@
         d.taksitler = $$('tr[data-tk-row]', rpBody).map((tr) => ({ sira: parseNum(tr.querySelector('[data-tk=sira]').value), oran: parseNum(tr.querySelector('[data-tk=oran]').value) }));
       },
       validate: (d) => {
-        if (!hasTaksitTable(d.sekil)) { d.taksitler = []; return ''; }
+        if (!hasTaksitTable(d.sekil)) { d.taksitler = []; return d.sekil === 'Tek Ödeme' && parseNum(d.izGun) > 31 ? 'Ayın günü 1–31 arasında olmalı' : ''; }
         if (parseNum(d.pesinat) > 100) return 'Peşinat oranı %100\'den büyük olamaz';
         if (d.sekil === 'Taksitli' && !d.taksitler.length) return 'Taksitli ödeme planında en az bir taksit olmalı';
         if (!d.taksitler.length) return '';
@@ -1636,7 +1638,7 @@
         const want = krs(100 - parseNum(d.pesinat));
         return sum === want ? '' : `Peşinat %${fmt2.format(parseNum(d.pesinat))} ile taksit oranları toplamı %100 olmalı: taksitler %${fmt2.format(want)} olmalı, şu an %${fmt2.format(sum)}`;
       },
-      row: (d) => [d.kod, d.aciklama || '', d.sekil, d.sekil === 'Peşin' ? '0' : String(parseNum(d.vadeGun)), `%${fmt2.format(parseNum(d.pesinat)).replace(',00', '')}`],
+      row: (d) => FORMS_ODEME(d),
     },
     files: { tool: true, title: () => 'Dosya Ekleme', render: (st) => renderFiles(st) },
     follow: { tool: true, title: () => 'Takip Et', render: (st) => renderFollow(st) },
@@ -1664,7 +1666,7 @@
     const ro = rpStep().mode === 'view';
     const sekil = q('sekil').value;
     const table = hasTaksitTable(sekil);
-    const lock = { vadeGun: sekil === 'Peşin', izAy: !table, izGun: !table, pesinat: !table };
+    const lock = { vadeGun: sekil === 'Peşin', izAy: sekil !== 'Tek Ödeme', izGun: sekil !== 'Tek Ödeme', pesinat: !table };
     Object.entries(lock).forEach(([k, l]) => { if (!ro) q(k).readOnly = l; q(k).closest('.form__fields').classList.toggle('is-locked', l); });
     const vp = q('vergiPesinat');
     const vOn = sekil === 'Taksitli';
@@ -2114,6 +2116,7 @@
     }
     list.rows.push(row);
     if (f.records) f.records[row[0]] = JSON.parse(JSON.stringify(d));
+    if (f.list === 'odemePlani' && window.TANIM) window.TANIM.ekle('odemePlan', { aktif: true, ...kayitPlan(d) });
     if (andNew) {
       step.data = f.defaults ? JSON.parse(JSON.stringify(f.defaults)) : {}; step.dirty = false; step.tab = (f.tabs.find((t) => t.title) || f.tabs[0]).id;
       renderStep();
@@ -2309,9 +2312,9 @@
     try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
     if (!d || !d.fields) return null;
     draftLoading = true;
-    Object.entries(d.lists || {}).forEach(([k, rows]) => { if (LISTS[k] && Array.isArray(rows)) LISTS[k].rows = rows; });
+    Object.entries(d.lists || {}).forEach(([k, rows]) => { if (LISTS[k] && !(k === 'odemePlani' && window.FINANS) && Array.isArray(rows)) LISTS[k].rows = rows; });
     Object.assign(ISYERI_RECORDS, d.isyeriRecords || {});
-    Object.assign(PLAN_RECORDS, d.planRecords || {});
+    if (!window.FINANS) Object.assign(PLAN_RECORDS, d.planRecords || {});
     Object.assign(ATTACH, d.attach || {});
     // eski taslaklarda Ödeme Planı listesi 3 kolonluydu
     LISTS.odemePlani.rows = LISTS.odemePlani.rows.map((r) => (r.length >= 5 ? r : (PLAN_RECORDS[r[0]] ? FORMS.odemePlani.row(PLAN_RECORDS[r[0]]) : [...r, '', ''])));
@@ -2604,7 +2607,9 @@
     applyCurrency();
     cariDoldur(r.cari); if (r.temsilci) setVal('#satisTemsilcisi', r.temsilci);
     if (r.para !== 'TRY' && r.kurSec === 'siparis') { setVal('#kurTipi', ''); applyCurrency(); setVal('#kur', fmtKur(r.kur)); }
-    if (!IRS && r.vade != null) { setVal('#vadeGun', r.vade); $('#vadeGun').dispatchEvent(new Event('input', { bubbles: true })); $('#vadeGun').dispatchEvent(new Event('change', { bubbles: true })); }
+    const sp = !IRS && r.odemePlan && planOf(r.odemePlan), sg = sp && window.FINANS.planVadeler(kayitPlan(sp), r.tarih).pop().gun;
+    if (sp && +sg === +r.vade) odemePlani.value = r.odemePlan;
+    else if (!IRS && r.vade != null) { setVal('#vadeGun', r.vade); $('#vadeGun').dispatchEvent(new Event('input', { bubbles: true })); $('#vadeGun').dispatchEvent(new Event('change', { bubbles: true })); }
     draftLoading = false;
     if (!IRS) {
       $('.page-head h1').textContent = 'Fatura Oluştur · Siparişten';

@@ -133,7 +133,8 @@
   // Elle değiştirilmemiş fiyatlar yeni cari, para birimi ya da tarihe göre yenilenir
   function listeyeGore() { let n = 0; lines.forEach((l) => { if (l.code && l._oto !== undefined && l.price === l._oto) { fiyatla(l); n += 1; } }); if (n) cizKalem(); else hesapla(); }
   function paraDegisti() { const p = $('#para').value; $('#kur').value = fmt6.format(KUR[p] || 1); $('#kur').readOnly = p === 'TRY'; $('#kurSec').closest('.frow').hidden = p === 'TRY'; listeyeGore(); cizKalem(); }
-  function planVade() { const p = T.load('odemePlan').find((x) => x.kod === $('#odemePlan').value); if (p) $('#vade').value = Math.max(...p.satir.map((s) => s.gun)); }
+  function planVade() { const p = T.load('odemePlan').find((x) => x.kod === $('#odemePlan').value); if (p) $('#vade').value = N.planVadeler(p, $('#tarih').value || today()).pop().gun; }
+  const planAyli = () => (T.load('odemePlan').find((x) => x.kod === $('#odemePlan').value) || {}).tip === 'ay';
 
   /* ---------- Kalemler ---------- */
   const sevkVar = () => !TK && rec && mod !== 'kopya' && lines.some((l) => l.sevk || l.kapali);
@@ -207,7 +208,7 @@
 
   /* ---------- Alan olayları ---------- */
   $('#para').addEventListener('change', paraDegisti); $('#kur').addEventListener('input', hesapla); $('#kdvDahil').addEventListener('change', () => { lines.forEach((l) => { if (l.code && l._oto !== undefined && l.price === l._oto) fiyatla(l); }); cizKalem(); });
-  $('#tarih').addEventListener('change', () => { listeyeGore(); if (TK && $('#gecerGun').value) $('#gecerGun').dispatchEvent(new Event('input')); }); $('#odemePlan').addEventListener('change', planVade); ['#odemeSekli', '#teslimSekli'].forEach((x) => $(x).addEventListener('change', listeyeGore));
+  $('#tarih').addEventListener('change', () => { listeyeGore(); if (planAyli()) planVade(); if (TK && $('#gecerGun').value) $('#gecerGun').dispatchEvent(new Event('input')); }); $('#odemePlan').addEventListener('change', planVade); ['#odemeSekli', '#teslimSekli'].forEach((x) => $(x).addEventListener('change', listeyeGore));
   // Miktara bağlı fiyat varsa miktar yazılınca fiyat yenilenir
   $('#kalem').addEventListener('change', (e) => { const el = e.target.closest('input[data-f="qty"]'), l = el && lines[+el.dataset.i]; if (!l || !l.code || l._oto === undefined || l.price !== l._oto) return; const eski = l.price; fiyatla(l); if (l.price === eski) return; const p = $(`#kalem [data-f="price"][data-i="${el.dataset.i}"]`); p.value = fmtF.format(l.price); const k = $(`#kalem [data-f="isk"][data-i="${el.dataset.i}"]`); if (k) k.value = l.isk ? adet(l.isk) : ''; hesapla(); });
   // Belge deposu değişince o depodaki satırlar da taşınır

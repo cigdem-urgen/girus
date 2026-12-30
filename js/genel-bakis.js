@@ -74,7 +74,7 @@
     return L.length ? `<ul class="gb-is">${L.map(([n, ad, u, uy]) => `<li><a href="${u}"><b class="${uy ? 'is-uyari' : ''}">${n}</b><span>${ad}</span>${ic('chevron-right')}</a></li>`).join('')}</ul>` : bosluk('Bekleyen iş yok', false);
   }
   function cekler() {
-    const L = N.CEK.filter((c) => c.vade && ['PRT', 'BNK', 'VRL'].includes(N.cek.sonPoz(c).kod)).sort((a, b) => a.vade.localeCompare(b.vade)).slice(0, 6);
+    const L = N.CEK.filter((c) => c.vade && ['PRT', 'BNK', 'TEM', 'VRL'].includes(N.cek.sonPoz(c).kod)).sort((a, b) => a.vade.localeCompare(b.vade)).slice(0, 6);
     return L.length ? `<ul class="gb-cek">${L.map((c) => { const g = fark(today(), c.vade), od = c.keside === 'Firma'; return `<li><span class="gb-trh"><b>${+c.vade.slice(8)}</b>${AY[+c.vade.slice(5, 7) - 1]}</span><span><b>${esc(c.no)}</b><small>${od ? 'Ödenecek' : 'Tahsil edilecek'} ${c.tur.toLocaleLowerCase('tr-TR')} · ${g < 0 ? `${-g} gün geçti` : g ? `${g} gün kaldı` : 'bugün'}</small></span><strong>${od ? '−' : ''}${para(c.tutar, c.para)}</strong></li>`; }).join('')}</ul>` : bosluk('Vadesi beklenen çek ya da senet yok', false);
   }
 

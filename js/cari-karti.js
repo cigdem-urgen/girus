@@ -48,7 +48,7 @@
     </section>
     <section class="tab-panel" id="p-ticari" role="tabpanel" aria-labelledby="t-ticari" hidden>
       ${kutu('Çalışma Koşulları', satir('para', 'Para Birimi', sel('para', ['TRY', 'USD', 'EUR'])) + satir('odeme', 'Ödeme Planı', sel('odeme', bos(T.ops('odemePlan')))) + satir('temsilci', 'Temsilci', sel('temsilci', bos(T.ops('temsilci')))) + satir('fiyatG', 'Cari Fiyat Grubu', sel('fiyatG', bos(T.ops('cariFiyatGrup'), 'Genel fiyat listesi'))),
-        satir('riskGrup', 'Risk Grubu', sel('riskGrup', bos(T.ops('riskGrup')))) + satir('muh', 'Muhasebe Hesabı', met('muh', 'Muhasebe hesabı', 'placeholder="Boşsa cari kodu kullanılır"')) + sw('degerle', 'Kur değerlemesine girsin') + sw('kara', 'Kara listede (yeni belge kesilirken uyarır)'))}
+        satir('riskGrup', 'Risk Grubu', sel('riskGrup', bos(T.ops('riskGrup')))) + satir('muh', 'Muhasebe Hesabı', met('muh', 'Muhasebe hesabı', 'placeholder="Boşsa cari kodu kullanılır"')) + satir('eslTip', 'Fatura–Ödeme Eşleme', sel('eslTip', [{ v: 'belge', n: 'Belgenin kendi parasıyla' }, { v: 'TL', n: 'TL karşılığıyla' }])) + sw('degerle', 'Kur değerlemesine girsin') + sw('kara', 'Kara listede (yeni belge kesilirken uyarır)'))}
       ${tabKart('isk')}
     </section>
     <section class="tab-panel" id="p-adres" role="tabpanel" aria-labelledby="t-adres" hidden>${tabKart('adres')}</section>

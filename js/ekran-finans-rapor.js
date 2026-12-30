@@ -55,7 +55,7 @@
   function beklenen(s) {
     const l = [], K = (p) => N.KUR[p] || 1, ekle = (tarih, tur, no, acik, g) => { if (g) l.push({ tarih: tarih || today(), tur, no, acik, g: round2(g) }); };
     if (s.fatura) T.load('cari').forEach((c) => { const y = N.yaslandir(c.kod); y.acikB.filter((h) => h.belge).forEach((h) => ekle(h.vade, 'Fatura', h.no, c.ad, h.k)); y.acikA.filter((h) => h.belge).forEach((h) => ekle(h.vade, 'Fatura', h.no, c.ad, -h.k)); });
-    if (s.cek) N.CEK.forEach((c) => { const p = N.cek.sonPoz(c).kod; if (['PRT', 'BNK'].includes(p)) ekle(c.vade, 'Çek/Senet', c.no, c.borclu, c.tutar * K(c.para)); if (p === 'VRL') ekle(c.vade, 'Çek/Senet', c.no, N.hesapAd(c.cikis), -c.tutar * K(c.para)); });
+    if (s.cek) N.CEK.forEach((c) => { const p = N.cek.sonPoz(c).kod; if (['PRT', 'BNK', 'TEM'].includes(p)) ekle(c.vade, 'Çek/Senet', c.no, c.borclu, c.tutar * K(c.para)); if (p === 'VRL') ekle(c.vade, 'Çek/Senet', c.no, N.hesapAd(c.cikis), -c.tutar * K(c.para)); });
     if (s.kredi) taksit().filter((t) => !t.odeme).forEach((t) => ekle(t.vade, 'Kredi', t.no, `${t.n}. taksit`, -t.tutar * K(t.para)));
     if (s.tahmini) T.load('tahminiNakit').forEach((r) => { const k = r.tutar - (r.odenen || 0); if (k > 0) ekle(r.vade, 'Tahmini', T.ad('nakitKod', r.nakit), r.acik, (yonOf(r) === 'Giriş' ? 1 : -1) * k * K(r.para)); });
     if (s.siparis) [[SP, 1], [AS, -1]].forEach(([D, y]) => D.load().filter((r) => r.durum === 'Açık').forEach((r) => { const t = D.kalanTutar(r); ekle(ek(r.teslim || today(), +(r.vade ?? 30)), 'Sipariş', r.no, E.cariAd(r.cari), y * t * K(r.para)); })); return l;
