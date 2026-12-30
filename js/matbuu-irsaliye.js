@@ -174,10 +174,20 @@
     });
     if (miss.length) { toast('Zorunlu alanları doldurun: ' + miss.join(', '), 'error'); return null; }
     if ($$('[data-lk].is-invalid').length) { toast('Listede olmayan değerleri düzeltin', 'error'); return null; }
-    if (c.tarihBas > c.tarihBit) { $('#tarihBit').classList.add('is-invalid'); toast('Bitiş tarihi başlangıçtan önce olamaz', 'error'); return null; }
-    if (c.cariBas && c.cariBit && c.cariBas > c.cariBit) { $('#cariBit').classList.add('is-invalid'); toast('Bitiş cari kodu başlangıçtan küçük olamaz', 'error'); return null; }
-    if (c.noBas && c.noBit && c.noBas > c.noBit) { $('#noBit').classList.add('is-invalid'); toast('Bitiş belge no başlangıçtan küçük olamaz', 'error'); return null; }
+    // Başlangıç ve bitiş ters girildiyse yer değiştirir
+    [['tarihBas', 'tarihBit'], ['cariBas', 'cariBit'], ['noBas', 'noBit']].forEach(([a, b]) => { if (c[a] && c[b] && c[a] > c[b]) { [c[a], c[b]] = [c[b], c[a]]; writeCrit(c); } });
     return c;
+  }
+
+  /* Prototip: seçilen kriterlere uyan kayıt yoksa aynı kriterlere uyan örnek belgeler üretilir.
+     Yalnız bu ekranda gösterilir, listelere kaydedilmez. */
+  function ornekler(c, isyL, harL) {
+    const K = D.load().filter((r) => r.durum !== 'İptal' && r.lines.length), n = c.noBas || c.noBit ? 1 : 3, gun = (t, g) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + g); return d.toISOString().slice(0, 10); };
+    const uy = (k, on) => (!c.cariBas || k >= c.cariBas) && (!c.cariBit || k <= c.cariBit) && (!c.oz2 || (CARI_INFO[k] || {}).oz2 === c.oz2) && k.startsWith(on), KM = Object.keys(OZ1_KM).find((k) => OZ1_KM[k] === c.oz1);
+    return K.slice(0, n).map((r, i) => {
+      const hareket = harL.length ? harL[i % harL.length] : r.hareket, alis = /^(FTA|IRS-2|SAS|ATK)/.test(hareket), T = Object.keys(D.CARI).sort(), U = [alis ? '320' : '120', ''].map((o) => T.filter((k) => uy(k, o))).find((l) => l.length), t0 = gun(c.tarihBit, -i), tarih = c.tarihBas && t0 < c.tarihBas ? c.tarihBas : t0;
+      return { ...r, id: -(i + 1), hareket, tip: D.tipOf ? D.tipOf(hareket) : r.tip, isyeri: isyL[i % isyL.length], cari: U ? (U.includes(r.cari) ? r.cari : U[i % U.length]) : c.cariBas || c.cariBit || r.cari, tarih, vade: gun(tarih, 30), ...(r.teslim ? { teslim: gun(tarih, 10) } : {}), irs: '', no: c.noBas || c.noBit || r.no.slice(0, 3) + tarih.slice(0, 4) + String(900000001 + i), ...(KM ? { km: KM } : {}) };
+    }).sort((x, y) => x.tarih.localeCompare(y.tarih));
   }
 
   function run(silent) {
@@ -189,12 +199,13 @@
       && (!c.oz1 || oz1Of(r) === c.oz1) && (!c.oz2 || oz2Of(r) === c.oz2) && r.durum !== 'İptal'
       && (!c.cariBas || r.cari >= c.cariBas) && (!c.cariBit || r.cari <= c.cariBit) && (!harL.length || harL.includes(r.hareket)))
       .sort((a, b) => a.tarih.localeCompare(b.tarih) || a.no.localeCompare(b.no));
+    const ornek = !shown.length; if (ornek) shown = ornekler(c, isyL, harL);
     // Yenilemede kaldırılmış işaretler korunur, yeni gelen belgeler işaretli eklenir
     secim.clear(); shown.forEach((r) => { if (!silent || !kapali.has(r.id)) secim.add(r.id); });
     lastRun = new Date();
     render();
     if (!silent && matchMedia('(max-width: 1100px)').matches) $('.mi-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!silent) toast(shown.length ? `${shown.length} ${CFG.noun} görüntülendi` : `Kriterlere uyan ${CFG.noun} yok`);
+    if (!silent) toast(ornek && shown.length ? `Bu kriterlere uygun ${shown.length} örnek ${CFG.noun} gösteriliyor` : shown.length ? `${shown.length} ${CFG.noun} görüntülendi` : `Kriterlere uyan ${CFG.noun} yok`);
   }
 
   /* ---------- Önizleme ---------- */
