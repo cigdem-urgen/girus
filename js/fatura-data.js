@@ -86,6 +86,23 @@
     const max = list.filter((r) => r.no.startsWith(pre)).reduce((m, r) => Math.max(m, +r.no.slice(7) || 0), 0);
     return `${pre}${String(max + 1).padStart(9, '0')}`;
   }
+  // KDV tevkifat kodları ve oranları
+  const TEVK = [
+    { code: '', label: '—', a: 0, b: 1 },
+    { code: '601', label: '601 · Yapım işleri (4/10)', a: 4, b: 10 },
+    { code: '602', label: '602 · Etüt, proje, danışmanlık (9/10)', a: 9, b: 10 },
+    { code: '603', label: '603 · Bakım onarım (7/10)', a: 7, b: 10 },
+    { code: '604', label: '604 · Yemek servis (5/10)', a: 5, b: 10 },
+    { code: '624', label: '624 · Yük taşımacılığı (2/10)', a: 2, b: 10 },
+  ];
+  /* Satır bazında matrah, KDV ve tevkifat (belge parasında, artı işaretli). Belge iskontosu satırlara orantılı dağılır;
+     kuruş farkı son satıra kalır. Tevkifat: satırdaki kod, yoksa Genel Bilgiler'deki belge oranı */
+  function kdvSatir(r) {
+    const y2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100, L = r.lines.filter((l) => l.qty || l.mal), w = (l) => Math.abs(l.tutar ?? (l.mal || l.qty * l.price) * (1 - (l.disc || 0) / 100)), T = L.reduce((s, l) => s + w(l), 0), M = Math.abs(net(r)), bo = String((r.form || {}).tevkifatOrani || '').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/), satirda = L.some((l) => l.tevkifat); let kal = M;
+    const O1 = L.map((l, i) => { const oran = l.vatCode ? +String(l.vatCode).replace(/\D/g, '') : l.kdv != null ? +l.kdv : KDV * 100, m = i === L.length - 1 ? y2(kal) : y2(T ? (M * w(l)) / T : 0); kal -= m; const kdv = y2((m * oran) / 100), t = TEVK.find((x) => l.tevkifat && x.code === l.tevkifat), p = t ? t.a / t.b : !satirda && bo && +bo[2] ? Math.min(1, bo[1] / bo[2]) : 0; return { l, code: l.code, name: l.name, oran, matrah: m, kdv, tevk: y2(kdv * p), tevkAd: p ? (t ? t.label : `Belge oranı (${bo[1]}/${bo[2]})`) : '' }; });
+    // Eski kayıtta KDV toplamı satırlarla tutmuyorsa fark KDV'li son satıra yazılır
+    const yuv = +String((r.form || {}).yuvarlatma || '0').replace(/\./g, '').replace(',', '.') || 0, f = y2(Math.abs(total(r)) - M - yuv - O1.reduce((s, x) => s + x.kdv - x.tevk, 0)), son = O1.filter((x) => x.oran).pop(); if (f && Math.abs(f) < 1 && son) son.kdv = y2(son.kdv + f); return O1;
+  }
   const nextId = (list) => list.reduce((m, r) => Math.max(m, r.id), 0) + 1;
   // Yeni faturayı listeye ekler (form ve Toplu Faturalandırma kullanır)
   function add(rec) {
@@ -99,5 +116,5 @@
     return r;
   }
 
-  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, iade, kod, HAREKET, CARI, KDV, KEY };
+  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, iade, kod, TEVK, kdvSatir, HAREKET, CARI, KDV, KEY };
 })();

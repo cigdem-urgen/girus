@@ -58,14 +58,7 @@ const VAT_CODES = (window.TANIM && window.TANIM.kdvler ? [...new Set([...window.
     return l;
   })();
   const LINE_DISC = [{ code: '', rate: 0 }, ...ISK_TAN];
-  const TEVK_CODES = [
-    { code: '', label: '—', a: 0, b: 1 },
-    { code: '601', label: '601 · Yapım işleri (4/10)', a: 4, b: 10 },
-    { code: '602', label: '602 · Etüt, proje, danışmanlık (9/10)', a: 9, b: 10 },
-    { code: '603', label: '603 · Bakım onarım (7/10)', a: 7, b: 10 },
-    { code: '604', label: '604 · Yemek servis (5/10)', a: 5, b: 10 },
-    { code: '624', label: '624 · Yük taşımacılığı (2/10)', a: 2, b: 10 },
-  ];
+  const TEVK_CODES = (window.FATURA && window.FATURA.TEVK) || [{ code: '', label: '—', a: 0, b: 1 }];
   const OZEL_CODES = ['', 'OZ01', 'OZ02', 'OZ03'];
   const LOTS = ['', 'PRT-2412', 'PRT-2501', 'PRT-2502'];
   const PACKS = ['', 'KOLI', 'PALET', 'POSET'];
