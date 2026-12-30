@@ -2522,3 +2522,4 @@ html { scrollbar-gutter: stable; }
 .yetki-kart h1 { margin: 0 0 8px; font-size: 20px; }
 .yetki-kart p { margin: 0 0 20px; color: var(--gray-600); }
 .yetki-serit { position: fixed; z-index: 60; left: 50%; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border: 1px solid var(--gray-300); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .18); font-size: 13.5px; transform: translateX(-50%); }
+.yetki-not { margin: -4px 0 14px; color: var(--gray-600); font-size: 13px; }

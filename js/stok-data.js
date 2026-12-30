@@ -4,6 +4,8 @@
    açılış ile irsaliye ve irsaliyesiz fatura hareketlerinden hesaplanır.
    ========================================================= */
 (() => {
+  // Stok, bakiye ve muhasebe hesabı veri yetkisinden etkilenmez: süzülmemiş kayıtlar okunur
+  const tam = (D) => (D._tam || D.load)();
   const E = window.EBELGE, F = window.FATURA, I = window.IRSALIYE, SP = window.SIPARIS;
   const T = window.TANIM;
   // Kategori, en az ve en çok stok
@@ -49,10 +51,10 @@
   function hareketler(haric = {}) {
     const y = String(new Date().getFullYear()), var1 = (c) => KART.some((k) => k.v === c), h = ACILIS.filter((a) => a[2]).map(([code, depot, qty], i) => ({ id: 'A' + i, tarih: y + '-01-01', no: 'DEVİR', kaynak: 'Devir', yon: 'Giriş', code, depot, qty, price: KART.find((k) => k.v === code).maliyet, para: 'TRY', kur: 1, cari: '', isyeri: 'ZDTEST' }));
     const ekle = (r, kaynak, H) => r.lines.forEach((l, i) => { if (var1(l.code)) h.push({ id: `${kaynak}${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur: H[r.hareket], yon: giris(r.hareket) ? 'Giriş' : 'Çıkış', code: l.code, depot: l.depot || 'DP001', qty: l.qty * (+l.carpan || 1), price: l.price / (+l.carpan || 1), para: r.para, kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); });
-    I.load().forEach((r) => ekle(r, 'İrsaliye', I.HAREKET));
-    F.load().filter((r) => r.durum !== 'İptal' && !r.irs && r.kaynak !== 'İrsaliye' && !(F.kod && F.kod(r.hareket).stoksuz)).forEach((r) => ekle(r, 'Fatura', F.HAREKET));
+    tam(I).forEach((r) => ekle(r, 'İrsaliye', I.HAREKET));
+    tam(F).filter((r) => r.durum !== 'İptal' && !r.irs && r.kaynak !== 'İrsaliye' && !(F.kod && F.kod(r.hareket).stoksuz)).forEach((r) => ekle(r, 'Fatura', F.HAREKET));
     // Müstahsil makbuzu alıştır; stoğa makbuzdaki depodan girer
-    const MU = window.MUSTAHSIL; if (MU) MU.load().filter((r) => r.durum !== 'İptal').forEach((r) => r.lines.forEach((l, i) => { if (l.tip === 'Stok' && var1(l.code)) h.push({ id: `M${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak: 'Müstahsil', tur: MU.HAREKET[r.hareket], yon: r.hareket === 'MM-110' ? 'Çıkış' : 'Giriş', code: l.code, depot: l.depot || 'DP003', qty: l.qty, price: l.price, para: r.para || 'TRY', kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); }));
+    const MU = window.MUSTAHSIL; if (MU) tam(MU).filter((r) => r.durum !== 'İptal').forEach((r) => r.lines.forEach((l, i) => { if (l.tip === 'Stok' && var1(l.code)) h.push({ id: `M${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak: 'Müstahsil', tur: MU.HAREKET[r.hareket], yon: r.hareket === 'MM-110' ? 'Çıkış' : 'Giriş', code: l.code, depot: l.depot || 'DP003', qty: l.qty, price: l.price, para: r.para || 'TRY', kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); }));
     if (!haric.dis) h.push(...fisHareket(haric.fis));
     return h.sort((a, b) => a.tarih.localeCompare(b.tarih) || (a.no === 'DEVİR' ? -1 : b.no === 'DEVİR' ? 1 : a.no.localeCompare(b.no)));
   }
@@ -62,7 +64,7 @@
     if (isyeri !== 'ZDTEST') return [];
     ACILIS.forEach(([c, d]) => al(c, d));
     hareketler().forEach((h) => { const x = al(h.code, h.depot); if (h.yon === 'Giriş') { x.giren += h.qty; x.girenTutar += h.qty * h.price * h.kur; } else x.cikan += h.qty; });
-    if (SP) SP.load().filter((r) => r.durum === 'Açık').forEach((r) => r.lines.forEach((l) => { if (KART.some((k) => k.v === l.code)) al(l.code, l.depot || 'DP001').alinanSip += SP.kalan(l) * (+l.carpan || 1); }));
+    if (SP) tam(SP).filter((r) => r.durum === 'Açık').forEach((r) => r.lines.forEach((l) => { if (KART.some((k) => k.v === l.code)) al(l.code, l.depot || 'DP001').alinanSip += SP.kalan(l) * (+l.carpan || 1); }));
     return [...g.values()].map((x) => ({ ...x, miktar: x.giren - x.cikan, serbest: x.giren - x.cikan - x.alinanSip }));
   }
 

@@ -140,7 +140,26 @@
       return !d.length || d.some((x) => D.includes(x));
     });
   }
-  const veriSuz = (l, sayfa = location.pathname.split('/').pop()) => { const k = VERIK.find((x) => x[1].test(sayfa)), g = k && Array.isArray(l) && veriGor(k[0]); return g ? l.filter(g) : l; };
+  const SAYFA = location.pathname.split('/').pop(), CKOD = /^(120|320) /;
+  // Göremediği carinin belgeleri de görünmez; satırda cari kodu yoksa karışılmaz
+  const cariSart = () => { const g = veriGor('Cari'); return g ? (r) => { const c = r.cari || (r.poz && r.grup ? (r.grup === 'ALINAN' ? r.giris : r.cikis) : ''); const K = [c, ...(r.cari ? [] : r.lines && r.lines[0] && 'hesap' in r.lines[0] ? r.lines.map((l) => l.hesap) : r.cekler ? [r.hesap] : [])]; return K.every((k) => !CKOD.test(k || '') || g({ cari: k })); } : null; };
+  // Stok hareketinde satır kalır (miktar bakiyesi bozulmasın), yalnız cari ve fiyat bilgisi kapatılır
+  const cariGizle = (l) => { const g = cariSart(); return g ? l.map((r) => (g(r) ? r : { ...r, cari: '', cariAd: 'Yetkiniz dışında', price: null, tutar: null })) : l; };
+  // Çekin carisi: alınanda veren, verilende alan
+  const gorCek = (l) => { const g = cariSart(); return g ? l.filter(g) : l; };
+  const veriSuz = (l, sayfa = SAYFA) => { if (!Array.isArray(l)) return l; if (/^(stok-ekstresi|genel-hareket)/.test(sayfa)) return cariGizle(l); if (/^(beyan-|mizan|muavin|yevmiye|defter-|muhasebe-|e-defter|cari-karti)/.test(sayfa)) return l; const k = VERIK.find((x) => x[1].test(sayfa)), g = [k && veriGor(k[0]), cariSart()].filter(Boolean); return g.length ? l.filter((r) => g.every((x) => x(r))) : l; };
+  const gorCariler = () => { const g = veriGor('Cari'), l = T.load('cari'); return g ? l.filter((c) => g({ cari: c.kod })) : l; };
+  /* Rapor ve özet sayfaları: toplamlar da yalnız görülebilen belgelerden hesaplanır. Belge okuma işlevleri bu sayfalarda süzülür;
+     sayfada kayıt yapılırsa gizli belgeler korunur */
+  const RAPORS = /^(rapor-|siparis-(listesi|kalem)|stok-siparis|musteri-siparis|yapilan-sevkler|teklif-(listesi|kalem)|genel-bakis|hizmet-izleme|kar-merkezi-izleme|fatura-fiyat-izleme|dinamik-liste|stok-izleme|cari-izleme|nakit-akis|cari-(bakiye|vade|risk|ekstre)|vade-farki|cek-(rapor|hareket|senet)|satilan-mal-maliyeti|siparis-sevk|mal-(sevk|kabul)|toplu-fatura|(satis|alis)-(siparis|teklif)-kapama)/;
+  function raporSuz() {
+    if (!RAPORS.test(SAYFA)) return; let var1 = false;
+    [['FATURA', 'Fatura'], ['IRSALIYE', 'Fatura'], ['MUSTAHSIL', 'Fatura'], ['SMM', 'Fatura'], ['SIPARIS', 'Sipariş'], ['ALISSIPARIS', 'Sipariş'], ['SATISTEKLIF', 'Sipariş'], ['ALISTEKLIF', 'Sipariş']].forEach(([ad, kay]) => {
+      const D = window[ad]; if (!D || D._tam) return; const g = [veriGor(kay), cariSart()].filter(Boolean); if (!g.length) return; var1 = true; const uy = (r) => g.every((x) => x(r)), yaz = D.save;
+      D._tam = D.load; D.load = () => D._tam().filter(uy); if (yaz) D.save = (l) => { const m = new Map(l.map((r) => [r.id, r])), t = D._tam(), id = new Set(t.map((r) => r.id)); yaz([...t.filter((r) => !uy(r) || m.has(r.id)).map((r) => (uy(r) ? m.get(r.id) : r)), ...l.filter((r) => !id.has(r.id))]); };
+    });
+    if ((var1 || veriGor('Cari')) && !document.querySelector('.yetki-not')) addEventListener('load', () => setTimeout(() => { const h = document.querySelector('.page .page-head'); if (h && !document.querySelector('.yetki-not')) h.insertAdjacentHTML('afterend', '<p class="yetki-not">Veri yetkiniz nedeniyle yalnız görebildiğiniz carilerin ve belgelerin kayıtları ve toplamları gösteriliyor.</p>'); }, 30), { once: true });
+  }
   function yetkiYenile() { const p = T.load('profil').find((r) => r.kod === profilim()), k = profilim() !== profilGercek(); if (window.YETKI) window.YETKI.uygula({ ...((p && p.yetki) || {}), _ad: p ? p.ad : '', ...(k ? { _dene: true } : {}) }); }
   const secici = (id) => (/^\[/.test(id) ? id.split(', ') : [`#${id}`]).map((x) => `#page ${x}`).join(', ');
   const yetkiler = (ekran) => T.load('alanYetki').filter((r) => r.aktif !== false && r.ekran === ekran && r.profil === profilim() && r.yetki !== 'Düzenle').map((r) => { const a = (YETKIA[ekran] || []).find((x) => x[1] === r.alan); return a && { id: a[0], ad: a[1], gizli: r.yetki === 'Gizli' }; }).filter(Boolean);
@@ -169,8 +188,8 @@
     const t = T.load('tatil').find((x) => x.aktif !== false && (x.tur === 'Her yıl' ? x.gun === d.slice(5) : d >= x.bas && d <= (x.bit || x.bas))), g = new Date(`${d}T12:00:00`).getDay(); return t ? t.ad : g === 0 || (g === 6 && !k.cumartesi) ? 'hafta sonu' : '';
   }
   const MODUL = ['Muhasebe', 'Kasa', 'Banka', 'Çek/Senet', 'Cari', 'Stok', 'Fatura', 'İrsaliye', 'Satış Siparişi', 'Satınalma Siparişi'];
-  Object.assign(T, { firma, isyeri, FIRMA0, ISYERI0, tarihKural, YETKIA, KONTROLA, KOSUL, profilim, profilGercek, veriGor, veriSuz, yetkiYenile, yetkiUygula, formKural, numara, ZORUNLU, zorunlu, zorunluIsaret, zorunluEksik, kdvler, tatilAdi, PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
+  Object.assign(T, { firma, isyeri, FIRMA0, ISYERI0, tarihKural, YETKIA, KONTROLA, KOSUL, profilim, profilGercek, veriGor, veriSuz, gorCariler, gorCek, cariGizle, raporSuz, yetkiYenile, yetkiUygula, formKural, numara, ZORUNLU, zorunlu, zorunluIsaret, zorunluEksik, kdvler, tatilAdi, PARAM, PK, param, sonKur, sonIslem, MODUL, isyerleri: () => T.load('isyeri').filter((r) => r.aktif !== false).map((r) => ({ v: r.kod, n: r.ad })) });
   // Hareket kodu adları tanımdan değişebilir
   [['Fatura', F], ['İrsaliye', I], ['Satış Siparişi', S]].forEach(([m, D]) => { if (D) T.load('hareketKod').filter((r) => r.modul === m && (r.kod in D.HAREKET || (r.aktif !== false && /^(FTS-1|FTA-2|IRS-[12])\d\d(-|$)/.test(r.kod)))).forEach((r) => { D.HAREKET[r.kod] = r.ad; }); });
-  yetkiYenile();
+  yetkiYenile(); raporSuz();
 })();

@@ -24,7 +24,7 @@
   const fatlar = (a, b) => F.load().filter((r) => !['İptal', 'Taslak'].includes(r.durum) && r.tarih >= a && r.tarih <= b).map((r) => ({ ...r, alis: (r.tip || F.tipOf(r.hareket)) === 'Alış', tl: round2(F.total(r) * (r.kur || 1)) }));
   const top = (l, k = 'tl') => round2(l.reduce((s, x) => s + x[k], 0));
   const hesapB = (L) => L().map((k) => { const b = round2(N.hareket(k.kod).filter((h) => h.tarih <= bit).reduce((s, h) => s + h.borc - h.alacak, 0)); return { kod: k.kod, ad: k.ad, para: k.para, b, tl: round2(b * k.kur), aktif: k.aktif !== false }; }).filter((k) => k.b || k.aktif);
-  const acikVade = () => T.load('cari').reduce((o, c) => { const y = N.yaslandir(c.kod), g = (l) => l.filter((h) => fark(today(), h.vade) < 0); const b = g(y.acikB); if (b.length) { o.tl += b.reduce((s, h) => s + h.k, 0); o.n += b.length; } return o; }, { tl: 0, n: 0 });
+  const acikVade = () => T.gorCariler().reduce((o, c) => { const y = N.yaslandir(c.kod), g = (l) => l.filter((h) => fark(today(), h.vade) < 0); const b = g(y.acikB); if (b.length) { o.tl += b.reduce((s, h) => s + h.k, 0); o.n += b.length; } return o; }, { tl: 0, n: 0 });
   const cariler = (alis) => { const m = {}; fatlar(bas, bit).filter((r) => r.alis === alis).forEach((r) => { const x = (m[r.cari] = m[r.cari] || { kod: r.cari, ad: E.cariAd(r.cari), tl: 0, n: 0 }); x.tl = round2(x.tl + r.tl); x.n += 1; }); return Object.values(m).sort((a, b) => b.tl - a.tl); };
   // Aralık uzadıkça sütunlar günden haftaya, haftadan aya döner
   function kovalar() {
@@ -67,14 +67,14 @@
   function isler() {
     const sip = SP.load(), t = today(), st2 = {}; S.durum('ZDTEST').forEach((r) => { st2[r.code] = (st2[r.code] || 0) + (r.qty ?? r.miktar ?? S.mevcut(r.code, r.depot)); });
     const L = [
-      [N.CEK.filter((c) => N.cek.sonPoz(c).kod === 'KRS').length, 'karşılıksız çek', 'cek-senet-izleme.html', 1], [sip.filter((r) => r.durum === 'Açık' && r.teslim && r.teslim < t).length, 'teslimi geciken satış siparişi', 'satis-siparis.html', 1],
+      [T.gorCek(N.CEK).filter((c) => N.cek.sonPoz(c).kod === 'KRS').length, 'karşılıksız çek', 'cek-senet-izleme.html', 1], [sip.filter((r) => r.durum === 'Açık' && r.teslim && r.teslim < t).length, 'teslimi geciken satış siparişi', 'satis-siparis.html', 1],
       [S.KART.filter((k) => k.aktif !== false && k.emniyet && E.DEPOLAR.reduce((s, d) => s + S.mevcut(k.v, d.v), 0) < k.emniyet).length, 'ürün emniyet stoğunun altında', 'stok-izleme.html', 1], [sip.filter((r) => r.durum === 'Açık').length, 'sevk bekleyen satış siparişi', 'satis-siparis.html'],
       [I.load().filter((r) => r.durum === 'İrsaliye').length, 'faturalanmamış irsaliye', 'toplu-fatura.html'], [F.load().filter((r) => r.durum === 'Taslak').length, 'taslak fatura', 'fatura.html'], [window.SATISTEKLIF.load().filter((r) => r.durum === 'Açık').length, 'yanıt bekleyen teklif', 'satis-teklif.html'],
     ].filter((x) => x[0] && acikMi(x[2]));
     return L.length ? `<ul class="gb-is">${L.map(([n, ad, u, uy]) => `<li><a href="${u}"><b class="${uy ? 'is-uyari' : ''}">${n}</b><span>${ad}</span>${ic('chevron-right')}</a></li>`).join('')}</ul>` : bosluk('Bekleyen iş yok', false);
   }
   function cekler() {
-    const L = N.CEK.filter((c) => c.vade && ['PRT', 'BNK', 'TEM', 'VRL'].includes(N.cek.sonPoz(c).kod)).sort((a, b) => a.vade.localeCompare(b.vade)).slice(0, 6);
+    const L = T.gorCek(N.CEK).filter((c) => c.vade && ['PRT', 'BNK', 'TEM', 'VRL'].includes(N.cek.sonPoz(c).kod)).sort((a, b) => a.vade.localeCompare(b.vade)).slice(0, 6);
     return L.length ? `<ul class="gb-cek">${L.map((c) => { const g = fark(today(), c.vade), od = c.keside === 'Firma'; return `<li><span class="gb-trh"><b>${+c.vade.slice(8)}</b>${AY[+c.vade.slice(5, 7) - 1]}</span><span><b>${esc(c.no)}</b><small>${od ? 'Ödenecek' : 'Tahsil edilecek'} ${c.tur.toLocaleLowerCase('tr-TR')} · ${g < 0 ? `${-g} gün geçti` : g ? `${g} gün kaldı` : 'bugün'}</small></span><strong>${od ? '−' : ''}${para(c.tutar, c.para)}</strong></li>`; }).join('')}</ul>` : bosluk('Vadesi beklenen çek ya da senet yok', false);
   }
 

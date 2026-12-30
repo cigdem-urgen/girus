@@ -5,6 +5,8 @@
    Tanımlar (kasa, banka hesabı, cari kart…) js/tanim-data.js deposundadır. Kayıtlar örnektir.
    ========================================================= */
 (() => {
+  // Stok, bakiye ve muhasebe hesabı veri yetkisinden etkilenmez: süzülmemiş kayıtlar okunur
+  const tam = (D) => (D._tam || D.load)();
   const E = window.EBELGE, F = window.FATURA, I = window.IRSALIYE, T = window.TANIM, O = window.ORTAK, { round2, read, write } = O;
   const y = String(new Date().getFullYear()), KUR = T.sonKur ? T.sonKur() : { TRY: 1, EUR: 38.6215, USD: 35.184 };
   // Aynı ekran çizimi içinde yevmiye bir kez hesaplanır; her kayıtta sıfırlanır
@@ -201,7 +203,7 @@
   function yevmiye() {
     if (onbellek) return onbellek; const G = entegre();
     const l = []; let id = 0; const ekle = (tarih, no, kod, borc, alacak, acik, kaynak, o = {}) => { if (borc || alacak || o.db || o.da) l.push({ id: ++id, tarih, no, kod, borc: round2(borc), alacak: round2(alacak), acik, kaynak, para: 'TRY', kur: 1, db: round2(borc), da: round2(alacak), ...o }); };
-    F.load().filter((r) => r.durum !== 'İptal' && r.durum !== 'Taslak').forEach((r) => {
+    tam(F).filter((r) => r.durum !== 'İptal' && r.durum !== 'Taslak').forEach((r) => {
       const k = r.kur || 1, top = round2(F.total(r) * k), net = round2(F.net(r) * k), yv = G.yuvar(r, k), kdv = round2(top - net - yv.t), a = G.acik(r), o = { belge: r, tip: F.HAREKET[r.hareket] }, D = { para: r.para, kur: k, vade: r.vade || r.tarih, key: `B${r.id}` }, dt = round2(F.total(r));
       const yaz = (l, borc, x = {}) => l.forEach(([h, t]) => ekle(r.tarih, r.no, h, borc ? t : 0, borc ? 0 : t, a, 'Fatura', { ...o, ...x }));
       if (F.iade(r.hareket)) { // iade: cari ters yönde; mal ve KDV entegrasyondaki iade hesaplarına yazılır
@@ -213,12 +215,12 @@
     });
     // Müstahsil makbuzu: mal alışı borç; kesilen vergi, Bağ-Kur, borsa ve fon ilgili borç hesaplarına, kalanı üreticinin carisine alacak
     const MU = window.MUSTAHSIL, SM = window.SMM, makbuz = (r, mak, kaynak, D) => { const k = r.kur || 1, o = { belge: { ...r, _mak: mak }, mak, tip: D.HAREKET[r.hareket] || kaynak }, ad = (D.URETICI || {})[r.cari] || E.cariAd(r.cari), a = `${ad} · ${o.tip}`; return { k, o, yz: (h, t, borc, x) => ekle(r.tarih, r.no, h, borc ? round2(t * k) : 0, borc ? 0 : round2(t * k), a, kaynak, { ...o, ...x }), cari: (t, borc) => ekle(r.tarih, r.no, r.cari, borc ? round2(t * k) : 0, borc ? 0 : round2(t * k), a, kaynak, { ...o, para: r.para || 'TRY', kur: k, vade: r.tarih, key: `${mak}${r.id}`, db: borc ? t : 0, da: borc ? 0 : t }) }; };
-    if (MU) MU.load().filter((r) => r.durum !== 'İptal').forEach((r) => {
+    if (MU) tam(MU).filter((r) => r.durum !== 'İptal').forEach((r) => {
       const c = MU.calc(r), ters = r.hareket === 'MM-110', { k, yz, cari } = makbuz(r, 'M', 'Müstahsil', MU), ks = [['360 01 003', c.stopaj], ['361 01 001', c.bagkur], ['336 01 001', c.borsa], ['360 01 004', c.fon]].map(([h, t]) => [h, round2(t * k)]).filter(([, t]) => t), ode = round2(c.odenecek * k), yv = round2((r.yuv || 0) * k), mal = round2(ode - yv + ks.reduce((t, x) => t + x[1], 0));
       G.mal({ ...r, lines: r.lines.map((x) => ({ ...x, code: x.tip === 'Hizmet' ? `_${x.code}` : x.code })) }, 'alis', mal).forEach(([h, t]) => yz(h, t / k, !ters)); ks.forEach(([h, t]) => yz(h, t / k, ters)); if (yv) yz(yv > 0 ? '659 01 001' : '649 01 001', Math.abs(yv) / k, yv > 0 !== ters); cari(c.odenecek, ters);
     });
     // Serbest meslek makbuzu: tahsil edilecek tutar cariye, müşterinin kestiği stopaj 193'e borç; gelir ve KDV alacak
-    if (SM) SM.load().filter((r) => r.durum !== 'İptal').forEach((r) => {
+    if (SM) tam(SM).filter((r) => r.durum !== 'İptal').forEach((r) => {
       const c = SM.calc(r), { k, yz, cari } = makbuz(r, 'S', 'SM Makbuzu', SM), t = (n) => round2(n * k), yv = t(r.yuv || 0), gelir = round2(t(c.tahsil) + t(c.stopaj) - t(c.kdv) - yv), o = SM.rateOf('kdv', r.kdv);
       cari(c.tahsil, true); if (c.stopaj) yz('193 01 001', c.stopaj, true); G.mal({ ...r, lines: r.lines.map((x) => ({ ...x, code: x.tip === 'Muhasebe' ? x.code : '600 05 001' })) }, 'satis', gelir).forEach(([h, x]) => yz(h, x / k, false)); if (c.kdv) G.kdv({ lines: [{ kdv: o, tutar: 1 }] }, 'satis', t(c.kdv)).forEach(([h, x]) => yz(h, x / k, false)); if (yv) yz(yv > 0 ? '649 01 001' : '659 01 001', Math.abs(yv) / k, yv < 0);
     });
@@ -260,7 +262,7 @@
   function risk(cari) {
     const poz = new Set(T.load('poz').filter((p) => p.risk && p.yon === 'Alınan').map((p) => p.kod)), bugun = O.today(), SP = window.SIPARIS, kr = (r) => r.kur || 1;
     const bek = cekLoad().filter((k) => k.giris === cari && poz.has(sonPoz(k).kod) && !(sonPoz(k).kod === 'CIR' && k.vade < bugun)), top = (l) => round2(l.reduce((t, k) => t + k.tutar * kr(k), 0));
-    const acik = Math.max(0, cariTl(cari)), cek = top(bek), irs = round2(I.load().filter((r) => r.cari === cari && r.durum === 'İrsaliye' && !/IRS-(105|201|205)/.test(r.hareket)).reduce((t, r) => t + I.total(r) * kr(r) * 1.2, 0)), sip = SP ? round2(SP.load().filter((r) => r.cari === cari && r.durum === 'Açık').reduce((t, r) => t + SP.kalanTutar(r) * kr(r), 0)) : 0;
+    const acik = Math.max(0, cariTl(cari)), cek = top(bek), irs = round2(tam(I).filter((r) => r.cari === cari && r.durum === 'İrsaliye' && !/IRS-(105|201|205)/.test(r.hareket)).reduce((t, r) => t + I.total(r) * kr(r) * 1.2, 0)), sip = SP ? round2(tam(SP).filter((r) => r.cari === cari && r.durum === 'Açık').reduce((t, r) => t + SP.kalanTutar(r) * kr(r), 0)) : 0;
     const l = T.load('riskLimit').find((x) => x.aktif !== false && x.cari === cari), k = l ? KUR[l.para] : 0;
     return { acik, cek, irs, sip, ciro: top(bek.filter((c) => c.keside === 'Ciro')), sahsi: top(bek.filter((c) => c.keside !== 'Ciro' && c.tur === 'Çek')), senet: top(bek.filter((c) => c.tur === 'Senet')), kars: top(cekLoad().filter((c) => c.giris === cari && sonPoz(c).kod === 'KRS')), limit: l ? { top: round2(l.limit * k), acik: round2((l.acikLimit || 0) * k), cek: round2((l.cekLimit || 0) * k), sahsi: round2((l.sahsiLimit || 0) * k), ciro: round2((l.ciroLimit || 0) * k), senet: round2((l.senetLimit || 0) * k), sipYok: !!l.sipYok, davranis: l.davranis } : null };
   }
@@ -290,4 +292,5 @@
   function hesapKural(hesap, tarih, km) { const h = hesapBul(hesap), kod = h ? h.muh : hesap, r = T.load('firmaPlan').find((x) => x.aktif !== false && x.hesap === kod); if (T.firma && T.firma().kmZor && /^[67]/.test(kod || '') && !km) return `${kod} hesabında kar merkezi zorunlu (firma tanımı)`; if (!r) return ''; return r.kilitT && tarih > r.kilitT ? `${kod} hesabı ${O.fmtDate(r.kilitT)} sonrası için kilitli` : r.kmZor && !km ? `${kod} hesabı kâr merkezi ister` : ''; }
   const kmIster = (hesap) => T.load('firmaPlan').some((x) => x.aktif !== false && x.kmZor && x.hesap === hesap);
   window.FINANS = { get KASA() { return kasalar(); }, get BANKA() { return bankalar(); }, get CEK() { return cekLoad(); }, KUR, TIP, hareket, bakiye, hesapAd, hesapBul, POZ, PLAN, yevmiye, altinda, get KM() { return T.ops('karMerkezi', true); }, planTip, planEsitle, muhFis, kilit, kilitYaz, madde, maddeYaz, kilitNeden, sifirla, fisler, fis: { load: fisLoad, save: fisSave, ekle: fisEkle, guncelle: fisGuncelle, sil: fisSil, nextNo: fisNo }, cek: { load: cekLoad, save: cekSave, sonPoz, portfoyNo, bordro, bordrolar: borLoad, bordroNeden, bordroSil }, kredi: { load: krediLoad, save: krediSave, taksitler }, esleme: { load: esLoad, save: esSave }, acikSatir, yaslandir, cariHareket, cariBakiye, cariTl, belgeYol, malHesap, smmHesap, hesapKural, kmIster, planVadeler, esTip, risk, riskDurum, riskKontrol, cariEsitle, temEsitle };
+  if (T.raporSuz) T.raporSuz();
 })();

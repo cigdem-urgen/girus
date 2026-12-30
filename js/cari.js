@@ -16,7 +16,7 @@
   // bakiye > 0: cari borçlu (bize borçlu), bakiye < 0: cari alacaklı
   // Cariler cari kart tanımından, bakiyeler finans kayıtlarından gelir
   const T = window.TANIM, N = window.FINANS;
-  const CARILER = T.load('cari').map((c) => ({ kod: c.kod, ad: c.ad, ad2: '', bakiye: N.cariTl(c.kod), cep: '', tel1: c.tel || '', tel2: '', mail: c.mail || '', vkn: (c.vkn || '').length === 11 ? '' : c.vkn || '', tckn: (c.vkn || '').length === 11 ? c.vkn : '', kara: !!c.kara, aktif: c.aktif !== false, firma: 'ZDTEST', kart: c }));
+  const CARILER = T.gorCariler().map((c) => ({ kod: c.kod, ad: c.ad, ad2: '', bakiye: N.cariTl(c.kod), cep: '', tel1: c.tel || '', tel2: '', mail: c.mail || '', vkn: (c.vkn || '').length === 11 ? '' : c.vkn || '', tckn: (c.vkn || '').length === 11 ? c.vkn : '', kara: !!c.kara, aktif: c.aktif !== false, firma: 'ZDTEST', kart: c }));
   T.load('firmaCari').filter((r) => r.firma !== 'ZDTEST' && r.aktif !== false).forEach((r) => { const c = CARILER.find((x) => x.kod === r.cari); if (c) CARILER.push({ ...c, firma: r.firma, bakiye: 0 }); });
   const telOf = (c) => c.cep || c.tel1 || c.tel2 || '';
 

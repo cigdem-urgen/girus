@@ -223,7 +223,7 @@
   }
   $('#btnIrsaliye').addEventListener('click', () => {
     const picked = check('irs'); if (!picked) return; const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('İrsaliye', $('#irsTarih').value); if (tk) { $('#irsTarih').classList.add('is-invalid'); return toast(tk, 'error'); }
-    const il = IRS.load();
+    const il = (IRS._tam || IRS.load)(); // numara ve kimlik bütün irsaliyelere göre verilir
     const manual = $('#irsNo').value.trim();
     if (manual && il.some((r) => r.no === manual)) { $('#irsNo').classList.add('is-invalid'); return toast(`${manual} numaralı irsaliye zaten var`, 'error'); }
     const y = $('#irsTarih').value.slice(0, 4);
@@ -243,7 +243,7 @@
   $('#btnFatura').addEventListener('click', () => {
     const picked = check('fat'); if (!picked) return; const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', $('#fatTarih').value); if (tk) { $('#fatTarih').classList.add('is-invalid'); return toast(tk, 'error'); }
     const manual = $('#fatNo').value.trim();
-    if (manual && FT.load().some((r) => r.no === manual)) { $('#fatNo').classList.add('is-invalid'); return toast(`${manual} numaralı fatura zaten var`, 'error'); }
+    if (manual && (FT._tam || FT.load)().some((r) => r.no === manual)) { $('#fatNo').classList.add('is-invalid'); return toast(`${manual} numaralı fatura zaten var`, 'error'); }
     const made = picked.map((o) => {
       const s = sums(o);
       const rec = FT.add({ no: manual, hareket: $('#fatHareket').value.trim(), tip: 'Satış', tarih: $('#fatTarih').value, vade: $('#fatVade').value || $('#fatTarih').value,

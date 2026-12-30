@@ -26,6 +26,7 @@
    ========================================================= */
 (() => {
   const O = window.ORTAK;
+  if (window.TANIM && window.TANIM.raporSuz) window.TANIM.raporSuz();
   const { $, $$, esc, norm, fmt2, fmtDate, round2, toast, ic, lookup, shell, read, write } = O;
   const TANIM = {};
   const RENK = { Hazır: 'gray', 'Bekliyor': 'amber', 'Onay Bekliyor': 'amber', Gönderildi: 'blue', Onaylandı: 'green', Kabul: 'green', Hatalı: 'red', Red: 'red', İptal: 'gray', Alındı: 'blue', Yeni: 'amber', İşlendi: 'green', İşlenmedi: 'amber', Kayıtlı: 'green', Kayıtsız: 'amber', 'Kısmi Kabul': 'amber', Faturalandı: 'green', İrsaliye: 'blue', Taslak: 'gray', Eşleşti: 'green', Eşleşmedi: 'amber', Aktif: 'green', Pasif: 'gray' };

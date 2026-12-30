@@ -3,6 +3,7 @@
    Maliyet: devir, alış ve fiş girişlerinin ağırlıklı ortalaması.
    ========================================================= */
 (() => {
+  const T1 = window.TANIM;
   const O = window.ORTAK, E = window.EBELGE, S = window.STOK, { fmt2, fmtDate, round2, today, esc } = O;
   const { TARIH, arada, ayBasi, yilBasi, rapor, RA } = window.EORTAK;
   const depoAd = (d) => (E.DEPOLAR.find((x) => x.v === d) || { n: d }).n, isle = (h) => (h.yon === 'Giriş' ? h.qty : -h.qty), top = (l, k) => l.reduce((s, x) => s + x[k], 0);
@@ -45,7 +46,7 @@
 
   /* ---------- Satılan malın maliyeti ----------
      Konsinye çıkış satış sayılmaz; satış iadesi eksi yazılır. */
-  const satis = (f) => { const H = S.hareketler(), M = {}; return H.filter((h) => S.satisMi(h) && uyH(h, f) && arada(h.tarih, f.tarih)).map((h) => { const y = h.yon === 'Çıkış' ? 1 : -1, m = (M[h.code + h.tarih] = M[h.code + h.tarih] ?? S.maliyet(h.code, h.tarih, H)), s = round2(h.qty * h.price * h.kur * y), c = round2(h.qty * m * y); return { ...h, ...bilgi(h.code), para: 'TRY', cariAd: E.cariAd(h.cari), qty: h.qty * y, satis: s, mal: c, kar: round2(s - c), oran: s ? round2(((s - c) / s) * 100) : 0 }; }); };
+  const satis = (f) => { const H = S.hareketler(), M = {}; return T1.veriSuz(H).filter((h) => S.satisMi(h) && uyH(h, f) && arada(h.tarih, f.tarih)).map((h) => { const y = h.yon === 'Çıkış' ? 1 : -1, m = (M[h.code + h.tarih] = M[h.code + h.tarih] ?? S.maliyet(h.code, h.tarih, H)), s = round2(h.qty * h.price * h.kur * y), c = round2(h.qty * m * y); return { ...h, ...bilgi(h.code), para: 'TRY', cariAd: E.cariAd(h.cari), qty: h.qty * y, satis: s, mal: c, kar: round2(s - c), oran: s ? round2(((s - c) / s) * 100) : 0 }; }); };
   const SM = [N('qty', 'Miktar', 100, { top: true }), P('satis', 'Net Satış'), P('mal', 'Satılan Malın Maliyeti', 170), P('kar', 'Brüt Kâr'), { k: 'oran', ad: 'Kâr Oranı', w: 100, t: 'yuzde' }];
   const SMK = [{ k: 'tarih', ad: 'Tarih', w: 104, t: 'tarih' }, BNO, { k: 'cariAd', ad: 'Cari', w: 180 }, ...ST, ...SM];
   rapor('satilan-mal-maliyeti', { baslik: 'Satılan Malın Maliyeti', aciklama: 'Satışların maliyeti ve brüt kârı. Tutarlar TL ve KDV hariçtir.', sekme: [{ id: 'stok', ad: 'Stok bazında' }, { id: 'belge', ad: 'Belge bazında' }], alan: [RA.isy, TARIH(yilBasi, 'Tarih'), DEPO, SEC, KAT, RA.cari], kolon: SMK, kolonlar: (f, id) => (id === 'belge' ? SMK.filter((c) => c.k !== 'kategori' && c.k !== 'code') : [...ST, ...SM]),

@@ -391,7 +391,7 @@
 
     const yuv = parseNum($('#yuvarlama').value);
     const FT = window.FATURA;
-    if (manualNo && FT && FT.load().some((f) => f.no === manualNo)) { $('#fatNo').classList.add('is-invalid'); return toast(`${manualNo} numaralı fatura zaten var`, 'error'); }
+    if (manualNo && FT && (FT._tam || FT.load)().some((f) => f.no === manualNo)) { $('#fatNo').classList.add('is-invalid'); return toast(`${manualNo} numaralı fatura zaten var`, 'error'); }
     const hareket = $('#fatHareket').value.trim(), tarih = $('#fatTarih').value, vade = $('#fatVade').value;
     const made = groups.map((g, i) => {
       const top = g.reduce((s, r) => s + sums(r).top, 0) + (i === 0 ? yuv : 0);
