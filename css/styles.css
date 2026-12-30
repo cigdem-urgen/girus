@@ -2505,3 +2505,13 @@ html { scrollbar-gutter: stable; }
 .ck-muk > div { display: flex; justify-content: space-between; gap: 16px; min-height: 36px; align-items: center; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
 .ck-muk dt { color: var(--gray-600); } .ck-muk dd { margin: 0; font-weight: 600; }
 .ck-muk p { margin: 8px 0 0; font-size: 12.5px; color: var(--gray-600); }
+
+/* ---------- Stok kart ---------- */
+.st-resim { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.st-resim #resimOn { width: 168px; height: 168px; border: 1px solid var(--gray-200); border-radius: 10px; display: grid; place-items: center; overflow: hidden; background: var(--gray-50); }
+.st-resim img { width: 100%; height: 100%; object-fit: contain; }
+.st-resim #resimOn span { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--gray-600); }
+.st-resim__is { display: flex; gap: 8px; flex-wrap: wrap; }
+.form__fields.st-uc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ck-tab.sk-kucuk { min-width: 560px; }
+#depoTab { min-width: 620px; }

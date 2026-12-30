@@ -28,7 +28,7 @@
   const FL = (l) => l.map(([code, fiyat]) => ({ code, fiyat, isk: 0 })), F1 = [['KOL-00000000001', 200], ['KOL-00000000002', 200], ['BLZ-002', 145], ['YZK-010', 320], ['KUP-005', 180], ['SET-001', 540], ['HLH-012', 110], ['BRS-003', 95]];
   const SEED = {
     birimTip: L('kod ad kategori', [['ADET', 'Adet birimleri', 'Sayılabilir'], ['AGIRLIK', 'Ağırlık birimleri', 'Ağırlık'], ['UZUNLUK', 'Uzunluk birimleri', 'Uzunluk']]),
-    birim: L('kod ad tip hassasiyet', [['Adet', 'Adet', 'ADET', 0], ['Çift', 'Çift', 'ADET', 0], ['Set', 'Set', 'ADET', 0], ['Koli', 'Koli', 'ADET', 0], ['Gr', 'Gram', 'AGIRLIK', 2], ['Kg', 'Kilogram', 'AGIRLIK', 3], ['Mt', 'Metre', 'UZUNLUK', 2]]),
+    birim: L('kod ad tip hassasiyet ulus temel', [['Adet', 'Adet', 'ADET', 0, 'C62', ''], ['Çift', 'Çift', 'ADET', 0, 'PR', ''], ['Set', 'Set', 'ADET', 0, 'SET', ''], ['Koli', 'Koli', 'ADET', 0, 'CT', ''], ['Gr', 'Gram', 'AGIRLIK', 2, 'GRM', 1], ['Kg', 'Kilogram', 'AGIRLIK', 3, 'KGM', 1000], ['Mt', 'Metre', 'UZUNLUK', 2, 'MTR', 1]]),
     marka: L('kod ad b2b', [['GİRUS', 'Girus Takı', true], ['LUNA', 'Luna Örnek Marka', true], ['PERA', 'Pera Örnek Marka', false]]),
     model: L('kod ad marka', [['MNM', 'Minimal', 'GİRUS'], ['KLS', 'Klasik', 'GİRUS'], ['YAZ', 'Yaz Koleksiyonu', 'LUNA']]),
     depo: L('kod ad isyeri negatif', [['DP001', 'Merkez Depo', 'ZDTEST', 'Uyar'], ['DP002', 'Şube Depo', 'ZDTEST', 'Uyar']]),

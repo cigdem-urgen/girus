@@ -32,7 +32,9 @@
 
   /* ---------- Ana veriler ---------- */
   const DEPOTS = ['DP001', 'DP002', 'DP003'];
-  const UNITS = ['Adet', 'Çift', 'Set', 'Kg', 'Metre', 'Saat', 'Paket'];
+  const UNITS = [...new Set([...(window.TANIM ? window.TANIM.load('birim').filter((b) => b.aktif !== false).map((b) => b.kod) : []), 'Adet', 'Saat', 'Paket'])];
+  // Stokta yalnız kartındaki birimler seçilir; diğer satırlarda bütün birimler
+  const birimOps = (l) => { const b = l.type === 'Stok' && window.STOK ? window.STOK.birimler(l.code) : []; return [...new Set([...(b.length ? b : UNITS), l.unit])].filter(Boolean); };
   // Tip: S = Stok, H = Hizmet, M = Muhasebe (PDF: Detay Alanlar)
   const TYPES = ['Stok', 'Hizmet', 'Muhasebe'];
   const TYPE_ICONS = { Stok: 'i-box', Hizmet: 'i-cloud', Muhasebe: 'i-book' };
@@ -294,7 +296,7 @@
           : `<div class="cell-select"><select data-f="depot" aria-label="Depo Kodu">${options(DEPOTS, l.depot)}</select></div>`}
         </td>
         <td><input class="cell-input num" data-f="qty" data-num value="${fmtMoney(l.qty)}" inputmode="decimal" aria-label="Miktar"></td>
-        <td><div class="cell-select"><select data-f="unit" aria-label="Birim">${options(UNITS, l.unit)}</select></div></td>
+        <td><div class="cell-select"><select data-f="unit" aria-label="Birim">${options(birimOps(l), l.unit)}</select></div></td>
         <td><input class="cell-input num" data-f="price" data-num value="${fmtPrice(l.price)}" inputmode="decimal" aria-label="Birim Fiyat"></td>
         <td><input class="cell-input num" data-f="disc" data-num value="${fmtMoney(l.disc)}" inputmode="decimal" aria-label="İskonto yüzdesi"></td>
         <td><div class="cell-select"><select data-f="vatCode" aria-label="KDV Kodu">${options(VAT_CODES.map((v) => v.code), l.vatCode)}</select></div></td>
@@ -386,13 +388,19 @@
 
   // Ürün kartları: kod seçilince ad, birim, depo ve fiyat dolar
   const alisMi = () => /^(FTA|IRS-2)/.test($('#hareketKodu') ? $('#hareketKodu').value : ''), tarihOf = () => ($('#belgeTarihi') && $('#belgeTarihi').value) || new Date().toISOString().slice(0, 10);
-  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış', odeme: ($('#odemeSekli') || {}).value || '', teslim: ($('#teslimSekli') || {}).value || '', miktar: l.qty || 1 }) : null);
+  const listeFiyati = (l) => (window.SIPARIS && window.SIPARIS.fiyat && l.code ? window.SIPARIS.fiyat({ code: l.code, cari: ($('#hesapKodu') || {}).value || '', para: ($('#paraBirimi') || {}).value || 'TRY', tarih: tarihOf(), yon: alisMi() ? 'Alış' : 'Satış', odeme: ($('#odemeSekli') || {}).value || '', teslim: ($('#teslimSekli') || {}).value || '', miktar: (l.qty || 1) * (+l.carpan || 1) }) : null), katFiyat = (l) => { const f = listeFiyati(l); return f && { ...f, fiyat: Math.round(f.fiyat * (+l.carpan || 1) * 1e6) / 1e6, isk: l.iskYok ? 0 : f.isk }; };
+  // Birim değişince miktar aynı kalır, fiyat yeni birime göre çevrilir
+  function birimDegis(l, v) {
+    const S1 = window.STOK, e = +l.carpan || 1, y = l.type === 'Stok' && S1 && S1.kart(l.code) ? S1.birimKat(l.code, v) : 1; l.unit = v; if (!y) return; const oto = l.listeF !== undefined && l.price === l.listeF; if (y === 1) delete l.carpan; else l.carpan = y;
+    const f = oto ? katFiyat(l) : null; l.price = f ? f.fiyat : Math.round((l.price / e) * y * 1e6) / 1e6; if (oto) l.listeF = l.price;
+  }
   if (window.STOK && window.TANIM) document.body.insertAdjacentHTML('beforeend', `<datalist id="urunStok">${window.STOK.SECIM.map((k) => `<option value="${esc(k.v)}">${esc(k.n)}</option>`).join('')}</datalist><datalist id="urunHizmet">${window.TANIM.load('hizmet').filter((h) => h.aktif !== false).map((h) => `<option value="${esc(h.kod)}">${esc(h.ad)}</option>`).join('')}</datalist>`);
   function urunDoldur(line) {
     if (!window.STOK || line.urun === line.code) return false;
     const k = line.type === 'Stok' ? window.STOK.SECIM.find((x) => x.v === line.code) : line.type === 'Hizmet' ? window.TANIM.load('hizmet').find((h) => h.kod === line.code) : null; if (!k) return false;
-    line.urun = line.code; line.name = k.n || k.ad; line.unit = k.unit || k.birim || 'Adet'; line.vatCode = { 20: 'KDV20', 10: 'KDV10', 1: 'KDV01', 0: 'KDV00' }[k.kdv] || line.vatCode;
-    const f = listeFiyati(line); if (f) { line.price = f.fiyat; line.disc = f.isk; line.listeF = f.fiyat; } return true;
+    line.urun = line.code; line.name = k.n || k.ad; line.unit = k.unit || k.birim || 'Adet'; line.vatCode = { 20: 'KDV20', 10: 'KDV10', 1: 'KDV01', 0: 'KDV00' }[(alisMi() && k.kdvAlis) || k.kdv] || line.vatCode; delete line.carpan; delete line.iskYok;
+    if (line.type === 'Stok') { const b = alisMi() ? k.alBirim : k.satBirim, y = b && b !== k.unit && window.STOK.birimKat(line.code, b); if (y) { line.unit = b; line.carpan = y; } if (!alisMi() && k.iskYok) { line.iskYok = true; line.disc = 0; line.discCode = ''; } const h = window.STOK.kural(line.code, alisMi() ? 'Alış' : 'Satış'); if (h) toast(h, 'error'); }
+    const f = katFiyat(line); if (f) { line.price = f.fiyat; line.disc = f.isk; line.listeF = f.fiyat; } return true;
   }
 
   // Hücre düzenleme
@@ -420,7 +428,7 @@
     } else if (e.target.hasAttribute('data-num')) {
       line[f] = parseNum(e.target.value);
       if (f === 'qty' && line.qty > 0 && line.mal) { line.price = line.price || line.mal / line.qty; delete line.mal; const pi = e.target.closest('tr').querySelector('[data-f="price"]'); if (pi) pi.value = fmtPrice(line.price); }
-      if (f === 'disc') { line.disc = Math.min(100, Math.max(0, line.disc)); line.discCode = ''; }
+      if (f === 'disc') { line.disc = line.iskYok ? 0 : Math.min(100, Math.max(0, line.disc)); line.discCode = ''; if (line.iskYok) { e.target.value = ''; toast('Bu ürünün stok kartında iskonto kapalı', 'error'); } }
       updateRowCalc(e.target.closest('tr'), line);
       recalc();
     } else if (e.target.tagName === 'INPUT') {
@@ -437,7 +445,7 @@
     const line = findLine(e.target);
     if (!f || !line) return;
     // Miktara bağlı liste fiyatı: elle değiştirilmemişse yenilenir
-    if (f === 'qty' && line.listeF !== undefined && line.price === line.listeF) { const y = listeFiyati(line); if (y && y.fiyat !== line.price) { line.price = y.fiyat; line.disc = y.isk; line.listeF = y.fiyat; const tr = e.target.closest('tr'); tr.querySelector('[data-f="price"]').value = fmtPrice(line.price); tr.querySelector('[data-f="disc"]').value = fmtMoney(line.disc); updateRowCalc(tr, line); recalc(); } }
+    if (f === 'qty' && line.listeF !== undefined && line.price === line.listeF) { const y = katFiyat(line); if (y && y.fiyat !== line.price) { line.price = y.fiyat; line.disc = y.isk; line.listeF = y.fiyat; const tr = e.target.closest('tr'); tr.querySelector('[data-f="price"]').value = fmtPrice(line.price); tr.querySelector('[data-f="disc"]').value = fmtMoney(line.disc); updateRowCalc(tr, line); recalc(); } }
     if (f === 'selected') {
       line.selected = e.target.checked;
       e.target.closest('tr').classList.toggle('is-selected', line.selected);
@@ -446,8 +454,9 @@
       line.type = e.target.value;
       line.depot = line.type === 'Stok' ? (line.depot || 'DP001') : '';
       renderLines();
+    } else if (f === 'unit') { birimDegis(line, e.target.value); renderLines(); recalc();
     } else if (e.target.tagName === 'SELECT') {
-      line[f] = e.target.value;
+      line[f] = e.target.value; if (f === 'discCode' && line.iskYok && line.discCode) { line.discCode = ''; e.target.value = ''; toast('Bu ürünün stok kartında iskonto kapalı', 'error'); }
       if (f === 'discCode') {
         line.disc = (LINE_DISC.find((d) => d.code === line.discCode) || LINE_DISC[0]).rate;
         e.target.closest('tr').querySelector('[data-f="disc"]').value = fmtMoney(line.disc);
@@ -712,9 +721,10 @@
     if (!k || !l) return;
     if (el.hasAttribute('data-dnum')) {
       l[k] = Math.max(0, parseNum(el.value));
-      if (k === 'disc') { l.disc = Math.min(100, l.disc); l.discCode = ''; }
-    } else {
-      l[k] = el.value;
+      if (k === 'disc') { l.disc = l.iskYok ? 0 : Math.min(100, l.disc); l.discCode = ''; }
+    } else if (k === 'unit') birimDegis(l, el.value);
+    else {
+      l[k] = el.value; if (k === 'discCode' && l.iskYok) l.discCode = '';
       if (k === 'discCode') l.disc = (LINE_DISC.find((d) => d.code === l.discCode) || LINE_DISC[0]).rate;
       if (k === 'tevkifat') autoCols();
     }
@@ -788,11 +798,12 @@
 
     const [r1, r2, r3, rAlt] = discRates.map(rateOf);
     const fCodes = (1 - r1) * (1 - r2) * (1 - r3);
-    const isk = krs(mal * (1 - fCodes));
-    const fatAlt = krs((mal - isk) * rAlt);
+    const sbt = krs(state.lines.reduce((s, l) => s + (l.iskYok ? krs(lineNet(l)) : 0), 0)); // iskonto uygulanmayan ürünler
+    const isk = krs((mal - sbt) * (1 - fCodes));
+    const fatAlt = krs((mal - sbt - isk) * rAlt);
     const factor = fCodes * (1 - rAlt);
 
-    const satirKdv = (l) => krs(krs(lineNet(l)) * factor * (lineVat(l) / 100));
+    const satirKdv = (l) => krs(krs(lineNet(l)) * (l.iskYok ? 1 : factor) * (lineVat(l) / 100));
     const kdv = krs(state.lines.reduce((s, l) => s + satirKdv(l), 0));
     // Tevkifat: satırdaki kod; satırlarda yoksa Genel Bilgiler'deki belge oranı. Genel Toplam'dan düşülür
     const satirTevk = krs(state.lines.reduce((s, l) => { const t = tevkOf(l.tevkifat); return s + krs(satirKdv(l) * t.a / t.b); }, 0));
@@ -1112,6 +1123,13 @@
   function riskUyar(cari, tl) {
     const N = window.FINANS, h = $('#hareketKodu').value.trim(); if (!N || !N.riskKontrol || !/^(IRS|FTS)-1/.test(h) || /-105$/.test(h)) return null;
     return N.riskKontrol(cari, tl, h.startsWith('IRS') ? 'irsaliye' : 'fatura');
+  }
+  // Kendi başına satış yapan belgede stok kartı ve depo kuralları: { hata } kaydı durdurur, { uyari } mesaja eklenir
+  function stokUyar() {
+    const S1 = window.STOK, h = $('#hareketKodu').value.trim(), sat = /^(IRS|FTS)-1/.test(h) && !/-105$/.test(h) && !farkMi(h), al = /^(IRS-2|FTA-2)/.test(h) && !/-(105|204|205|206)$/.test(h); if (!S1 || (!sat && !al)) return {};
+    const L = satirAl().filter((l) => S1.kart(l.code)), sip = sipNo(); if (!sip && !kaynakIrs && !irsRec) for (const l of L) { const k = S1.kural(l.code, sat ? 'Satış' : 'Alış'); if (k) return { hata: k }; }
+    if (!sat || kaynakIrs || (irsRec && irsRec.irs)) return {}; const eski = irsRec ? irsRec.lines : [], T1 = (x) => x.reduce((m, l) => { const k = `${l.code}|${l.depot || 'DP001'}`; m[k] = (m[k] || 0) + l.qty * (+l.carpan || 1); return m; }, {}), a = T1(L), b = T1(eski), ek = Object.keys(a).filter((k) => { const [c, d] = k.split('|'); return a[k] > S1.mevcut(c, d) + (b[k] || 0) && a[k] > (b[k] || 0); });
+    const y = ek.find((k) => S1.negatif(...k.split('|')) === 'Engelle'), u = ek.filter((k) => S1.negatif(...k.split('|')) === 'Uyar').map((k) => S1.kart(k.split('|')[0]).n); return y ? { hata: `${S1.kart(y.split('|')[0]).n}: depoda yeterli stok yok, bu depoda eksiye izin verilmiyor` } : u.length ? { uyari: `Stok eksiye düştü: ${u.join(', ')}` } : {};
   }
   function belgeRisk() {
     const kur = $('#paraBirimi').value === 'TRY' ? 1 : parseNum($('#kur').value) || 1, eski = irsRec && irsRec.cari === $('#hesapKodu').value.trim() ? (irsRec.total || 0) * (irsRec.kur || 1) : 0;
@@ -2429,7 +2447,7 @@
       return toast(`${no} numaralı irsaliye zaten var`, 'error');
     }
     const eskiL = irsRec ? irsRec.lines : [], sip = sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
-    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error');
+    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error'); const su = stokUyar(); if (su.hata) return toast(su.hata, 'error');
     const rec = {
       ...(irsRec || { id: list.reduce((m, r) => Math.max(m, r.id), 0) + 1, durum: 'İrsaliye', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket: $('#hareketKodu').value.trim(), cari: $('#hesapKodu').value.trim(),
@@ -2449,7 +2467,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setIrsHead('duzelt'); kartKur('duzelt');
-    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}`, rk ? 'error' : 'success');
+    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}`, rk || su.uyari ? 'error' : 'success');
     return rec.id;
   }
 
@@ -2469,7 +2487,7 @@
     const no = typed || (irsRec ? irsRec.no : F.nextNo(list, tip, ($('#belgeTarihi').value || '2026').slice(0, 4)));
     const en = kaynakIrs && window.IRSALIYE.faturaEngel(kaynakIrs, $('#belgeTarihi').value); if (en) { $('#belgeTarihi').classList.add('is-invalid'); return toast(en, 'error'); }
     const eskiL = irsRec ? irsRec.lines : [], sip = irsRec && irsRec.irs ? '' : sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
-    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error');
+    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error'); const su = stokUyar(); if (su.hata) return toast(su.hata, 'error');
     const rec = {
       ...(irsRec || { id: F.nextId(list), durum: 'Taslak', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket, tip, cari: $('#hesapKodu').value.trim(),
@@ -2496,7 +2514,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setFatHead('duzelt'); kartKur('duzelt');
-    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}`, rk ? 'error' : 'success');
+    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}${su.uyari ? `. ${su.uyari}` : ''}`, rk || su.uyari ? 'error' : 'success');
     return rec.id;
   }
 
@@ -2603,7 +2621,7 @@
     setVal('#isk1', ''); if ($('#isk1')) $('#isk1').dispatchEvent(new Event('change', { bubbles: true }));
     // Sipariş iskontoları satır iskontosunda toplanır
     const isk = (l) => Math.round((1 - (SP.birimNet(r, l) / (l.price / (r.kdvDahil ? 1 + SP.kdvOr(l) / 100 : 1)) || 0)) * 1e8) / 1e6;
-    state.lines = r.lines.filter((l) => SP.kalan(l) > 0).map((l) => newLine({ code: l.code, name: l.name, depot: l.depot || r.depo || 'DP001', unit: l.unit, qty: SP.kalan(l), price: l.price, disc: l.price ? isk(l) : 0, vatMode: r.kdvDahil ? 'Dahil' : 'Hariç', vatCode: K[SP.kdvOr(l)] || 'KDV20', currency: r.para, refNo: r.no, soNo: r.no, ...(l.muh ? { type: 'Hizmet' } : {}) }));
+    state.lines = r.lines.filter((l) => SP.kalan(l) > 0).map((l) => newLine({ code: l.code, name: l.name, depot: l.depot || r.depo || 'DP001', unit: l.unit, qty: SP.kalan(l), price: l.price, disc: l.price ? isk(l) : 0, vatMode: r.kdvDahil ? 'Dahil' : 'Hariç', vatCode: K[SP.kdvOr(l)] || 'KDV20', currency: r.para, refNo: r.no, soNo: r.no, ...(l.carpan ? { carpan: l.carpan } : {}), ...(l.iskYok ? { iskYok: true } : {}), ...(l.muh ? { type: 'Hizmet' } : {}) }));
     applyCurrency();
     cariDoldur(r.cari); if (r.temsilci) setVal('#satisTemsilcisi', r.temsilci);
     if (r.para !== 'TRY' && r.kurSec === 'siparis') { setVal('#kurTipi', ''); applyCurrency(); setVal('#kur', fmtKur(r.kur)); }

@@ -118,7 +118,7 @@
       const o = { r, l: x.l }, a = { per: f.per === 'Yok' ? '' : donem(r.tarih, f.per), sira: f.per === 'Yok' ? '' : siraD(r.tarih, f.per), yon: tur(r.hareket) };
       Object.entries(GRUP).forEach(([k, [, fn]]) => { a[k] = f[k] ? fn(o) : ''; });
       const id = JSON.stringify([a, pb(r, f), f.g_stok ? x.l.unit : '']), y = g.get(id) || { id, ...a, para: pb(r, f), birim: f.g_stok ? x.l.unit : '', qty: 0, net: 0, kdv: 0, toplam: 0, maliyet: 0, eksik: false, fat: new Set() };
-      const q = (F.iade(r.hareket) ? -1 : 1) * x.l.qty; y.qty += q; y.net += x.net; y.kdv += x.kdv; y.toplam += x.net + x.kdv; y.fat.add(r.id);
+      const q = (F.iade(r.hareket) ? -1 : 1) * x.l.qty * (+x.l.carpan || 1); y.qty += q; y.net += x.net; y.kdv += x.kdv; y.toplam += x.net + x.kdv; y.fat.add(r.id);
       // Maliyet TL kartından gelir; belge parasında çalışırken kura bölünür
       const m = maliyet(x.l.code); if (m === undefined) y.eksik = true; else y.maliyet += (q * m) / (f.kurTip === 'Yerel Para' ? 1 : r.kur || 1); g.set(id, y);
     }));

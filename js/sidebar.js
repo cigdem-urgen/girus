@@ -65,7 +65,7 @@
         { t: 'Hareket Görmeyen Stoklar', href: 'hareketsiz-stok.html' },
       ] },
       { t: 'Sabit Tanımlar', items: [
-        { t: 'Stok Kart Tanım', href: 'stok-kart.html' },
+        { t: 'Stok Kart Tanım', href: 'stok-kart.html', also: ['stok-karti.html'] },
         { t: 'Hizmet Kart', href: 'hizmet-kart.html' },
         { t: 'İşyeri Hizmet Kart Tanım', href: 'isyeri-hizmet-kart.html' },
         { t: 'Çapraz Stok Tanım', href: 'capraz-stok.html' },

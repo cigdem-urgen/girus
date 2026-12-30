@@ -42,11 +42,11 @@
   const belgeCarpan = (r) => (r.iskler || []).reduce((c, x) => c * (1 - (+x || 0) / 100), 1);
   const haric = (r, l) => (+l.price || 0) / (r.kdvDahil ? 1 + kdvOr(l) / 100 : 1);
   // Bütün iskontolardan sonraki KDV hariç birim fiyat
-  const birimNet = (r, l) => haric(r, l) * (1 - (l.isk || 0) / 100) * belgeCarpan(r) * (1 - (+r.altIsk || 0) / 100);
+  const birimNet = (r, l) => haric(r, l) * (1 - (l.isk || 0) / 100) * (l.iskYok ? 1 : belgeCarpan(r) * (1 - (+r.altIsk || 0) / 100));
   function hesap(r) {
-    const kur = r.para === 'TRY' ? 1 : +r.kur || 1, f = belgeCarpan(r), a = 1 - (+r.altIsk || 0) / 100; let brut = 0, net0 = 0, kdv = 0, brutTl = 0;
-    const satir = r.lines.map((l) => { const b = r2((+l.qty || 0) * haric(r, l)), n = r2((+l.qty || 0) * haric(r, l) * (1 - (l.isk || 0) / 100)), k = r2(n * f * a * kdvOr(l) / 100); brut += b; net0 += n; kdv += k; brutTl += r2(b * kur); return { brut: b, net: n, kdv: k }; });
-    brut = r2(brut); net0 = r2(net0); kdv = r2(kdv); const bi = r2(net0 * (1 - f)), alt = r2((net0 - bi) * (1 - a)), isk = r2(brut - net0 + bi), net = r2(net0 - bi - alt), genel = r2(net + kdv);
+    const kur = r.para === 'TRY' ? 1 : +r.kur || 1, f = belgeCarpan(r), a = 1 - (+r.altIsk || 0) / 100; let brut = 0, net0 = 0, kdv = 0, brutTl = 0, sbt = 0;
+    const satir = r.lines.map((l) => { const b = r2((+l.qty || 0) * haric(r, l)), n = r2((+l.qty || 0) * haric(r, l) * (1 - (l.isk || 0) / 100)), k = r2(n * (l.iskYok ? 1 : f * a) * kdvOr(l) / 100); if (l.iskYok) sbt += n; brut += b; net0 += n; kdv += k; brutTl += r2(b * kur); return { brut: b, net: n, kdv: k }; });
+    brut = r2(brut); net0 = r2(net0); kdv = r2(kdv); const bi = r2((net0 - sbt) * (1 - f)), alt = r2((net0 - sbt - bi) * (1 - a)), isk = r2(brut - net0 + bi), net = r2(net0 - bi - alt), genel = r2(net + kdv);
     const tl = { brut: r2(brutTl), isk: r2(isk * kur), alt: r2(alt * kur), kdv: r2(kdv * kur) }; tl.genel = r2(tl.brut - tl.isk - tl.alt + tl.kdv);
     return { brut, isk, alt, net, kdv, genel, tl, satir };
   }
@@ -63,19 +63,23 @@
   // Satırlardan belge durumu: açık satır kalmadıysa sevk edildi ya da kapalı
   const durumla = (r) => { r.durum = r.lines.some((l) => kalan(l) > 0) ? 'Açık' : r.lines.some((l) => l.sevk) || r.lines.every((l) => !l.kapali) ? 'Sevk Edildi' : 'Kapalı'; return r; };
   const etiket = (r, alis) => (r.durum === 'Açık' ? (r.lines.some((l) => l.sevk) ? (alis ? 'Kısmi teslim' : 'Kısmi sevk') : 'Açık') : r.durum === 'Kapalı' || r.lines.some((l) => l.kapali) ? 'Kapalı' : alis ? 'Teslim alındı' : 'Sevk edildi');
+  // Satır miktarı stok takip biriminde: miktar × carpan. Stok kartındaki fazla / eksik sevk payları burada uygulanır
+  const kat = (l) => +l.carpan || 1, temiz = (n) => Math.round(n * 1e6) / 1e6, PAY = 'Eksik sevk payı içinde kapandı';
+  const pay = (no, code, ne) => +(((window.STOK && window.STOK.KART.find((k) => k.v === code)) || {})[(String(no).startsWith('SAS') ? 'al' : 'sat') + ne]) || 0;
+  const eksikKapat = (no, l) => { const p = pay(no, l.code, 'Eksik'); if (p && kalan(l) > 0 && (l.sevk || 0) >= l.qty * (1 - p / 100)) { l.kapali = true; l.neden = PAY; } };
   // L: [{ code, qty }] sevk edilen miktarları sipariş satırlarına işler
-  function sevkIsle(D, no, L) { const l = D.load(), r = l.find((x) => x.no === no); if (!r) return; L.forEach((s) => { let q = s.qty; r.lines.filter((x) => x.code === s.code).forEach((x) => { const m = Math.min(q, kalan(x)); x.sevk = (x.sevk || 0) + m; q -= m; }); }); durumla(r); D.save(l); }
+  function sevkIsle(D, no, L) { const l = D.load(), r = l.find((x) => x.no === no); if (!r) return; L.forEach((s) => { let q = s.qty * kat(s); r.lines.filter((x) => x.code === s.code).forEach((x) => { const m = Math.min(q, kalan(x) * kat(x)); x.sevk = temiz((x.sevk || 0) + m / kat(x)); q -= m; if (m) eksikKapat(no, x); }); }); durumla(r); D.save(l); }
   /* Siparişten gelen irsaliye ya da fatura değişince sipariş de güncellenir.
      eski / yeni: belgenin önceki ve şimdiki satırları; silmede yeni boştur. */
-  const depoOf = (no) => (String(no).startsWith('SAS') ? window.ALISSIPARIS : window.SIPARIS), topla = (L) => (L || []).reduce((m, l) => { m[l.code] = (m[l.code] || 0) + (+l.qty || 0); return m; }, {});
+  const depoOf = (no) => (String(no).startsWith('SAS') ? window.ALISSIPARIS : window.SIPARIS), topla = (L) => (L || []).reduce((m, l) => { m[l.code] = temiz((m[l.code] || 0) + (+l.qty || 0) * kat(l)); return m; }, {});
   function sevkFark(no, eski, yeni) {
     const D = depoOf(no), r = D.load().find((x) => x.no === no); if (!r) return; const a = topla(eski), b = topla(yeni);
-    D.guncelle(r.id, (x) => { new Set([...Object.keys(a), ...Object.keys(b)]).forEach((code) => { let f = (b[code] || 0) - (a[code] || 0); x.lines.filter((l) => l.code === code).forEach((l) => { const m = f > 0 ? Math.min(f, Math.max(0, l.qty - (l.sevk || 0))) : -Math.min(-f, l.sevk || 0); l.sevk = (l.sevk || 0) + m; f -= m; }); }); durumla(x); });
+    D.guncelle(r.id, (x) => { new Set([...Object.keys(a), ...Object.keys(b)]).forEach((code) => { let f = (b[code] || 0) - (a[code] || 0); x.lines.filter((l) => l.code === code).forEach((l) => { const k = kat(l), m = f > 0 ? Math.min(f, Math.max(0, l.qty - (l.sevk || 0)) * k) : -Math.min(-f, (l.sevk || 0) * k); l.sevk = temiz((l.sevk || 0) + m / k); f = temiz(f - m); if (m < 0 && l.neden === PAY) { delete l.kapali; delete l.neden; } if (m > 0) eksikKapat(no, l); }); }); durumla(x); });
   }
   // Siparişte kalandan fazlası istenirse uyarı metni döner
   function sevkFazla(no, eski, yeni) {
     const r = depoOf(no).load().find((x) => x.no === no); if (!r) return ''; const a = topla(eski), b = topla(yeni);
-    for (const code of Object.keys(b)) { const L = r.lines.filter((l) => l.code === code), k = L.reduce((t, l) => t + kalan(l), 0) + (a[code] || 0); if (L.length && b[code] > k) return `${L[0].name}: ${no} siparişinde en çok ${new Intl.NumberFormat('tr-TR').format(k)} ${L[0].unit} kaldı`; } return '';
+    for (const code of Object.keys(b)) { const L = r.lines.filter((l) => l.code === code), p = pay(no, code, 'Fazla'), k = temiz(L.reduce((t, l) => t + (l.neden === PAY ? l.qty - (l.sevk || 0) : kalan(l)) * kat(l) + (l.qty * kat(l) * p) / 100, 0) + (a[code] || 0)), sb = (window.STOK && window.STOK.KART.find((x) => x.v === code)) || L[0]; if (L.length && b[code] > k) return `${L[0].name}: ${no} siparişinde en çok ${new Intl.NumberFormat('tr-TR').format(k)} ${sb.unit} kaldı${p ? ` (%${p} fazla sevk payı dahil)` : ''}`; } return '';
   }
 
   const A = (o) => ({ isyeri: 'ZDTEST', hareket: 'SAS-101', para: 'TRY', kur: 1, temsilci: 'CURGEN', durum: 'Açık', ...o });

@@ -8,7 +8,7 @@
   const T = window.TANIM;
   // Kategori, en az ve en çok stok
   const EK = { 'KOL-00000000001': ['Kolye', 60, 1500], 'KOL-00000000002': ['Küpe', 60, 1500], 'BLZ-002': ['Bileklik', 80, 1200], 'YZK-010': ['Yüzük', 40, 600], 'KUP-005': ['Küpe', 60, 900], 'SET-001': ['Set', 50, 500], 'HLH-012': ['Halhal', 100, 900], 'BRS-003': ['Broş', 80, 900] };
-  T.SEED.stok = E.STOK.map((s, i) => ({ id: i + 1, kod: s.v, ad: s.n, unit: s.unit, maliyet: s.maliyet, kategori: EK[s.v][0], emniyet: EK[s.v][1], max: EK[s.v][2], marka: 'GİRUS', model: '', tip: s.v.startsWith('SET') ? 'MM' : 'TM', tedarik: s.v.startsWith('SET') ? 'URT' : 'SAT', fiyatGrup: 'STANDART', vadeGrup: 'STD', ambalaj: '', kdv: '20', gtip: '', ent: '153 01 001', oz1: s.v.startsWith('SET') ? 'SET' : 'TEK', aktif: true, barkodlar: [{ kod: T.uret('869000000', i + 1), birim: s.unit, carpan: 1 }] }));
+  T.SEED.stok = E.STOK.map((s, i) => ({ id: i + 1, kod: s.v, ad: s.n, unit: s.unit, maliyet: s.maliyet, kategori: EK[s.v][0], emniyet: EK[s.v][1], max: EK[s.v][2], marka: 'GİRUS', model: '', tip: s.v.startsWith('SET') ? 'MM' : 'TM', tedarik: s.v.startsWith('SET') ? 'URT' : 'SAT', fiyatGrup: 'STANDART', vadeGrup: 'STD', ambalaj: '', kdv: '20', gtip: '', ent: '153 01 001', oz1: s.v.startsWith('SET') ? 'SET' : 'TEK', aktif: true, barkodlar: [{ kod: T.uret('869000000', i + 1), birim: s.unit, carpan: 1 }], ...({ 'KOL-00000000001': { birimler: [{ birim: 'Koli', miktar: 48 }], netAg: 6, dara: 2, en: 6, boy: 6, yuk: 3 }, 'HLH-012': { satFazla: 10, satEksik: 5 }, 'YZK-010': { satMin: 5 } }[s.v] || {}) }));
   // Kartlar tek dizidir; tanım ekranında kaydedilince yerinde tazelenir
   const KART = [], KATEGORI = [], SECIM = [];
   function kartTazele() {
@@ -17,14 +17,28 @@
   }
   kartTazele();
   // Depo + stok bazında en az / en çok miktar ve eksiye düşme kuralı
-  const depoStok = () => O().read('girus.depoStok', {}), negatif = (code, depo) => { const x = (depoStok()[`${code}|${depo}`] || {}).negatif; return x && x !== 'Depodaki gibi' ? x : (T.load('depo').find((d) => d.kod === depo) || {}).negatif || 'Uyar'; };
+  const depoStok = () => O().read('girus.depoStok', {}), negatif = (code, depo) => { const x = (depoStok()[`${code}|${depo}`] || {}).negatif; const iy = (T.load('isyeriStok').find((r) => r.aktif !== false && r.stok === code) || {}).negatif; return x && x !== 'Depodaki gibi' ? x : iy && iy !== 'Depodaki gibi' ? iy : (T.load('depo').find((d) => d.kod === depo) || {}).negatif || 'Uyar'; };
+  /* Birim çevrimi: 1 birimin içindeki stok takip birimi miktarı. Önce stok kartı, sonra Birim Tanım'daki temel birim; çevrilemiyorsa 0 */
+  function birimKat(code, unit) {
+    const k = KART.find((x) => x.v === code); if (!k || !unit || unit === k.unit) return 1;
+    const b = (k.birimler || []).find((x) => x.birim === unit); if (b) return +b.miktar || 1;
+    const B = T.load('birim'), a = B.find((x) => x.kod === unit), c = B.find((x) => x.kod === k.unit); return a && c && a.tip === c.tip && +a.temel && +c.temel ? a.temel / c.temel : 0;
+  }
+  const birimler = (code) => { const k = KART.find((x) => x.v === code); return k ? [...new Set([k.unit, ...(k.birimler || []).map((x) => x.birim), ...T.load('birim').filter((b) => b.aktif !== false && +b.temel && birimKat(code, b.kod)).map((b) => b.kod)])] : []; };
+  // Stok kartındaki alış / satış kuralları. qty stok takip birimindedir; uygunsa boş döner
+  function kural(code, yon, qty) {
+    const k = KART.find((x) => x.v === code); if (!k) return ''; const s = yon === 'Satış', o = s ? 'sat' : 'al', iy = T.load('isyeriStok').find((r) => r.aktif !== false && r.stok === code) || {}, n = (v) => new Intl.NumberFormat('tr-TR').format(v);
+    if (k[`${o}Yok`] || iy[`${o}Yok`]) return `${k.n} ${s ? 'satışa' : 'alışa'} kapalı`;
+    if (qty !== undefined && +k[`${o}Min`] && qty < +k[`${o}Min`]) return `${k.n}: en az ${n(k[`${o}Min`])} ${k.unit} sipariş edilir`;
+    if (qty !== undefined && +k[`${o}Max`] && qty > +k[`${o}Max`]) return `${k.n}: en çok ${n(k[`${o}Max`])} ${k.unit} sipariş edilir`; return '';
+  }
   // [stok, depo, miktar]: yıl başı devri
   const ACILIS = [['KOL-00000000001', 'DP001', 620], ['KOL-00000000002', 'DP001', 540], ['BLZ-002', 'DP001', 40], ['BLZ-002', 'DP002', 180], ['YZK-010', 'DP002', 260], ['KUP-005', 'DP001', 410], ['SET-001', 'DP001', 240], ['HLH-012', 'DP002', 150], ['BRS-003', 'DP002', 90], ['BRS-003', 'DP001', 0], ['KOL-00000000001', 'DP002', 60]];
   const giris = (h) => h === 'IRS-201' || h === 'IRS-105' || h === 'FTS-105' || (h.startsWith('FTA') && h !== 'FTA-204');
   // Tarih sırasında bütün hareketler; irsaliyeli fatura ikinci kez sayılmaz
   function hareketler(haric = {}) {
     const y = String(new Date().getFullYear()), var1 = (c) => KART.some((k) => k.v === c), h = ACILIS.filter((a) => a[2]).map(([code, depot, qty], i) => ({ id: 'A' + i, tarih: y + '-01-01', no: 'DEVİR', kaynak: 'Devir', yon: 'Giriş', code, depot, qty, price: KART.find((k) => k.v === code).maliyet, para: 'TRY', kur: 1, cari: '', isyeri: 'ZDTEST' }));
-    const ekle = (r, kaynak, H) => r.lines.forEach((l, i) => { if (var1(l.code)) h.push({ id: `${kaynak}${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur: H[r.hareket], yon: giris(r.hareket) ? 'Giriş' : 'Çıkış', code: l.code, depot: l.depot || 'DP001', qty: l.qty, price: l.price, para: r.para, kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); });
+    const ekle = (r, kaynak, H) => r.lines.forEach((l, i) => { if (var1(l.code)) h.push({ id: `${kaynak}${r.id}-${i}`, belgeId: r.id, tarih: r.tarih, no: r.no, kaynak, tur: H[r.hareket], yon: giris(r.hareket) ? 'Giriş' : 'Çıkış', code: l.code, depot: l.depot || 'DP001', qty: l.qty * (+l.carpan || 1), price: l.price / (+l.carpan || 1), para: r.para, kur: r.kur || 1, cari: r.cari, isyeri: r.isyeri }); });
     I.load().forEach((r) => ekle(r, 'İrsaliye', I.HAREKET));
     F.load().filter((r) => r.durum !== 'İptal' && !r.irs && r.kaynak !== 'İrsaliye').forEach((r) => ekle(r, 'Fatura', F.HAREKET));
     if (!haric.dis) h.push(...fisHareket(haric.fis));
@@ -36,7 +50,7 @@
     if (isyeri !== 'ZDTEST') return [];
     ACILIS.forEach(([c, d]) => al(c, d));
     hareketler().forEach((h) => { const x = al(h.code, h.depot); if (h.yon === 'Giriş') { x.giren += h.qty; x.girenTutar += h.qty * h.price * h.kur; } else x.cikan += h.qty; });
-    if (SP) SP.load().filter((r) => r.durum === 'Açık').forEach((r) => r.lines.forEach((l) => { if (KART.some((k) => k.v === l.code)) al(l.code, l.depot || 'DP001').alinanSip += SP.kalan(l); }));
+    if (SP) SP.load().filter((r) => r.durum === 'Açık').forEach((r) => r.lines.forEach((l) => { if (KART.some((k) => k.v === l.code)) al(l.code, l.depot || 'DP001').alinanSip += SP.kalan(l) * (+l.carpan || 1); }));
     return [...g.values()].map((x) => ({ ...x, miktar: x.giren - x.cikan, serbest: x.giren - x.cikan - x.alinanSip }));
   }
 
@@ -102,5 +116,5 @@
   }
   // Satılan malın maliyetine giren hareketler: satış çıkışı artı, satış iadesi eksi; konsinye ve alış iadesi girmez
   const satisMi = (h) => h.qty > 0 && ['Fatura', 'İrsaliye'].includes(h.kaynak) && (h.yon === 'Çıkış' ? !/Konsinye|Alış İade/.test(h.tur) : /Satış İade/.test(h.tur));
-  window.STOK = { satisMi, KART, SECIM, KATEGORI, kartTazele, depoStok, negatif, malHar, malDahil, kilit, HAREKET, KIT, kart, hareketler, durum, giris, fisler, fisYaz, fisSil, yeniFis, yonOf, mevcut, maliyet, eksiler, seriler, seriFis, seriFisYaz, seriBilgiYaz };
+  window.STOK = { birimKat, birimler, kural, satisMi, KART, SECIM, KATEGORI, kartTazele, depoStok, negatif, malHar, malDahil, kilit, HAREKET, KIT, kart, hareketler, durum, giris, fisler, fisYaz, fisSil, yeniFis, yonOf, mevcut, maliyet, eksiler, seriler, seriFis, seriFisYaz, seriBilgiYaz };
 })();

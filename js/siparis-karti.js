@@ -103,11 +103,18 @@
     optionsOf: (inp) => (inp.dataset.lk === 'kod' ? urunler : E.cariler(AL ? '320' : '120')),
     onPick(inp, o) {
       if (doluyor) return;
-      if (inp.dataset.lk === 'kod') { const l = lines[+inp.dataset.i]; if (!l) return; l.code = o ? o.v : ''; l.name = o ? kart(o.v).n : ''; l.unit = o ? kart(o.v).unit : ''; delete l.kdv; if (o && !l.qty) l.qty = 1; if (o) { l.muh = !stokMu(l.code) || undefined; fiyatla(l); } cizKalem(); const n = $(`#kalem [data-f="qty"][data-i="${inp.dataset.i}"]`); if (n) { n.focus(); n.select(); } }
+      if (inp.dataset.lk === 'kod') { const l = lines[+inp.dataset.i]; if (!l) return; l.code = o ? o.v : ''; l.name = o ? kart(o.v).n : ''; l.unit = o ? kart(o.v).unit : ''; delete l.kdv; if (o) kartKural(l); if (o && !l.qty) l.qty = 1; if (o) { l.muh = !stokMu(l.code) || undefined; fiyatla(l); } cizKalem(); const n = $(`#kalem [data-f="qty"][data-i="${inp.dataset.i}"]`); if (n) { n.focus(); n.select(); } }
       if (inp.id === 'cari') { const c = T.load('cari').find((x) => x.kod === inp.value); if (c && mod !== 'duzelt') { if (c.para && c.para !== $('#para').value) { $('#para').value = c.para; paraDegisti(); } if (c.odeme) { $('#odemePlan').value = c.odeme; planVade(); } if (c.temsilci && [...$('#temsilci').options].some((x) => x.value === c.temsilci)) $('#temsilci').value = c.temsilci; } if (c) { $('#fatIl').value = c.il || ''; if (c.adres) $('#fatAdres1').value = c.adres; $('#yetMail').value = c.mail || ''; } cariKosul(c); listeyeGore(); }
       if (inp.id === 'sevkCari') adresCiz(true);
     },
   });
+
+  /* ---------- Stok kartındaki alış / satış kuralları ---------- */
+  function kartKural(l) {
+    const k = S.KART.find((x) => x.v === l.code); delete l.carpan; delete l.iskYok; if (!k) return; const b = AL ? k.alBirim : k.satBirim;
+    if (b && b !== k.unit && S.birimKat(l.code, b)) { l.unit = b; l.carpan = S.birimKat(l.code, b); } if (AL && k.kdvAlis) l.kdv = +k.kdvAlis; if (!AL && k.iskYok) { l.iskYok = true; l.isk = 0; } const h = S.kural(l.code, YON); if (h) toast(h, 'error');
+  }
+  const katOf = (l) => +l.carpan || 1;
 
   /* ---------- Cari karttan gelen iskonto ve sevk adresi ---------- */
   function cariKosul(c) {
@@ -126,9 +133,9 @@
   /* ---------- Fiyat ---------- */
   // Fiyat listeleri KDV hariçtir; KDV dahil girişte vergi eklenir
   function fiyatla(l) {
-    const f = SP.fiyat({ code: l.code, cari: $('#cari').value.trim(), para: $('#para').value, tarih: $('#tarih').value || today(), yon: YON, odeme: $('#odemeSekli').value, teslim: $('#teslimSekli').value, miktar: l.qty || 1 }), mal = !f && AL ? (S.KART.find((x) => x.v === l.code) || {}).maliyet : 0;
-    if (mal) { l.price = round2((mal / (num($('#kur').value) || 1)) * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)); l.isk = 0; l._oto = l.price; l._liste = ''; return; }
-    l.price = f ? round2(f.fiyat * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)) : 0; l.isk = f ? f.isk : 0; l._oto = l.price; l._liste = f ? f.liste : '';
+    const f = SP.fiyat({ code: l.code, cari: $('#cari').value.trim(), para: $('#para').value, tarih: $('#tarih').value || today(), yon: YON, odeme: $('#odemeSekli').value, teslim: $('#teslimSekli').value, miktar: (l.qty || 1) * katOf(l) }), mal = !f && AL ? (S.KART.find((x) => x.v === l.code) || {}).maliyet : 0;
+    if (mal) { l.price = round2(((mal * katOf(l)) / (num($('#kur').value) || 1)) * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)); l.isk = 0; l._oto = l.price; l._liste = ''; return; }
+    l.price = f ? round2(f.fiyat * katOf(l) * ($('#kdvDahil').checked ? 1 + SP.kdvOr(l) / 100 : 1)) : 0; l.isk = f && !l.iskYok ? f.isk : 0; l._oto = l.price; l._liste = f ? f.liste : '';
   }
   // Elle değiştirilmemiş fiyatlar yeni cari, para birimi ya da tarihe göre yenilenir
   function listeyeGore() { let n = 0; lines.forEach((l) => { if (l.code && l._oto !== undefined && l.price === l._oto) { fiyatla(l); n += 1; } }); if (n) cizKalem(); else hesapla(); }
@@ -140,7 +147,7 @@
   const sevkVar = () => !TK && rec && mod !== 'kopya' && lines.some((l) => l.sevk || l.kapali);
   function cizKalem() {
     const inc = mod === 'incele', sv = !TK && rec && (inc || sevkVar());
-    const B = [['', 'Sıra', 44], ['', 'Stok / Hizmet Kodu', inc ? 168 : 194], ['', 'Ad', 0], ['n', 'Miktar', 84], ['', 'Birim', 56], ['', 'Depo', 142], ['n', 'Birim Fiyat', 104], ['n', 'İsk. %', 66], ['', 'KDV %', 74], ['n', `Tutar (${$('#para').value})`, 112], ...(sv ? [['', AL ? 'Gelen' : 'Sevk', 138]] : inc ? [] : [['n', 'Stokta', 74]]), ...(inc ? [] : [['', '', 44]])];
+    const B = [['', 'Sıra', 44], ['', 'Stok / Hizmet Kodu', inc ? 168 : 194], ['', 'Ad', 0], ['n', 'Miktar', 84], ['', 'Birim', lines.some((l) => S.birimler(l.code).length > 1) ? 92 : 56], ['', 'Depo', 142], ['n', 'Birim Fiyat', 104], ['n', 'İsk. %', 66], ['', 'KDV %', 74], ['n', `Tutar (${$('#para').value})`, 112], ...(sv ? [['', AL ? 'Gelen' : 'Sevk', 138]] : inc ? [] : [['n', 'Stokta', 74]]), ...(inc ? [] : [['', '', 44]])];
     $('#kalemBas').innerHTML = `<tr>${B.map(([k, a, w]) => `<th class="${k ? 'col-num' : ''}"${w ? ` style="width:${w}px"` : ''}>${a || '<span class="sr-only">Sil</span>'}</th>`).join('')}</tr>`;
     $('#kalemSay').textContent = `${lines.filter((l) => l.code).length} kalem`;
     const y = (f, i, v, ad, m = 'decimal') => `<input class="input num" data-f="${f}" data-i="${i}" value="${v}" inputmode="${m}" autocomplete="off" aria-label="${ad}">`;
@@ -148,9 +155,9 @@
       const bag = !!(l.sevk || l.kapali), pct = l.qty ? Math.min(100, ((l.sevk || 0) / l.qty) * 100) : 0;
       const svH = l.kapali ? `<span class="rep-badge rep-badge--gray" title="${esc(l.neden || '')}">Kalan ${adet(l.qty - (l.sevk || 0))} kapatıldı</span>` : `<span class="sk-sevk" title="${AL ? 'Gelen' : 'Sevk edilen'} ${adet(l.sevk)}, kalan ${adet(SP.kalan(l))}"><span class="sp-cub"><i style="width:${pct}%"></i></span>${adet(l.sevk)} / ${adet(l.qty)}</span>`;
       const m = l.code && stokMu(l.code) ? S.mevcut(l.code, l.depot || $('#depo').value) : null;
-      return `<tr><td class="num">${(i + 1) * 10}</td><td>${O.lkCell('kod', i, l.code, 'Stok / hizmet kodu', { req: 1, off: inc || bag })}</td><td class="mm-name" title="${esc(l.name)}">${esc(l.name || '')}${l.talep ? `<small class="sk-tlp">${esc(l.talep)}</small>` : ''}</td><td>${y('qty', i, l.qty ? adet(l.qty) : '', 'Miktar')}</td><td>${esc(l.unit || '')}</td>
+      return `<tr><td class="num">${(i + 1) * 10}</td><td>${O.lkCell('kod', i, l.code, 'Stok / hizmet kodu', { req: 1, off: inc || bag })}</td><td class="mm-name" title="${esc(l.name)}">${esc(l.name || '')}${l.talep ? `<small class="sk-tlp">${esc(l.talep)}</small>` : ''}</td><td>${y('qty', i, l.qty ? adet(l.qty) : '', 'Miktar')}</td><td>${!inc && !bag && S.birimler(l.code).length > 1 ? `<div class="select"><select data-f="unit" data-i="${i}" aria-label="Birim">${sec(S.birimler(l.code).map((v) => ({ v, n: v })), l.unit)}</select></div>` : esc(l.unit || '')}${katOf(l) !== 1 ? `<small class="sk-tlp">${adet(l.qty * katOf(l))} ${esc(S.kart(l.code).unit)}</small>` : ''}</td>
         <td>${l.code && !stokMu(l.code) ? '–' : `<div class="select"><select data-f="depot" data-i="${i}" aria-label="Depo">${sec(E.DEPOLAR, l.depot || $('#depo').value)}</select></div>`}</td>
-        <td>${y('price', i, l.price ? fmtF.format(l.price) : '', 'Birim fiyat')}</td><td>${y('isk', i, l.isk ? adet(l.isk) : '', 'İskonto yüzdesi')}</td><td><div class="select"><select data-f="kdv" data-i="${i}" aria-label="KDV oranı">${sec([...new Set([20, 10, 1, 0, SP.kdvOr(l)])].map((v) => ({ v: String(v), n: String(v) })), String(SP.kdvOr(l)))}</select></div></td>
+        <td>${y('price', i, l.price ? fmtF.format(l.price) : '', 'Birim fiyat')}</td><td>${l.iskYok ? '<span class="sk-tlp" title="Stok kartında iskonto kapalı">Kapalı</span>' : y('isk', i, l.isk ? adet(l.isk) : '', 'İskonto yüzdesi')}</td><td><div class="select"><select data-f="kdv" data-i="${i}" aria-label="KDV oranı">${sec([...new Set([20, 10, 1, 0, SP.kdvOr(l)])].map((v) => ({ v: String(v), n: String(v) })), String(SP.kdvOr(l)))}</select></div></td>
         <td class="num" data-tutar="${i}"></td>${sv ? `<td>${svH}</td>` : inc ? '' : `<td class="num" data-stok="${i}">${m === null ? '–' : adet(m)}</td>`}
         ${inc ? '' : `<td class="col-check"><button class="btn btn--icon btn--sm btn--danger-ghost" type="button" data-sil="${i}"${l.sevk ? ` disabled title="${AL ? 'Teslim alınmış' : 'Sevk edilmiş'} satır silinemez"` : ''} aria-label="Satırı sil">${ic('trash')}</button></td>`}</tr>`;
     }).join('') : `<tr class="empty"><td colspan="${B.length}"><div class="empty-state"><strong>Kalem yok</strong></div></td></tr>`;
@@ -168,7 +175,7 @@
   });
   $('#kalem').addEventListener('click', (e) => { const b = e.target.closest('[data-sil]'); if (b) { lines.splice(+b.dataset.sil, 1); cizKalem(); } });
   $('#kalem').addEventListener('input', (e) => { const el = e.target.closest('input[data-f]'); if (!el) return; const v = parseNum(el.value), h = Number.isNaN(v) || v < 0 || (el.dataset.f === 'isk' && v > 100); el.classList.toggle('is-invalid', h); lines[+el.dataset.i][el.dataset.f] = h ? 0 : v; hesapla(); });
-  $('#kalem').addEventListener('change', (e) => { const el = e.target.closest('select[data-f]'); if (!el) return; const l = lines[+el.dataset.i]; l[el.dataset.f] = el.dataset.f === 'kdv' ? +el.value : el.value; if (el.dataset.f === 'depot') cizKalem(); else hesapla(); });
+  $('#kalem').addEventListener('change', (e) => { const el = e.target.closest('select[data-f]'); if (!el) return; const l = lines[+el.dataset.i]; if (el.dataset.f === 'unit') { const e = katOf(l), y = S.birimKat(l.code, el.value), oto = l._oto !== undefined && l.price === l._oto; l.unit = el.value; if (y === 1) delete l.carpan; else l.carpan = y; if (oto) fiyatla(l); else l.price = round2((l.price / e) * y); return cizKalem(); } l[el.dataset.f] = el.dataset.f === 'kdv' ? +el.value : el.value; if (el.dataset.f === 'depot') cizKalem(); else hesapla(); });
   $('#kalem').addEventListener('focusout', (e) => { const el = e.target.closest('input[data-f]'); if (el && !el.classList.contains('is-invalid') && el.value.trim()) { const v = parseNum(el.value); el.value = v ? (el.dataset.f === 'price' ? fmtF : { format: adet }).format(v) : ''; } });
   // Son satırda Enter yeni satır açar
   $('#kalem').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-f]')) { e.preventDefault(); if (+e.target.dataset.i === lines.length - 1 && lines[lines.length - 1].code) satirEkle(); else { const n = $(`#kalem [data-f="${e.target.dataset.f}"][data-i="${+e.target.dataset.i + 1}"]`); if (n) n.focus(); } } });
@@ -196,7 +203,7 @@
   }
   function hesapla() {
     const b = belge(), h = SP.hesap(b), dv = b.para !== 'TRY';
-    lines.forEach((l, i) => { const e = $(`[data-tutar="${i}"]`); if (e) e.textContent = fmt2.format(h.satir[i].net); const s = $(`[data-stok="${i}"]`); if (s && l.code && stokMu(l.code)) s.classList.toggle('fis-eksi', !AL && l.qty > S.mevcut(l.code, l.depot || $('#depo').value)); });
+    lines.forEach((l, i) => { const e = $(`[data-tutar="${i}"]`); if (e) e.textContent = fmt2.format(h.satir[i].net); const s = $(`[data-stok="${i}"]`); if (s && l.code && stokMu(l.code)) s.classList.toggle('fis-eksi', !AL && l.qty * katOf(l) > S.mevcut(l.code, l.depot || $('#depo').value)); });
     const R = (ad, k, eksi) => `<div><dt>${ad}</dt>${dv ? `<dd class="sk-dv">${eksi && h[k] ? '−' : ''}${fmt2.format(h[k])}</dd>` : ''}<dd>${eksi && h[k] ? '−' : ''}${fmt2.format(dv ? h.tl[k] : h[k])}</dd></div>`;
     const kd = [...new Set(lines.filter((l) => l.code).map(SP.kdvOr))];
     $('#toplam').innerHTML = `${dv ? `<div class="sk-top__b"><dt></dt><dd class="sk-dv">${b.para}</dd><dd>TL</dd></div>` : ''}${R('Mal tutarı', 'brut')}${h.isk ? R('İskonto', 'isk', 1) : ''}${h.alt ? R(`${AD} altı iskonto`, 'alt', 1) : ''}${R(`KDV${kd.length === 1 ? ` (%${kd[0]})` : ''}`, 'kdv')}<div class="mm-sum__grand"><dt>Genel toplam</dt>${dv ? `<dd class="sk-dv">${money(h.genel, b.para)}</dd>` : ''}<dd>${money(dv ? h.tl.genel : h.genel)}</dd></div>`;
@@ -232,7 +239,7 @@
     if (!TK && !AL && !v.teslim && T.param && T.param('ssp.zorunlu')) return hata('#teslim', 'Teslim tarihi zorunlu (modül parametresi)'); if (TK && v.gecer && v.gecer < v.tarih) return hata('#gecer', 'Geçerlilik tarihi belge tarihinden önce olamaz');
     const vd = $('#vade').value.trim(); if (vd && !/^\d+$/.test(vd)) return hata('#vade', 'Vade gün sayısı olmalı');
     if (!L.length) { sekme($('#t-genel')); toast('En az bir kalem ekleyin', 'error'); return false; }
-    for (const l of L) { const i = lines.indexOf(l), nr = (i + 1) * 10; if (!l.code) return hata(`#kalem [data-lk="kod"][data-i="${i}"]`, `${nr}. satırda ürün seçin`); if (!(l.qty > 0)) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${nr}. satırda miktar girin`); if (!(l.price > 0) && !(TK && AL)) return hata(`#kalem [data-f="price"][data-i="${i}"]`, `${nr}. satırda fiyat girin`); if (mod !== 'kopya' && l.sevk && l.qty < l.sevk) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${l.name}: ${adet(l.sevk)} ${l.unit} ${SV}; miktar bunun altına inemez`); }
+    for (const l of L) { const i = lines.indexOf(l), nr = (i + 1) * 10; if (!l.code) return hata(`#kalem [data-lk="kod"][data-i="${i}"]`, `${nr}. satırda ürün seçin`); if (!(l.qty > 0)) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${nr}. satırda miktar girin`); if (!(l.price > 0) && !(TK && AL)) return hata(`#kalem [data-f="price"][data-i="${i}"]`, `${nr}. satırda fiyat girin`); if (mod !== 'kopya' && l.sevk && l.qty < l.sevk) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${l.name}: ${adet(l.sevk)} ${l.unit} ${SV}; miktar bunun altına inemez`); const kr = !l.kapali && S.kural(l.code, YON, l.qty * katOf(l)); if (kr) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, kr); }
     const bz = $$('#page .is-invalid')[0]; if (bz) return hata('#' + (bz.id || 'page'), 'Hatalı alanları düzeltin');
     // Teklif miktarı talebi ancak parametre açıksa aşar; siparişte talebin kalanı aşılırsa fazlası serbesttir
     if (AL && TK && T.param && !T.param('atk.asim')) for (const l of L.filter((x) => x.talep)) { const t = TL.load().find((x) => x.no === l.talep), k = t && t.lines.find((x) => x.code === l.code); if (k && l.qty > k.qty) return hata(`#kalem [data-f="qty"][data-i="${lines.indexOf(l)}"]`, `${l.name}: talep ${adet(k.qty)} ${l.unit}; teklif miktarı talebi aşamaz (modül parametresi)`); }
