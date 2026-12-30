@@ -1094,7 +1094,7 @@
     const T = window.TANIM, k = (T && T.load('cari').find((x) => x.kod === kod)) || {}, m = (window.EBELGE && window.EBELGE.CK[kod]) || {};
     if (!k.kod && !m.vkn && !m.tem) return null;
     const il = k.il || (m.il === '-' ? '' : m.il) || '';
-    return { vkn: k.vkn || m.vkn || '', vd: k.vd || k.vergiDairesi || '', tms: k.temsilci || m.tem || '', adr: k.adres || '', ulke: k.ulke || m.ulke || 'Türkiye', il, ilce: k.ilce || '', posta: k.posta || '' };
+    return { vkn: k.vkn || m.vkn || '', vd: k.vd || k.vergiDairesi || '', tms: k.temsilci || m.tem || '', kara: !!k.kara, sevk: k.sevkAdres || [], adr: k.adres || '', ulke: k.ulke || m.ulke || 'Türkiye', il, ilce: k.ilce || '', posta: k.posta || '' };
   };
   const HAREKET_INFO = {
     'FTS-101': { ent: '600' }, 'FTS-103': { ent: '642' }, 'FTS-104': { ent: '646' }, 'FTS-105': { ent: '610' }, 'FTA-204': { ent: '153' }, 'FTS-106': { ent: '600' }, 'FTS-107': { ent: '600' }, 'FTA-201': { ent: '153' }, 'FTA-203': { ent: '770' }, 'FTA-206': { ent: '153' },
@@ -1103,20 +1103,34 @@
   const setVal = (sel, v) => { const el = $(sel); if (el) el.value = v; };
   // Cari karttaki vergi, adres ve temsilci bilgileri boş alanlara yazılır
   function cariDoldur(kod) { const c = cariBilgi(kod); if (c) [['#vergiNo', c.vkn], ['#vergiDairesi', c.vd], ['#satisTemsilcisi', c.tms], ['#fAdres1', c.adr], ['#fUlke', c.ulke], ['#fIl', c.il], ['#fIlce', c.ilce], ['#fPosta', c.posta], ['#fVkn', c.vkn], ['#eVergiNo', c.vkn], ['#eVergiDairesi', c.vd]].forEach(([k, v]) => { const e = $(k); if (e && !e.value) e.value = v; }); }
+  // Cari karttaki sevk adresleri "Sevk Adres Tipi" listesinde seçilir
+  const adresAd = (a) => a.ad || (window.TANIM ? window.TANIM.ad('adresTur', a.tur) : a.tur);
+  const sevkCari = () => cariBilgi(($('#sevkCari') && $('#sevkCari').value.trim()) || $('#hesapKodu').value.trim());
+  function adresListe() { const c = sevkCari(); if (!c) return; LISTS.adresTipi.cols = ['Adres', 'Açıklama']; LISTS.adresTipi.title = 'Sevk Adresleri'; LISTS.adresTipi.rows = [['MERKEZ', ['Cari karttaki adres', c.il].filter(Boolean).join(' · ')], ...c.sevk.map((a) => [adresAd(a), [a.adres, a.ilce, a.il].filter(Boolean).join(', ')])]; }
+  function sevkYaz(a, c) { const x = a || { adres: c.adr, il: c.il, ilce: c.ilce, posta: c.posta }; setVal('#sevkAdresTipi', a ? adresAd(a) : 'MERKEZ'); setVal('#sevkAdres1', x.adres || ''); setVal('#sevkAdres2', ''); setVal('#sevkAdres3', ''); setVal('#sevkUlke', c.ulke); setVal('#sevkIl', x.il || ''); setVal('#sevkIlce', x.ilce || ''); setVal('#sevkPosta', x.posta || ''); }
+  // Satış irsaliyesi ve faturasında risk limiti; siparişten ya da irsaliyeden gelen kısım zaten riskin içindedir
+  function riskUyar(cari, tl) {
+    const N = window.FINANS, h = $('#hareketKodu').value.trim(); if (!N || !N.riskKontrol || !/^(IRS|FTS)-1/.test(h) || /-105$/.test(h)) return null;
+    return N.riskKontrol(cari, tl, h.startsWith('IRS') ? 'irsaliye' : 'fatura');
+  }
+  function belgeRisk() {
+    const kur = $('#paraBirimi').value === 'TRY' ? 1 : parseNum($('#kur').value) || 1, eski = irsRec && irsRec.cari === $('#hesapKodu').value.trim() ? (irsRec.total || 0) * (irsRec.kur || 1) : 0;
+    return riskUyar($('#hesapKodu').value.trim(), kaynakIrs || sipNo() || (irsRec && irsRec.irs) ? 0 : state.genel * kur - eski);
+  }
   const AFTER_PICK = {
+    sevkAdresTipi(row) { const c = sevkCari(); if (!c) return; sevkYaz(c.sevk.find((a) => adresAd(a) === row[0]), c); if ($('#adresAyni').checked) $('#adresAyni').dispatchEvent(new Event('change')); toast('Sevk adresi değişti'); },
     hesapKodu(row) {
       const c = cariBilgi(row[0]);
       if (!c) return;
       setVal('#vergiNo', c.vkn); setVal('#vergiDairesi', c.vd); setVal('#satisTemsilcisi', c.tms);
       setVal('#fAdres1', c.adr); setVal('#fAdres2', ''); setVal('#fAdres3', '');
       setVal('#fUlke', c.ulke); setVal('#fIl', c.il); setVal('#fIlce', c.ilce); setVal('#fPosta', c.posta); setVal('#fVkn', c.vkn);
-      toast('Vergi bilgileri, fatura adresi ve satış temsilcisi cari karttan getirildi');
+      const rk = c.kara ? `${row[1] || 'Cari'} kara listede` : riskUyar(row[0], 0.01); toast(rk ? (rk.mesaj ? rk.mesaj.replace(': bu belgeyle ', ': ') : rk) : 'Vergi bilgileri, fatura adresi ve satış temsilcisi cari karttan getirildi', rk ? 'error' : undefined); adresListe();
     },
     sevkCari(row) {
       const c = cariBilgi(row[0]);
       if (!c) return;
-      setVal('#sevkAdresTipi', 'MERKEZ'); setVal('#sevkAdres1', c.adr); setVal('#sevkAdres2', ''); setVal('#sevkAdres3', '');
-      setVal('#sevkUlke', c.ulke); setVal('#sevkIl', c.il); setVal('#sevkIlce', c.ilce); setVal('#sevkPosta', c.posta);
+      adresListe(); sevkYaz(c.sevk.find((a) => a.vars), c);
       if ($('#adresAyni').checked) $('#adresAyni').dispatchEvent(new Event('change'));
       toast('Sevk adresi cari karttan getirildi');
     },
@@ -2412,6 +2426,7 @@
       return toast(`${no} numaralı irsaliye zaten var`, 'error');
     }
     const eskiL = irsRec ? irsRec.lines : [], sip = sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
+    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error');
     const rec = {
       ...(irsRec || { id: list.reduce((m, r) => Math.max(m, r.id), 0) + 1, durum: 'İrsaliye', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket: $('#hareketKodu').value.trim(), cari: $('#hesapKodu').value.trim(),
@@ -2431,7 +2446,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setIrsHead('duzelt'); kartKur('duzelt');
-    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}`, 'success');
+    toast(`İrsaliye ${isNew ? 'kaydedildi' : 'güncellendi'} · ${no}${sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}`, rk ? 'error' : 'success');
     return rec.id;
   }
 
@@ -2451,6 +2466,7 @@
     const no = typed || (irsRec ? irsRec.no : F.nextNo(list, tip, ($('#belgeTarihi').value || '2026').slice(0, 4)));
     const en = kaynakIrs && window.IRSALIYE.faturaEngel(kaynakIrs, $('#belgeTarihi').value); if (en) { $('#belgeTarihi').classList.add('is-invalid'); return toast(en, 'error'); }
     const eskiL = irsRec ? irsRec.lines : [], sip = irsRec && irsRec.irs ? '' : sipNo(), fz = sip && window.SIPARIS.sevkFazla(sip, eskiL, satirAl()); if (fz) return toast(fz, 'error');
+    const rk = belgeRisk(); if (rk && rk.davranis === 'Engelle') return toast(`Kaydedilemez. ${rk.mesaj}`, 'error');
     const rec = {
       ...(irsRec || { id: F.nextId(list), durum: 'Taslak', ...(sip ? { siparis: sip } : {}) }),
       isyeri: $('#isyeriKodu').value.trim(), hareket, tip, cari: $('#hesapKodu').value.trim(),
@@ -2477,7 +2493,7 @@
     draftStatus.hidden = true;
     history.replaceState(null, '', `?id=${rec.id}`);
     setFatHead('duzelt'); kartKur('duzelt');
-    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}`, 'success');
+    toast(`Fatura ${isNew ? 'oluşturuldu' : 'güncellendi'} · ${no} · ${$('#tGenel').textContent}${kaynakIrs && isNew ? ` · ${kaynakIrs.no} faturalandı` : sip && isNew ? ` · ${sip} siparişine işlendi` : ''}${rk ? `. ${rk.mesaj}` : ''}`, rk ? 'error' : 'success');
     return rec.id;
   }
 

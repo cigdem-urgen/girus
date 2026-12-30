@@ -250,7 +250,7 @@
         { t: 'Kredi Ödeme Listesi', href: 'kredi-listesi.html' },
       ] },
       { t: 'Cari Tanımları', items: [
-        { t: 'Cari Kart Tanım', href: 'cari-kart.html' },
+        { t: 'Cari Kart Tanım', href: 'cari-kart.html', also: ['cari-karti.html'] },
         { t: 'Firma Cari Kart Tanım', href: 'firma-cari.html' },
         { t: 'Cari Kart Toplu İşlemler', href: 'cari-toplu.html' },
         { t: 'Firma Cari Toplu İşlemler', href: 'firma-cari-toplu.html' },

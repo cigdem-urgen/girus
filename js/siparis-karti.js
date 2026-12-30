@@ -18,7 +18,7 @@
   const RENK = { 'Kısmi teslim': 'amber', 'Teslim alındı': 'green', 'Fiyat bekliyor': 'amber', Onaylandı: 'blue', Açık: 'blue', 'Kısmi sevk': 'amber', 'Sevk edildi': 'green', Kapalı: 'gray', 'Siparişe dönüştü': 'green', Reddedildi: 'red', 'Süresi doldu': 'red' }, rozet = (a) => `<span class="rep-badge rep-badge--${RENK[a] || 'gray'}">${esc(a)}</span>`;
   const durum = (r) => (TK ? (r.durum === 'Açık' && r.gecer && r.gecer < today() ? 'Süresi doldu' : AL && r.durum === 'Açık' && r.lines.some((l) => !l.price) ? 'Fiyat bekliyor' : r.durum) : SX.etiket(r, AL));
   const kilit = (r) => (TK ? { 'Siparişe dönüştü': 'Siparişe dönüştü, düzenlenemez', Kapalı: 'Teklif kapalı', Reddedildi: 'Teklif kapalı' }[r.durum] || '' : durum(r) === 'Kapalı' ? 'Sipariş kapalı' : r.durum !== 'Açık' ? `Tamamı ${SV}, düzenlenemez` : '');
-  let rec = null, lines = [], mod = 'yeni', iskler = [''];
+  let rec = null, lines = [], mod = 'yeni', iskler = [''], cariIsk = false, adrOto = false;
 
   if (!src && !qs.has('yeni')) { if (qs.has('id') || qs.has('kopya')) { try { sessionStorage.setItem('girus.bildirim', JSON.stringify([`${AD} bulunamadı`, 'error'])); } catch (e) { /* yoksay */ } } location.replace(LISTE); return; }
 
@@ -67,6 +67,7 @@
     <section class="tab-panel" id="p-teslim" role="tabpanel" aria-labelledby="t-teslim" hidden>
       <section class="card"><header class="card__head"><h2>Teslimat</h2></header><div class="form-flow"><div class="fi-stack">
           ${satir('sevkCari', 'Sevk Edilecek Cari', alan(lkA('sevkCari', 'Sevk edilecek cari')))}
+          ${satir('sevkSec', 'Kayıtlı Adresler', alan(sel('sevkSec', []), ' form__fields--1'))}
           ${satir('sevkAdres1', 'Sevk Adresi', adresA('sevkAdres', 'Sevk adresi'), { cls: ' frow--adres' })}
           ${satir('sevkIl', 'İl / İlçe', alan(met('sevkIl', 'İl') + met('sevkIlce', 'İlçe')))}
         </div><div class="fi-stack">
@@ -103,9 +104,24 @@
     onPick(inp, o) {
       if (doluyor) return;
       if (inp.dataset.lk === 'kod') { const l = lines[+inp.dataset.i]; if (!l) return; l.code = o ? o.v : ''; l.name = o ? kart(o.v).n : ''; l.unit = o ? kart(o.v).unit : ''; delete l.kdv; if (o && !l.qty) l.qty = 1; if (o) { l.muh = !stokMu(l.code) || undefined; fiyatla(l); } cizKalem(); const n = $(`#kalem [data-f="qty"][data-i="${inp.dataset.i}"]`); if (n) { n.focus(); n.select(); } }
-      if (inp.id === 'cari') { const c = T.load('cari').find((x) => x.kod === inp.value); if (c && mod !== 'duzelt') { if (c.para && c.para !== $('#para').value) { $('#para').value = c.para; paraDegisti(); } if (c.odeme) { $('#odemePlan').value = c.odeme; planVade(); } if (c.temsilci && [...$('#temsilci').options].some((x) => x.value === c.temsilci)) $('#temsilci').value = c.temsilci; } if (c) { $('#fatIl').value = c.il || ''; if (c.adres) $('#fatAdres1').value = c.adres; $('#yetMail').value = c.mail || ''; } listeyeGore(); }
+      if (inp.id === 'cari') { const c = T.load('cari').find((x) => x.kod === inp.value); if (c && mod !== 'duzelt') { if (c.para && c.para !== $('#para').value) { $('#para').value = c.para; paraDegisti(); } if (c.odeme) { $('#odemePlan').value = c.odeme; planVade(); } if (c.temsilci && [...$('#temsilci').options].some((x) => x.value === c.temsilci)) $('#temsilci').value = c.temsilci; } if (c) { $('#fatIl').value = c.il || ''; if (c.adres) $('#fatAdres1').value = c.adres; $('#yetMail').value = c.mail || ''; } cariKosul(c); listeyeGore(); }
+      if (inp.id === 'sevkCari') adresCiz(true);
     },
   });
+
+  /* ---------- Cari karttan gelen iskonto ve sevk adresi ---------- */
+  function cariKosul(c) {
+    adresCiz(true); if (!c || mod === 'duzelt') return;
+    const t = $('#tarih').value || today(), k = (c.iskonto || []).find((x) => (x.yon === 'Alış') === AL && (!x.bas || x.bas <= t) && (!x.bit || x.bit >= t)), l = k ? [k.k1, k.k2, k.k3].filter(Boolean) : [];
+    if (l.length || cariIsk) { iskler = l.length ? l : ['']; cizIsk(); } cariIsk = !!l.length; if (c.kara) toast(`${c.ad} kara listede`, 'error'); else if (cariIsk) toast('Cari karttaki iskonto uygulandı');
+  }
+  const adresleri = () => (T.load('cari').find((x) => x.kod === ($('#sevkCari').value || $('#cari').value)) || {}).sevkAdres || [];
+  function adresCiz(doldur) {
+    const l = adresleri(), f = $('#sevkSec').closest('.frow'); f.hidden = !l.length; $('#sevkSec').innerHTML = sec([{ v: '', n: 'Elle girilen adres' }, ...l.map((a, i) => ({ v: String(i), n: `${a.ad || T.ad('adresTur', a.tur)} · ${[a.ilce, a.il].filter(Boolean).join(', ')}` }))], '');
+    const i = doldur ? l.findIndex((a) => a.vars) : l.findIndex((a) => a.adres === $('#sevkAdres1').value); if (i >= 0) { $('#sevkSec').value = String(i); if (doldur) adresYaz(l[i]); } else if (doldur && adrOto) adresYaz({});
+  }
+  function adresYaz(a) { $('#sevkAdres1').value = a.adres || ''; $('#sevkAdres2').value = ''; $('#sevkAdres3').value = ''; $('#sevkIl').value = a.il || ''; $('#sevkIlce').value = a.ilce || ''; adrOto = !!a.adres; }
+  $('#sevkSec').addEventListener('change', () => { const a = adresleri()[$('#sevkSec').value]; if (a) adresYaz(a); });
 
   /* ---------- Fiyat ---------- */
   // Fiyat listeleri KDV hariçtir; KDV dahil girişte vergi eklenir
@@ -173,10 +189,9 @@
   /* ---------- Hesap ---------- */
   const belge = () => ({ para: $('#para').value, kur: num($('#kur').value) || 1, kdvDahil: $('#kdvDahil').checked, iskler: iskler.map(iskOran).filter(Boolean), altIsk: iskOran($('#altIsk').value), lines });
   function risk(b, h) {
-    if (AL || TK || mod === 'incele' || !N || !$('#cari').value || !T.param || !T.param('risk.siparis')) return null;
-    const r = N.risk($('#cari').value); if (!r.limit || r.limit.davranis === 'Kontrol etme') return null;
-    const eski = mod === 'duzelt' && rec && rec.cari === $('#cari').value && rec.durum === 'Açık' ? SP.kalanTutar(rec) * (rec.kur || 1) : 0, yeni = SP.kalanTutar({ ...b }) * (b.para === 'TRY' ? 1 : b.kur), t = round2(r.acik + r.cek + r.irs + r.sip - eski + yeni);
-    return h.genel && t > r.limit.top ? { davranis: r.limit.davranis, mesaj: `Risk limiti aşılıyor: bu siparişle ${money(t)}, limit ${money(r.limit.top)}` } : null;
+    if (AL || mod === 'incele' || !N || !N.riskKontrol) return null;
+    const cari = $('#cari').value, eski = !TK && mod === 'duzelt' && rec && rec.cari === cari && rec.durum === 'Açık' ? SP.kalanTutar(rec) * (rec.kur || 1) : 0, yeni = SP.kalanTutar({ ...b }) * (b.para === 'TRY' ? 1 : b.kur);
+    return h.genel ? N.riskKontrol(cari, round2(yeni - eski), TK ? 'teklif' : 'siparis') : null;
   }
   function hesapla() {
     const b = belge(), h = SP.hesap(b), dv = b.para !== 'TRY';
@@ -293,6 +308,7 @@
     if (rec && !inc) { $('#tarih').readOnly = true; $('#tarih').title = 'Belge tarihi kayıttan sonra değişmez'; }
     // Sevk başladıysa müşteri ve para birimi değişmez
     if (sv && !inc) { $('#cari').readOnly = true; $('#cari').parentElement.querySelector('button').disabled = true; $('#para').disabled = true; $('#kdvDahil').disabled = true; ['#cari', '#para'].forEach((s) => { $(s).title = `${AL ? 'Teslim alınmış' : 'Sevk edilmiş'} siparişte değişmez`; }); }
+    cariIsk = false; adrOto = false; adresCiz(false);
     cizIsk(); cizKalem(); if (!lines.length && !inc) satirEkle(false);
     const no = rec ? rec.no : '', rev = rec && TK && rec.rev ? ` · ${rec.rev}. revizyon` : '', rv = qs.get('rev') && mod === 'duzelt';
     $('#baslik').textContent = rec ? `${AD} · ${no}` : `Yeni ${ADU}`; document.title = `${rec ? no : `Yeni ${AD}`} · girus`; $('#crumbCur').textContent = rec ? no : `Yeni ${AD}`;
@@ -305,4 +321,5 @@
   }
   O.shell();
   ac(src || null, qs.has('kopya') ? 'kopya' : !src ? 'yeni' : qs.get('mod') === 'incele' ? 'incele' : 'duzelt');
+  if (!src && qs.get('cari')) { lk.setById('cari', qs.get('cari')); }
 })();

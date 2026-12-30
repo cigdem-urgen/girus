@@ -2492,3 +2492,16 @@ html { scrollbar-gutter: stable; }
 .seri-uret__a .btn { height: 36px; min-height: 0; }
 .seri-uret__a { display: grid; grid-template-columns: 1fr 1fr 1fr 90px auto; gap: 8px; margin-top: 10px; }
 @media (max-width: 640px) { .seri-uret__a { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Cari kart ---------- */
+.ck-oz { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+.ck-oz small { display: block; font-size: 12px; color: var(--gray-600); }
+.ck-oz b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--gray-900); }
+.ck-oz b.fis-eksi { color: var(--red-600, #c0332b); }
+.form__fields.ck-gen { grid-template-columns: minmax(0, 1fr); }
+.ck-not { margin: 2px 0 0; font-size: 12.5px; color: var(--gray-600); }
+.ck-tab { min-width: 900px; table-layout: fixed; }
+.ck-muk { display: grid; margin: 0; }
+.ck-muk > div { display: flex; justify-content: space-between; gap: 16px; min-height: 36px; align-items: center; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
+.ck-muk dt { color: var(--gray-600); } .ck-muk dd { margin: 0; font-weight: 600; }
+.ck-muk p { margin: 8px 0 0; font-size: 12.5px; color: var(--gray-600); }
