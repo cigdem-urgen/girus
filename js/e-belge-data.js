@@ -27,7 +27,7 @@
     '120 1 010': c('1111111110', 'Konya', 'muhasebe@pembe.example', false, false, 'CURGEN', ''), '120 2 001': c('', '-', 'invoice@bella.example', false, false, 'EDEMIR', ''), '120 3 001': c('', '-', 'ap@coral.example', false, false, 'EDEMIR', ''),
     '320 1 001': c('1111113201', 'İstanbul', 'satis@tedarikci1.example', true, true, 'MKAYA', '2021-06-25'), '320 1 002': c('1111113202', 'Kocaeli', 'satis@celiktaki.example', true, true, 'MKAYA', '2019-07-22'),
   };
-  if (window.TANIM) window.TANIM.load('cari').forEach((r) => { if (!CK[r.kod]) CK[r.kod] = c(r.vkn, r.il || '-', r.mail, false, false, r.temsilci, ''); });
+  if (window.TANIM) window.TANIM.load('cari').forEach((r) => { if (!CK[r.kod]) CK[r.kod] = { ...c(r.vkn, r.il || (r.ulke && r.ulke !== 'Türkiye' ? '-' : ''), r.mail || '', false, false, r.temsilci, ''), ulke: r.ulke || 'Türkiye' }; });
   Object.entries(read(K.cari, {})).forEach(([k, v]) => { if (CK[k]) Object.assign(CK[k], v); });
   function cariYaz(kod, deg) { const s = read(K.cari, {}); s[kod] = { ...s[kod], ...deg }; Object.assign(CK[kod], deg); write(K.cari, s); }
   const pasif = () => new Set(window.TANIM ? window.TANIM.load('cari').filter((r) => r.aktif === false).map((r) => r.kod) : []);
