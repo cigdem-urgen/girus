@@ -166,6 +166,7 @@
   }
 
   function validate() {
+    if ($('.mi-duzen').classList.contains('is-genis') && !lastRun) git('btnKrit').click();
     const c = readCrit();
     const miss = [];
     [['firma', 'Firma'], ['isyeri', 'İş Yeri'], ['tarihBit', 'Bitiş Tarihi']].forEach(([k, l]) => {
@@ -192,7 +193,7 @@
     secim.clear(); shown.forEach((r) => { if (!silent || !kapali.has(r.id)) secim.add(r.id); });
     lastRun = new Date();
     render();
-    $('.mi-card').hidden = false; if (!silent && shown.length) { $('[data-daralt]').dispatchEvent(new Event('daralt')); window.scrollTo({ top: 0 }); }
+    if (!silent && matchMedia('(max-width: 1100px)').matches) $('.mi-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (!silent) toast(shown.length ? `${shown.length} ${CFG.noun} görüntülendi` : `Kriterlere uyan ${CFG.noun} yok`);
   }
 
@@ -284,7 +285,7 @@
     $('#miStamp').textContent = lastRun ? `Saat ${lastRun.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla` : '';
     $('.mi-body').classList.toggle('is-bos', !shown.length); $$('[data-matbu]').forEach((x) => { x.hidden = !matb; });
     $('#miIndex').innerHTML = shown.map((r, i) => `<div class="mi-oge${i ? '' : ' is-active'}" data-oge="${r.id}"><input type="checkbox" class="check" data-sec="${r.id}"${secim.has(r.id) ? ' checked' : ''} aria-label="${esc(r.no)} yazdırılsın"><button type="button" data-go="${r.id}"><b>${esc(r.no)}</b><span>${esc(D.CARI[r.cari] || r.cari)}</span><small>${fmtDate(r.tarih)}<em>${CFG.doc === 'fatura' ? money(hesap(r).genel, r.para) : `${r.lines.length} kalem`}</em></small></button></div>`).join('');
-    pg.innerHTML = shown.length ? shown.map((r) => page(r, m)).join('') : `<div class="empty-state"><strong>Kriterlere uyan ${CFG.noun} yok</strong>${$('#tarihBas').value ? '<p>Seçtiğiniz tarih aralığında kayıt yok.</p><button class="btn" type="button" data-tumtarih>Tüm tarihleri göster</button>' : '<p>Kriterleri değiştirip yeniden deneyin.</p>'}</div>`;
+    pg.innerHTML = shown.length ? shown.map((r) => page(r, m)).join('') : !lastRun ? `<div class="empty-state"><strong>Döküm burada görünür</strong><p>Kriterleri seçip Görüntüle’ye basın.</p></div>` : `<div class="empty-state"><strong>Kriterlere uyan ${CFG.noun} yok</strong>${$('#tarihBas').value ? '<p>Seçtiğiniz tarih aralığında kayıt yok.</p><button class="btn" type="button" data-tumtarih>Tüm tarihleri göster</button>' : '<p>Kriterleri değiştirip yeniden deneyin.</p>'}</div>`;
     pg.scrollTop = 0; ara(); secimYaz(); hizaUygula(); olcekle(); sira = 0; sayfaYaz();
   }
   let sira = 0; const syf = () => $$('#miPages .mi-page');
@@ -313,7 +314,7 @@
   $('#raporDosya').addEventListener('change', () => { if (lastRun) render(); });
   $('#btnGoruntule2').addEventListener('click', () => run(false));
   $('.page').addEventListener('keydown', (e) => { if (e.key === 'Enter' && menu.hidden && e.target.matches('.form-flow .input')) { e.preventDefault(); run(false); } });
-  $('#btnTemizle').addEventListener('click', () => { writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: '', tarihBit: today() }); $('#sablon').value = ''; lastRun = null; shown = []; secim.clear(); $('.mi-card').hidden = true; secimYaz(); toast('Kriterler varsayılana döndü'); });
+  $('#btnTemizle').addEventListener('click', () => { writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: '', tarihBit: today() }); $('#sablon').value = ''; lastRun = null; shown = []; secim.clear(); render(); toast('Kriterler varsayılana döndü'); });
   $$('[data-aralik]').forEach((b) => b.addEventListener('click', () => { $('#tarihBas').value = { gun: today(), ay: monthStart(), yil: today().slice(0, 4) + '-01-01', hepsi: '' }[b.dataset.aralik]; $('#tarihBit').value = today(); if (lastRun) run(true); }));
 
   /* ---------- Yazdır: işaretli belgeler gerçek kâğıt ölçüsünde ---------- */
@@ -500,5 +501,7 @@
   const monthStart = () => today().slice(0, 8) + '01';
   fillSablon(); dizaynDoldur();
   writeCrit({ firma: 'ZDTEST', isyeri: 'ZDTEST', tarihBas: '', tarihBit: today() });
-  secimYaz();
+  render();
+  const krit = (on) => { $('.mi-duzen').classList.toggle('is-genis', !on); git('btnKrit').setAttribute('aria-expanded', String(on)); git('kritAd').textContent = on ? 'Kriterleri gizle' : 'Kriterleri göster'; };
+  git('btnKrit').addEventListener('click', () => krit($('.mi-duzen').classList.contains('is-genis'))); krit(true);
 })();

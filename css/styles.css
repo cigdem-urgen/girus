@@ -2339,3 +2339,35 @@ html { scrollbar-gutter: stable; }
 .app.is-nav-open .sidebar .side-user__ic { color: #8C9BB5; }
 .app.is-nav-open .sidebar .side-ver { color: #6F84A8; }
 @media (max-width: 900px) { .app.is-nav-open .sidebar { box-shadow: 8px 0 32px rgba(16, 24, 40, .28); } }
+
+/* ---------- Matbuu döküm: solda kriterler, sağda rapor ---------- */
+.mi-duzen { --mi-h: max(520px, calc(100vh - var(--topbar-h, 72px) - 104px)); display: grid; grid-template-columns: 316px minmax(0, 1fr); gap: 16px; align-items: start; }
+.mi-duzen.is-genis { grid-template-columns: minmax(0, 1fr); }
+.mi-duzen.is-genis .mi-krit { display: none; }
+.mi-duzen > .card { margin: 0; }
+.mi-krit { display: flex; flex-direction: column; height: var(--mi-h); overflow: hidden; }
+.mi-krit .card__head { padding: 12px 16px 6px; }
+.mi-krit .form-flow { flex: 1; min-height: 0; overflow-y: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 7px; padding: 4px 16px 14px; }
+.mi-krit .frow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.mi-krit .form__label { padding: 0; font-size: 12.5px; }
+.mi-krit .form__fields { gap: 8px; }
+.mi-krit .form__fields--1 { grid-template-columns: minmax(0, 1fr); }
+.mi-krit .form__fields .select, .mi-krit .form__fields .select select { width: 100%; max-width: none; }
+.mi-krit .input { padding-left: 10px; }
+.mi-krit input[type="date"] { padding-right: 6px; }
+.mi-krit .mi-aralik { flex-wrap: nowrap; gap: 6px; margin: 4px 0 0; }
+.mi-krit .mi-aralik .btn { flex: 1 1 auto; height: 30px; padding: 0 6px; font-size: 12px; font-weight: 500; }
+.mi-krit .card__foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 16px; }
+.mi-krit .card__foot .switch { grid-column: 1 / -1; font-size: 13px; }
+.mi-duzen .mi-body, .mi-duzen .mi-body.is-liste { position: relative; grid-template-columns: minmax(0, 1fr); height: var(--mi-h); }
+.mi-duzen .mi-body.is-bos #btnSec { display: none; }
+.mi-duzen .mi-pages .empty-state { position: static; width: fit-content; max-width: 100%; margin: 120px auto; }
+.mi-duzen .mi-yan { position: absolute; z-index: 5; left: 0; top: 0; bottom: 0; width: 280px; background: #fff; box-shadow: 8px 0 24px rgba(16, 32, 64, .12); }
+.mi-duzen .mi-body.is-liste .mi-gorus { padding-left: 280px; }
+@media (max-width: 1100px) {
+  .mi-duzen { grid-template-columns: minmax(0, 1fr); }
+  .mi-krit { height: auto; }
+  .mi-duzen .mi-body, .mi-duzen .mi-body.is-liste { height: auto; }
+  .mi-duzen .mi-yan { position: static; width: auto; max-height: 280px; box-shadow: none; }
+  .mi-duzen .mi-body.is-liste .mi-gorus { padding-left: 0; }
+}

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270111j">
+  <link rel="stylesheet" href="css/styles.css?v=20270111k">
 </head>
 <body>
 
@@ -172,7 +172,8 @@
         </div>
       </div>
 
-      <section class="card" aria-labelledby="h-krit" data-daralt data-acik>
+      <div class="mi-duzen">
+      <section class="card mi-krit" id="miKrit" aria-labelledby="h-krit">
         <header class="card__head"><h2 id="h-krit">Kriterler</h2></header>
         <div class="form-flow">
           <div class="frow"><label class="form__label" for="raporDosya">Rapor Dosyası</label><div class="form__fields form__fields--1"><div class="select"><select id="raporDosya"></select></div></div></div>
@@ -182,19 +183,17 @@
           <div class="frow"><label class="form__label" for="cariBas">Cari Kodu</label><div class="form__fields"><div class="input-group lk"><input class="input" id="cariBas" data-lk="cariBas" autocomplete="off" aria-label="Cari kodu başlangıç"><button type="button" class="input-group__btn" data-lk-btn="cariBas" aria-label="Cari kodu başlangıç listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><div class="input-group lk"><input class="input" id="cariBit" data-lk="cariBit" autocomplete="off" aria-label="Cari kodu bitiş"><button type="button" class="input-group__btn" data-lk-btn="cariBit" aria-label="Cari kodu bitiş listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div></div></div>
           <div class="frow"><label class="form__label" for="oz1">Har. Özel Kod 1 / 2</label><div class="form__fields"><div class="input-group lk"><input class="input" id="oz1" data-lk="oz1" autocomplete="off" aria-label="Hareket Özel Kod 1"><button type="button" class="input-group__btn" data-lk-btn="oz1" aria-label="Hareket Özel Kod 1 listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><div class="input-group lk"><input class="input" id="oz2" data-lk="oz2" autocomplete="off" aria-label="Hareket Özel Kod 2"><button type="button" class="input-group__btn" data-lk-btn="oz2" aria-label="Hareket Özel Kod 2 listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div></div></div>
           <div class="frow"><label class="form__label" for="hareket">Hareket Türü</label><div class="form__fields"><div class="input-group lk"><input class="input" id="hareket" data-lk="hareket" data-multi readonly autocomplete="off"><button type="button" class="input-group__btn" data-lk-btn="hareket" aria-label="Hareket Türü listesini aç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div><input class="input" id="hareketAdi" data-lk-name="hareket" readonly tabindex="-1" aria-label="Hareket Türü adı"></div></div>
-          <div class="frow"><label class="form__label" for="tarihBas">Tarih</label><div class="form__fields"><input class="input" type="date" id="tarihBas" aria-label="Başlangıç tarihi"><input class="input req" type="date" id="tarihBit" aria-label="Bitiş tarihi"></div></div>
+          <div class="frow"><label class="form__label" for="tarihBas">Tarih</label><div class="form__fields"><input class="input" type="date" id="tarihBas" aria-label="Başlangıç tarihi"><input class="input req" type="date" id="tarihBit" aria-label="Bitiş tarihi"></div><span class="mi-aralik"><button class="btn btn--sm" type="button" data-aralik="gun">Bugün</button><button class="btn btn--sm" type="button" data-aralik="ay">Bu ay</button><button class="btn btn--sm" type="button" data-aralik="yil">Bu yıl</button><button class="btn btn--sm" type="button" data-aralik="hepsi">Tüm tarihler</button></span></div>
           <div class="frow"><label class="form__label" for="noBas">Sipariş No</label><div class="form__fields"><input class="input" id="noBas" placeholder="Başlangıç" aria-label="Sipariş No başlangıç" autocomplete="off"><input class="input" id="noBit" placeholder="Bitiş" aria-label="Sipariş No bitiş" autocomplete="off"></div></div>
         </div>
         <footer class="card__foot">
           <label class="switch" title="Açıkken önizleme her dakika yeniden hazırlanır"><input type="checkbox" id="otoYenile"><span class="switch__track" aria-hidden="true"></span><span>Raporu dakikada bir yenile</span></label>
-          <span class="mi-aralik"><button class="btn btn--sm" type="button" data-aralik="gun">Bugün</button><button class="btn btn--sm" type="button" data-aralik="ay">Bu ay</button><button class="btn btn--sm" type="button" data-aralik="yil">Bu yıl</button><button class="btn btn--sm" type="button" data-aralik="hepsi">Tüm tarihler</button></span>
-          <span class="card__foot-gap"></span>
           <button class="btn" type="button" id="btnTemizle"><svg class="ic"><use href="#i-x"/></svg>Temizle</button>
           <button class="btn btn--blue" type="button" id="btnGoruntule2"><svg class="ic"><use href="#i-eye"/></svg>Görüntüle</button>
         </footer>
       </section>
 
-      <section class="card mi-card" aria-labelledby="h-onizleme" hidden>
+      <section class="card mi-card" aria-labelledby="h-onizleme">
         <h2 class="sr-only" id="h-onizleme">Önizleme</h2>
         <div class="mi-body">
           <aside class="mi-yan" id="miYan" aria-label="Belgeler">
@@ -205,6 +204,7 @@
           </aside>
           <div class="mi-gorus">
             <div class="mi-cubuk" role="toolbar" aria-label="Önizleme araçları">
+              <button class="btn btn--sm" type="button" id="btnKrit" aria-expanded="true" aria-controls="miKrit"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-filter"/></svg><span id="kritAd">Kriterleri gizle</span></button>
               <button class="btn btn--sm" type="button" id="btnSec" aria-expanded="false" aria-controls="miYan"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-check"/></svg><span id="secAd">Belge seç</span></button>
               <label class="switch" data-matbu hidden title="Örnek kâğıt yalnız ekranda görünür, basılmaz"><input type="checkbox" id="kagitGoster" checked><span class="switch__track" aria-hidden="true"></span><span>Kâğıdı göster</span></label>
               <div class="dropdown" data-matbu hidden><button class="btn btn--sm" type="button" id="hizaBtn" data-dropdown aria-haspopup="dialog" aria-expanded="false"><svg class="ic ic--sm"><use href="#i-hiza"/></svg>Kâğıt hizası</button>
@@ -220,6 +220,7 @@
           </div>
         </div>
       </section>
+      </div>
     </main>
   </div>
 </div>
@@ -283,7 +284,6 @@
   window.MATBUU = { doc: 'fatura', noun: 'sipariş', nounGen: 'siparişin', store: 'ALISSIPARIS', code: 'PSM4058', title: 'Matbuu Sipariş Dökümü', file: 'matbuu-siparis', baslik: 'SATINALMA SİPARİŞİ', tarihAd: 'Tarih', noAd: 'Sipariş No', ek: (r) => [['Teslim Tarihi', (r.teslim || '').split('-').reverse().join('.')], ['Teklif No', r.teklif]],
     xmlRoot: 'Siparisler', xmlItem: 'Siparis', rapor: { a4: 'Matbuu Sipariş Dökümü (A4)', a5: 'Matbuu Sipariş Dökümü (A5)' } };
 </script>
-<script src="js/matbuu-irsaliye.js?v=20270111c"></script>
-<script src="js/daralt.js?v=20270111b"></script>
+<script src="js/matbuu-irsaliye.js?v=20270111d"></script>
 </body>
 </html>
