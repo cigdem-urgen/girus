@@ -124,7 +124,8 @@
   // Teklifi siparişe çevirir: fiyat, iskonto, adres ve ödeme bilgileri taşınır
   function tekliften(t, ek = {}) {
     const { id, no, durum, rev, revTar, gecmis, gecer, siparis, neden, ref, lines, ...b } = t;
-    return SATIS.ekle({ ...b, hareket: t.hareket === 'TKL-102' ? 'SSP-102' : 'SSP-101', tarih: window.ORTAK.today(), teslim: t.teslim || '', depo: t.depo || lines[0].depot || 'DP001', vade: t.vade ?? 30, acik: t.acik || '', teklif: no, durum: 'Açık', lines: lines.filter((l) => !l.kapali).map((l) => ({ ...l, depot: l.depot || 'DP001', sevk: 0, teklif: no })), ...ek });
+    const g = (window.FINANS && window.FINANS.KUR) || {}; // Sevk tarihindeki kur seçiliyse sipariş kendi tarihinin kuruyla açılır
+    return SATIS.ekle({ ...b, kur: t.para === 'TRY' ? 1 : t.kurSec === 'siparis' ? t.kur : g[t.para] || t.kur, hareket: t.hareket === 'TKL-102' ? 'SSP-102' : 'SSP-101', tarih: window.ORTAK.today(), teslim: t.teslim || '', depo: t.depo || lines[0].depot || 'DP001', vade: t.vade ?? 30, acik: t.acik || '', teklif: no, durum: 'Açık', lines: lines.filter((l) => !l.kapali).map((l) => ({ ...l, depot: l.depot || 'DP001', sevk: 0, teklif: no })), ...ek });
   }
   // Siparişi siler; geldiği teklif yeniden açılır
   function sil(id) { const l = SATIS.load(), r = l.find((x) => x.id === id); if (!r) return; SATIS.save(l.filter((x) => x.id !== id)); SATISTEKLIF.load().filter((t) => t.siparis === r.no).forEach((t) => SATISTEKLIF.guncelle(t.id, (x) => { x.durum = 'Açık'; delete x.siparis; })); }

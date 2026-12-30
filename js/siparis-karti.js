@@ -41,7 +41,7 @@
           ${satir('hareket', `${AD} Türü`, alan(sel('hareket', Object.entries(D.HAREKET).map(([v, n]) => ({ v, n }))), ' form__fields--1'))}
           ${satir('tarih', 'Belge Tarihi / No', alan(tar('tarih', 'Belge tarihi') + met('no', 'Belge no', 'readonly tabindex="-1" placeholder="Kayıtta verilir"')), { req: 1 })}
           ${satir('para', 'Para Birimi / Kur', alan(sel('para', ['TRY', 'USD', 'EUR'].map((v) => ({ v, n: v }))) + met('kur', 'Kur', 'inputmode="decimal"')))}
-          ${satir('kurSec', 'Faturada Kullanılacak Kur', alan(sel('kurSec', [{ v: 'sevk', n: 'Sevk tarihindeki kur' }, { v: 'siparis', n: `${AD}teki kur` }]), ' form__fields--1'))}
+          ${satir('kurSec', 'Faturada Kullanılacak Kur', alan(sel('kurSec', [{ v: 'sevk', n: 'Sevk tarihindeki kur' }, { v: 'siparis', n: 'Belge tarihindeki kur' }]), ' form__fields--1'))}
           ${TK ? satir('gecer', 'Geçerlilik Tarihi / Gün', alan(tar('gecer', 'Geçerlilik tarihi') + met('gecerGun', 'Geçerlilik süresi (gün)', 'inputmode="numeric" placeholder="Gün"'))) : satir('karsiNo', 'Müşteri Sipariş No / Tarihi', alan(met('karsiNo', 'Müşteri sipariş no', 'maxlength="30"') + tar('karsiTar', 'Müşteri sipariş tarihi')))}
         </div>
         <div class="fi-stack">
@@ -57,7 +57,7 @@
       <section class="card"><header class="card__head"><h2>İskonto ve Toplamlar</h2></header><div class="form-flow">
         <div class="fi-stack">
           <div class="frow frow--adres"><label class="form__label" for="isk0">Belge İskontosu</label><div><div class="sk-isk" id="iskler"></div></div></div>
-          ${satir('altIsk', `${AD} Altı İskonto`, `<div class="sk-isk"><div class="input-group sk-gun">${met('altIsk', `${AD} altı iskonto`, 'inputmode="decimal" placeholder="0"')}<span>%</span></div></div>`)}
+          ${satir('altIsk', `${AD} Altı İskonto`, `<div class="sk-isk"><div class="select sk-isec"><select id="altIsk"></select></div></div>`)}
           ${satir('acik', 'Açıklama', alan(met('acik', 'Açıklama', 'maxlength="120"'), ' form__fields--1'))}
           <div class="fis-uyari" id="risk" role="status" hidden></div>
         </div><dl class="mm-sum sk-top" id="toplam"></dl></div></section>
@@ -145,18 +145,22 @@
   // Son satırda Enter yeni satır açar
   $('#kalem').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-f]')) { e.preventDefault(); if (+e.target.dataset.i === lines.length - 1 && lines[lines.length - 1].code) satirEkle(); else { const n = $(`#kalem [data-f="${e.target.dataset.f}"][data-i="${+e.target.dataset.i + 1}"]`); if (n) n.focus(); } } });
 
+  // Yardım dokümanı: belge iskontosu elle yazılmaz, İskonto Tanım'daki kayıtlardan seçilir
+  const iskTan = () => { const t = $('#tarih').value || today(); return T.load('iskonto').filter((x) => x.aktif !== false && x.sekil !== 'Tutar' && (!x.bas || x.bas <= t) && (!x.bit || x.bit >= t)); };
+  const iskOran = (k) => (String(k).startsWith('#') ? +k.slice(1) || 0 : (T.load('iskonto').find((x) => x.kod === k) || {}).oran || 0);
+  const iskSec = (k) => { const l = iskTan().map((x) => ({ v: x.kod, n: `${x.ad} (%${adet(x.oran)})` })); if (k && !l.some((x) => x.v === k)) l.push({ v: k, n: `%${adet(iskOran(k))} iskonto` }); return sec([{ v: '', n: 'İskonto yok' }, ...l], k); };
+  const iskKodlar = (kod, or) => (kod && kod.length ? kod : (or || []).map((o) => (T.load('iskonto').find((x) => +x.oran === +o && x.aktif !== false) || { kod: '#' + o }).kod));
   /* ---------- Belge iskontoları: tek alan, "+" ile en çok üç ---------- */
   function cizIsk() {
     const inc = mod === 'incele';
-    $('#iskler').innerHTML = iskler.map((v, i) => `<div class="input-group sk-gun"><input class="input" id="isk${i}" data-isk="${i}" value="${esc(v)}" placeholder="0" inputmode="decimal" autocomplete="off" aria-label="${i + 1}. belge iskontosu"${inc ? ' readonly' : ''}><span>%</span></div>${i && !inc ? `<button class="btn btn--icon btn--sm adres__sil" type="button" data-isk-sil="${i}" title="İskontoyu kaldır" aria-label="${i + 1}. iskontoyu kaldır">${ic('x')}</button>` : ''}`).join('') + (iskler.length < 3 && !inc ? `<button class="btn btn--icon btn--sm" type="button" id="iskEkle" title="Üzerine iskonto ekle" aria-label="Üzerine iskonto ekle">${ic('plus')}</button>` : '');
+    $('#iskler').innerHTML = iskler.map((v, i) => `<div class="select sk-isec"><select id="isk${i}" data-isk="${i}" aria-label="${i + 1}. belge iskontosu"${inc ? ' disabled' : ''}>${iskSec(v)}</select></div>${i && !inc ? `<button class="btn btn--icon btn--sm adres__sil" type="button" data-isk-sil="${i}" title="İskontoyu kaldır" aria-label="${i + 1}. iskontoyu kaldır">${ic('x')}</button>` : ''}`).join('') + (iskler.length < 3 && !inc ? `<button class="btn btn--icon btn--sm" type="button" id="iskEkle" title="Üzerine iskonto ekle" aria-label="Üzerine iskonto ekle">${ic('plus')}</button>` : '');
   }
   $('#iskler').addEventListener('click', (e) => { const s = e.target.closest('[data-isk-sil]'); if (s) { iskler.splice(+s.dataset.iskSil, 1); cizIsk(); return hesapla(); } if (e.target.closest('#iskEkle')) { iskler.push(''); cizIsk(); $(`#isk${iskler.length - 1}`).focus(); } });
-  const yuzde = (el) => { const v = parseNum(el.value), h = Number.isNaN(v) || v < 0 || v >= 100; el.classList.toggle('is-invalid', h); return h ? 0 : v; };
-  $('#iskler').addEventListener('input', (e) => { const el = e.target.closest('[data-isk]'); if (el) { iskler[+el.dataset.isk] = el.value; yuzde(el); hesapla(); } });
-  $('#altIsk').addEventListener('input', (e) => { yuzde(e.target); hesapla(); });
+  $('#iskler').addEventListener('change', (e) => { const el = e.target.closest('[data-isk]'); if (el) { iskler[+el.dataset.isk] = el.value; hesapla(); } });
+  $('#altIsk').addEventListener('change', hesapla);
 
   /* ---------- Hesap ---------- */
-  const belge = () => ({ para: $('#para').value, kur: num($('#kur').value) || 1, kdvDahil: $('#kdvDahil').checked, iskler: iskler.map(num).filter(Boolean), altIsk: num($('#altIsk').value), lines });
+  const belge = () => ({ para: $('#para').value, kur: num($('#kur').value) || 1, kdvDahil: $('#kdvDahil').checked, iskler: iskler.map(iskOran).filter(Boolean), altIsk: iskOran($('#altIsk').value), lines });
   function risk(b, h) {
     if (TK || mod === 'incele' || !N || !$('#cari').value || !T.param || !T.param('risk.siparis')) return null;
     const r = N.risk($('#cari').value); if (!r.limit || r.limit.davranis === 'Kontrol etme') return null;
@@ -183,6 +187,8 @@
   if (TK) { $('#gecerGun').addEventListener('input', () => { const g = parseInt($('#gecerGun').value, 10); if (g >= 0 && $('#tarih').value) $('#gecer').value = gunEkle($('#tarih').value, g); }); $('#gecer').addEventListener('change', () => { $('#gecerGun').value = $('#gecer').value && $('#tarih').value ? gunFark($('#tarih').value, $('#gecer').value) : ''; }); }
   $('#page').addEventListener('input', (e) => { if (!e.target.dataset.f && e.target.dataset.isk === undefined && e.target.id !== 'altIsk') e.target.classList.remove('is-invalid'); });
 
+  if (!TK) $('#karsiNo').addEventListener('change', () => { const n = $('#karsiNo').value.trim(), y = n && SP.load().find((x) => x.karsiNo === n && x.cari === $('#cari').value && (!rec || x.id !== rec.id)); if (y) toast(`Bu müşterinin ${n} numaralı siparişi zaten var: ${y.no}`, 'error'); });
+
   /* ---------- Kaydet ---------- */
   const ALAN = ['cari', 'hareket', 'tarih', 'para', 'kurSec', 'teslim', 'sevkTar', 'odemePlan', 'odemeSekli', 'teslimSekli', 'temsilci', 'depo', 'acik', 'sevkCari', 'sevkIl', 'sevkIlce', 'nakliye', 'nakliyeci', 'fatIl', 'fatIlce', 'yetkili', 'yetMail', 'yetTel', 'not', 'banka', 'bankaRef', 'muhabir', 'muhabirRef', ...(TK ? ['gecer'] : ['karsiNo', 'karsiTar', 'istek'])];
   const AK = { sevkAdres: 'sevkAdres', fatAdres: 'fatAdres' };
@@ -200,7 +206,7 @@
     for (const l of L) { const i = lines.indexOf(l), nr = (i + 1) * 10; if (!l.code) return hata(`#kalem [data-lk="kod"][data-i="${i}"]`, `${nr}. satırda ürün seçin`); if (!(l.qty > 0)) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${nr}. satırda miktar girin`); if (!(l.price > 0)) return hata(`#kalem [data-f="price"][data-i="${i}"]`, `${nr}. satırda fiyat girin`); if (mod !== 'kopya' && l.sevk && l.qty < l.sevk) return hata(`#kalem [data-f="qty"][data-i="${i}"]`, `${l.name}: ${adet(l.sevk)} ${l.unit} sevk edildi; miktar bunun altına inemez`); }
     const bz = $$('#page .is-invalid')[0]; if (bz) return hata('#' + (bz.id || 'page'), 'Hatalı alanları düzeltin');
     const { b, rk } = hesapla(); if (rk && rk.davranis === 'Engelle') { sekme($('#t-genel')); $('#risk').scrollIntoView({ block: 'center' }); toast('Risk limiti aşıldığı için kaydedilemez', 'error'); return false; }
-    const x = { ...v, vade: vd === '' ? 0 : +vd, kur: b.para === 'TRY' ? 1 : b.kur, kdvDahil: b.kdvDahil, iskler: b.iskler, altIsk: b.altIsk, lines: L.map(({ _oto, _liste, ...l }) => ({ ...l, sevk: l.sevk || 0 })) };
+    const x = { ...v, vade: vd === '' ? 0 : +vd, kur: b.para === 'TRY' ? 1 : b.kur, kdvDahil: b.kdvDahil, iskler: b.iskler, iskKod: iskler.filter(Boolean), altIsk: b.altIsk, altIskKod: $('#altIsk').value, lines: L.map(({ _oto, _liste, ...l }) => ({ ...l, sevk: l.sevk || 0 })) };
     Object.entries(AK).forEach(([k, id]) => { x[k] = [1, 2, 3].map((n) => $(`#${id}${n}`).value.trim()).filter(Boolean); });
     let y; const duz = mod === 'duzelt', rev = duz && qs.get('rev');
     if (duz) y = D.guncelle(rec.id, (k) => { if (rev) { const g = SP.hesap(k); (k.gecmis = k.gecmis || []).push({ rev: k.rev || 0, tarih: k.revTar || k.tarih, genel: g.genel, para: k.para }); k.rev = (k.rev || 0) + 1; k.revTar = today(); } Object.assign(k, x); if (!TK) SP.durumla(k); });
@@ -255,14 +261,16 @@
     if (TK && !r) $('#gecer').value = gunEkle(today(), 15);
     $('#depo').value = b.depo || (b.lines[0] && b.lines[0].depot) || 'DP001'; depo0 = $('#depo').value; $('#kurSec').value = b.kurSec || 'sevk'; $('#temsilci').value = b.temsilci || 'CURGEN'; $('#vade').value = b.vade ?? 30;
     lk.setById('cari', b.cari || ''); lk.setById('sevkCari', b.sevkCari || '');
-    $('#no').value = rec ? rec.no : ''; $('#kur').value = fmt6.format(kop ? KUR[b.para] || 1 : b.kur || 1); $('#kdvDahil').checked = !!b.kdvDahil; $('#altIsk').value = b.altIsk ? adet(b.altIsk) : '';
+    $('#no').value = rec ? rec.no : ''; $('#kur').value = fmt6.format(kop ? KUR[b.para] || 1 : b.kur || 1); $('#kdvDahil').checked = !!b.kdvDahil; const ak = b.altIskKod || (b.altIsk ? iskKodlar([], [b.altIsk])[0] : ''); $('#altIsk').innerHTML = iskSec(ak);
     if (TK) $('#gecerGun').value = $('#gecer').value ? gunFark($('#tarih').value, $('#gecer').value) : '';
     Object.entries(AK).forEach(([k, id]) => [1, 2, 3].forEach((n) => { $(`#${id}${n}`).value = (b[k] || [])[n - 1] || ''; }));
-    iskler = b.iskler && b.iskler.length ? b.iskler.map(adet) : [''];
+    iskler = iskKodlar(b.iskKod, b.iskler); if (!iskler.length) iskler = [''];
     lines = b.lines.map((l) => { const y = { ...l }; if (kop) ['sevk', 'kapali', 'neden', 'teklif'].forEach((k) => delete y[k]); return y; });
     const sv = sevkVar();
     $$('#page input, #page textarea').forEach((e) => { if (e.type === 'checkbox') e.disabled = inc; else if (e.tabIndex !== -1) e.readOnly = inc; }); $$('#page .form-flow select, #page [data-lk-btn]').forEach((e) => { e.disabled = inc; });
     $('#kur').readOnly = inc || b.para === 'TRY'; $('#kurSec').closest('.frow').hidden = b.para === 'TRY'; $('#btnSatir').hidden = inc;
+    // Belge tarihi kayıttan sonra değişmez
+    if (rec && !inc) { $('#tarih').readOnly = true; $('#tarih').title = 'Belge tarihi kayıttan sonra değişmez'; }
     // Sevk başladıysa müşteri ve para birimi değişmez
     if (sv && !inc) { $('#cari').readOnly = true; $('#cari').parentElement.querySelector('button').disabled = true; $('#para').disabled = true; $('#kdvDahil').disabled = true; ['#cari', '#para'].forEach((s) => { $(s).title = 'Sevk edilmiş siparişte değişmez'; }); }
     cizIsk(); cizKalem(); if (!lines.length && !inc) satirEkle(false);

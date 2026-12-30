@@ -7,6 +7,7 @@
    ========================================================= */
 (() => {
   const MENU = [
+    { t: 'Genel Bakış', ic: 'home', href: 'genel-bakis.html' },
     { t: 'Hızlı Bilgi İzleme', ic: 'chart', items: [
       { t: 'Cari İzleme', href: 'cari-izleme.html' },
       { t: 'Kasa İzleme', href: 'kasa-izleme.html' },
@@ -569,6 +570,7 @@
       const title = esc(g.t);
       if (!g.items) {
         if (query && !matches(g)) return '';
+        if (g.href) { const cur = isCur(g); return `<li class="side-group side-group--tek${cur ? ' has-active' : ''}"><a href="${g.href}" class="side-top" title="${title}"${cur ? ' aria-current="page"' : ''}><svg class="ic"><use href="#i-${g.ic}"/></svg><span>${query ? mark(g.t) : title}</span></a></li>`; }
         return `<li><a href="#" class="side-top" title="${title}" data-soon="${title}"><svg class="ic"><use href="#i-${g.ic}"/></svg><span>${query ? mark(g.t) : title}</span></a></li>`;
       }
       let kids = g.items;
