@@ -57,7 +57,7 @@
   }
   const DEPO = { fatura: F, irsaliye: I, mustahsil: window.MUSTAHSIL, smm: window.SMM };
   // Belgeyi karşı taraf düzenliyorsa Alış: satış iadesinde faturayı müşteri, alış iadesinde biz keseriz
-  const yon = (h) => (h !== 'FTA-204' && /^(FTA|IRS-201|FTS-105)/.test(h) ? 'Alış' : 'Satış');
+  const yon = (h) => (!/^FTA-204/.test(h) && /^(FTA|IRS-201|FTS-105)/.test(h) ? 'Alış' : 'Satış');
   // Hazır → Gönderildi (irsaliyede Onay Bekliyor) → Onaylandı; Hatalı belge yenilenip Hazır'a döner
   function durum(tur, r) {
     const m = meta(tur, r.id);

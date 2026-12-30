@@ -307,6 +307,7 @@
     const kur = parseNum($('#kur').value);
     if (!(kur > 0)) { $('#kur').classList.add('is-invalid'); return toast('Kur sıfırdan büyük olmalı', 'error'); }
     const tarih = $('#belgeTarihi').value;
+    const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', tarih); if (tk) { $('#belgeTarihi').classList.add('is-invalid'); return toast(tk, 'error'); }
     if (tarih > today()) { $('#belgeTarihi').classList.add('is-invalid'); return toast('Belge tarihi bugünden sonra olamaz', 'error'); }
     const s = secili(), bozuk = s.filter(hata);
     if (bozuk.length) { odak(bozuk[0].id, 'tc'); return toast(`${bozuk.length} satırda eksik var; düzeltin ya da seçimini kaldırın`, 'error'); }

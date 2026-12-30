@@ -173,6 +173,7 @@
     req.forEach(([s]) => $(s).classList.toggle('is-invalid', !$(s).value.trim()));
     if (miss.length) { $(miss[0][0]).focus(); toast('Zorunlu alanları doldurun: ' + miss.map((m) => m[1]).join(', '), 'error'); return false; }
     if ($$('#viewForm [data-lk].is-invalid, #viewForm .input.is-invalid').length) { toast('Hatalı alanları düzeltin', 'error'); return false; }
+    const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', $('#tarih').value); if (tk) { $('#tarih').classList.add('is-invalid'); toast(tk, 'error'); return false; }
     if ($('#tarih').value > today()) { $('#tarih').classList.add('is-invalid'); toast('Belge tarihi bugünden sonra olamaz', 'error'); return false; }
     const kur = parseNum($('#kur').value);
     if (!(kur > 0)) { $('#kur').classList.add('is-invalid'); toast('Kur sıfırdan büyük olmalı', 'error'); return false; }
@@ -191,6 +192,7 @@
     return true;
   }
   function nextNo(year) {
+    const T = window.TANIM, t = today(); if (T && T.numara) { const n = T.numara('SM Makbuzu', 'SMM', t.startsWith(year) ? t : `${year}-12-31`, list.map((x) => x.no)); if (n) return n; }
     const max = list.filter((x) => x.no.startsWith('SMM' + year)).reduce((m, x) => Math.max(m, +x.no.slice(7) || 0), 0);
     return `SMM${year}${String(max + 1).padStart(9, '0')}`;
   }

@@ -42,13 +42,20 @@
   ];
 
   const HAREKET = {
-    'FTS-101': 'Satış Faturası', 'FTS-101-01': 'Satış Faturası (İhracat Kayıtlı)', 'FTS-102': 'İnternet Satış Faturası',
+    'FTS-101': 'Satış Faturası', 'FTS-101-01': 'Satış Faturası (İhracat Kayıtlı)', 'FTS-101-02': 'İhracat Faturası', 'FTS-101-03': 'Bedelsiz Satış Faturası', 'FTS-102': 'İnternet Satış Faturası',
     'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-105': 'Satış İade Faturası', 'FTS-106': 'Satış Fiyat Farkı', 'FTS-107': 'Perakende Satış Faturası', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
     'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)', 'FTA-203': 'Gider Pusulası', 'FTA-204': 'Alış İade Faturası', 'FTA-206': 'Alış Fiyat Farkı',
   };
   const tipOf = (hareket) => (String(hareket).startsWith('FTA') ? 'Alış' : 'Satış');
   // İade faturaları stoğu ve cariyi ters yönde etkiler; toplamlarda eksi görünür
-  const iade = (hareket) => ['FTS-105', 'FTA-204'].includes(hareket);
+  // Alt kodlar (ör. FTS-105-01) da iadedir
+  const iade = (hareket) => /^(FTS-105|FTA-204)(-|$)/.test(hareket);
+  // Hareket kodu tanımı: fatura tipi, ters kod, bedelsiz. Tanımda boşsa kodun kendi varsayılanı
+  const FTIP = { 'FTS-101-01': 'İhraç Kayıtlı', 'FTS-101-02': 'İhracat', 'FTS-103': 'Vade Farkı', 'FTS-104': 'Kur Farkı', 'FTS-106': 'Fiyat Farkı', 'FTA-206': 'Fiyat Farkı' };
+  function kod(h) {
+    const T = window.TANIM, r = (T && T.load('hareketKod').find((x) => x.modul === 'Fatura' && x.kod === h)) || {}, ftip = r.ftip || FTIP[h] || FTIP[String(h).slice(0, 7)] || 'Normal';
+    return { ftip, fark: /Farkı$/.test(ftip), bedelsiz: r.bedelsiz ?? h === 'FTS-101-03', ters: iade(h) ? '' : r.ters || (tipOf(h) === 'Alış' ? 'FTA-204' : 'FTS-105') };
+  }
   const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {};
   const KDV = 0.2;
 
@@ -92,5 +99,5 @@
     return r;
   }
 
-  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, iade, HAREKET, CARI, KDV, KEY };
+  window.FATURA = { sil, load, save, add, net, total, nextNo, nextId, tipOf, iade, kod, HAREKET, CARI, KDV, KEY };
 })();

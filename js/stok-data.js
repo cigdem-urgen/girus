@@ -34,7 +34,7 @@
   }
   // [stok, depo, miktar]: yıl başı devri
   const ACILIS = [['KOL-00000000001', 'DP001', 620], ['KOL-00000000002', 'DP001', 540], ['BLZ-002', 'DP001', 40], ['BLZ-002', 'DP002', 180], ['YZK-010', 'DP002', 260], ['KUP-005', 'DP001', 410], ['SET-001', 'DP001', 240], ['HLH-012', 'DP002', 150], ['BRS-003', 'DP002', 90], ['BRS-003', 'DP001', 0], ['KOL-00000000001', 'DP002', 60]];
-  const giris = (h) => h === 'IRS-201' || h === 'IRS-105' || h === 'FTS-105' || (h.startsWith('FTA') && h !== 'FTA-204');
+  const giris = (h) => /^(IRS-201|IRS-105|FTS-105)/.test(h) || (h.startsWith('FTA') && !h.startsWith('FTA-204'));
   // Tarih sırasında bütün hareketler; irsaliyeli fatura ikinci kez sayılmaz
   function hareketler(haric = {}) {
     const y = String(new Date().getFullYear()), var1 = (c) => KART.some((k) => k.v === c), h = ACILIS.filter((a) => a[2]).map(([code, depot, qty], i) => ({ id: 'A' + i, tarih: y + '-01-01', no: 'DEVİR', kaynak: 'Devir', yon: 'Giriş', code, depot, qty, price: KART.find((k) => k.v === code).maliyet, para: 'TRY', kur: 1, cari: '', isyeri: 'ZDTEST' }));

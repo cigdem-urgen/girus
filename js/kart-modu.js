@@ -70,7 +70,7 @@
   }
   const ISLEM = {
     kaydet: () => kaydet(), kapat: () => kaydet('kapat'), yeniKaydet: () => kaydet('yeni'), vazgec, sil, liste: listeye,
-    duzelt: () => git(adres(o.id), true), kopya: () => git(`${o.form}?kopya=${o.id}`), yeni: () => git(`${o.form}?yeni`), ek: () => git(o.ek.git),
+    duzelt: () => git(adres(o.id), true), kopya: () => git(`${o.form}?kopya=${o.id}`), yeni: () => git(`${o.form}?yeni`), ek: () => git(o.ek.git), ek2: () => git(o.ek2.git),
     geri: () => komsu(-1), ileri: () => komsu(1),
   };
   // Önceki/sonraki kayıt listedeki sırayı izler
@@ -91,7 +91,7 @@
     orta.innerHTML = inc
       ? `${l.length > 1 && i >= 0 ? `<div class="km-gez" role="group" aria-label="Kayıtlar arasında gezin">${dugme('geri', 'Önceki kayıt', 'chevron-left', { simge: true, kapali: i <= 0, cls: 'btn--icon' })}<span>${i + 1} / ${l.length}</span>${dugme('ileri', 'Sonraki kayıt', 'chevron-right', { simge: true, kapali: i >= l.length - 1, cls: 'btn--icon' })}</div>` : ''}
          ${dugme('liste', 'Listeye Dön', 'list', { simge: dar, cls: dar ? 'btn--icon' : '' })}${dugme('kopya', 'Kopyala', 'copy', { simge: dar, cls: dar ? 'btn--icon' : '' })}
-         ${o.kilit && o.ek ? dugme('ek', o.ek.ad, o.ek.ikon) : ''}${dugme('duzelt', 'Düzelt', 'duzelt', { cls: 'btn--primary', kapali: !!o.kilit, ipucu: o.kilit || 'Kaydı düzenlemeye aç' })}`
+         ${o.ek2 ? dugme('ek2', o.ek2.ad, o.ek2.ikon, { simge: dar, cls: dar ? 'btn--icon' : '' }) : ''}${o.kilit && o.ek ? dugme('ek', o.ek.ad, o.ek.ikon) : ''}${dugme('duzelt', 'Düzelt', 'duzelt', { cls: 'btn--primary', kapali: !!o.kilit, ipucu: o.kilit || 'Kaydı düzenlemeye aç' })}`
       : `${dugme('vazgec', 'Vazgeç', 'x', { ipucu: 'Kaydetmeden çık (Esc)' })}<div class="km-kaydet"><button class="btn btn--primary" type="button" data-km="kaydet" title="Kaydet ve bu kayıtta kal (F6)">${ic('save')}<span>Kaydet</span></button><div class="dropdown"><button class="btn btn--primary btn--icon" type="button" data-dropdown aria-haspopup="menu" aria-expanded="false" aria-label="Diğer kaydetme seçenekleri">${ic('chevron-down', 'ic--sm')}</button><div class="menu menu--right" role="menu">${satir('kaydet', 'Kaydet', 'save', { tus: 'F6' })}${satir('kapat', 'Kaydet ve kapat', 'check', { tus: 'F2' })}${satir('yeniKaydet', 'Kaydet ve yeni', 'plus', { tus: 'F4' })}</div></div></div>`;
     A.appendChild(orta);
     // Kayda ait seyrek işlemler "…" menüsünün başında durur

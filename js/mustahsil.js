@@ -180,6 +180,7 @@
     req.forEach(([s]) => $(s).classList.toggle('is-invalid', !$(s).value.trim()));
     if (miss.length) { $(miss[0][0]).focus(); toast('Zorunlu alanları doldurun: ' + miss.map((m) => m[1]).join(', '), 'error'); return false; }
     if ($$('#viewForm [data-lk].is-invalid, #viewForm .input.is-invalid').length) { toast('Hatalı alanları düzeltin', 'error'); return false; }
+    const tk = window.TANIM && window.TANIM.tarihKural && window.TANIM.tarihKural('Fatura', $('#tarih').value); if (tk) { $('#tarih').classList.add('is-invalid'); toast(tk, 'error'); return false; }
     if ($('#tarih').value > today()) { $('#tarih').classList.add('is-invalid'); toast('Belge tarihi bugünden sonra olamaz', 'error'); return false; }
     const kur = parseNum($('#kur').value);
     if (!(kur > 0)) { $('#kur').classList.add('is-invalid'); toast('Kur sıfırdan büyük olmalı', 'error'); return false; }

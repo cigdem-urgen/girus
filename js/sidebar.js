@@ -498,6 +498,42 @@
   const toggle = document.getElementById('sidebarToggle');
   if (!app || !nav || !menu) return;
 
+  /* ---------- Yetki profili ----------
+     Seviyeler sistem-data.js'te hesaplanır ve burada saklı kopyadan uygulanır: menü ilk çizimde doğru gelir.
+     Yok: menüde görünmez, sayfa açılmaz · Görüntüle: kayıt düğmeleri gizlenir, kayıt yazılmaz · Düzenle: silme yok */
+  const KEY_YETKI = 'girus.yetkiM.v1', oku0 = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const USTM = { 'Hızlı Bilgi İzleme': 'Raporlar', 'Stok Yönetimi': 'Stok', 'İrsaliye-Fatura Yönetimi': 'İrsaliye / Fatura', 'Satınalma Sipariş Yönetimi': 'Satınalma', 'Satış Siparişi Yönetimi': 'Satış', 'Finans Yönetimi': 'Finans', 'Muhasebe Yönetimi': 'Muhasebe', 'Dış Ticaret Yönetimi': 'Satış', 'Sabit Kıymet Yönetimi': 'Muhasebe', 'Genel Sistem Tanımları': 'Sistem' };
+  let yetki = oku0(KEY_YETKI, {});
+  const seviye = (m) => (m && yetki[m]) || 'Tam yetki';
+  const modulBul = (it, m) => ((it.href && !it.fav && (it.href === sayfa0 || (it.also || []).includes(sayfa0))) ? m : (it.items || []).reduce((o, x) => o || modulBul(x, /^Rapor/.test(it.t) && m !== 'Sistem' ? 'Raporlar' : m), ''));
+  const sayfa0 = location.pathname.split('/').pop() || 'index.html', MODULUM = MENU.reduce((o, g) => o || modulBul(g, USTM[g.t] || ''), '');
+  const suzM = (l, m) => l.map((it) => { const mm = /^Rapor/.test(it.t) && it.items && m !== 'Sistem' ? 'Raporlar' : m; if (it.items) { const k = suzM(it.items, mm); return k.length ? { ...it, items: k } : null; } return seviye(mm) === 'Yok' ? null : it; }).filter(Boolean);
+  const menuGor = () => MENU.map((g) => (USTM[g.t] && g.items ? (([x]) => x || null)(suzM([g], USTM[g.t])) : g)).filter(Boolean);
+  // Kayıt değiştiren düğmeler
+  const YAZ = /^(yeni|düzelt|düzenle|kaydet|sil|kopyala|pasife|aktifleştir|gönder|reddet|red|kabul|iptal|ciro|teminata|doldur|bankaya|tahsil|öde|ödendi|ödeme|tahsilat|virman|mahsup|onayla|kilitle|planla|tamamla|dönüştür|maliyetlendir|gerçekleştir|değiştir|karşılıksız|revize|üret|eşle)(\s|$)|\s(oluştur|sil|kaydet|gönder|ekle|ver|ata|gir|eşle|onayla|düzelt|değiştir|güncelle|kaldır|kapat|yansıt|kopyala|işle|al|yap|aç|çevir|iste|karşıla|kur|tanıt|et)$|kaydet|mahsup fişi$/;
+  const GUVENLI = /^(kapat|tümünü aç|ana hesaplara kapat|listeyi kopyala|filtre|sütun|aramayı|fişi aç|siparişi aç|seri bilgilerini aç|takip et|devam et|sık kullan|listeden çıkar|gösterge|şifre|seçimi kaldır|kaydetmeden|menüyü|detayı|takvimi|seçilenleri yazdır)/, SILME = /^(sil|(seçilenleri|kayıtları|kaydı|fişi|numaraları|seçili serileri|tüm serileri) sil)$/;
+  const yaziOf = (b) => ((b.innerText || '').trim() || b.getAttribute('aria-label') || '').toLocaleLowerCase('tr-TR').replace(/[\d().…]+/g, '').replace(/\s+/g, ' ').trim();
+  const yasak = (b) => { if (b.matches('[role="tab"],[role="option"],th *,[data-hazir],[data-yetki-serbest]') || b.closest('.sidebar, .topbar, .yetki-serit')) return false; const y = yaziOf(b), s = seviye(MODULUM); return !!y && !GUVENLI.test(y) && (s === 'Görüntüle' ? YAZ.test(y) : s === 'Düzenle' && SILME.test(y)); };
+  const isaretle = () => document.querySelectorAll('.page button, .page a.btn, .drawer button, .menu button, [role="dialog"] button').forEach((b) => { const y = yasak(b); if (y !== b.hasAttribute('data-yetkisiz')) b.toggleAttribute('data-yetkisiz', y); });
+  const YENI_FORM = /^(index|irsaliye-giris)\.html$|-karti\.html$/;
+  let bekci = null, sonTik = 0;
+  function yetkiUygula() {
+    const s = seviye(MODULUM), q = new URLSearchParams(location.search), kok = document.documentElement, yeniF = s === 'Görüntüle' && (['yeni', 'kopya', 'irsaliye', 'siparis'].some((k) => q.has(k)) || (YENI_FORM.test(sayfa0) && !q.get('id')));
+    if (s === 'Görüntüle' && YENI_FORM.test(sayfa0) && q.get('id') && !q.has('kopya') && q.get('mod') !== 'incele') { q.set('mod', 'incele'); location.replace(`${sayfa0}?${q}`); return; }
+    const kapali = s === 'Yok' || yeniF; kok.classList.toggle('yetki-yok', kapali); const eski = document.querySelector('.yetki-kart'); if (eski) eski.remove(); const alan = document.getElementById('page') || document.querySelector('.page');
+    if (kapali && alan) alan.insertAdjacentHTML('afterend', `<section class="yetki-kart card" role="alert"><h1>${s === 'Yok' ? 'Bu ekranı açma yetkiniz yok' : 'Yeni kayıt açma yetkiniz yok'}</h1><p>${esc(yetki._ad || '')} profilinde ${esc(MODULUM)} modülü ${s === 'Yok' ? 'kapalı' : 'yalnız görüntülenebilir'}. Yetki Profilleri ekranından değiştirilebilir.</p><a class="btn btn--primary" href="genel-bakis.html">Genel Bakış’a dön</a></section>`);
+    if (!bekci && (s === 'Görüntüle' || s === 'Düzenle')) { let p = 0; bekci = new MutationObserver(() => { if (!p) p = requestAnimationFrame(() => { p = 0; isaretle(); }); }); bekci.observe(document.body, { childList: true, subtree: true, characterData: true }); } if (bekci) isaretle();
+    const sr = document.querySelector('.yetki-serit'); if (sr) sr.remove();
+    if (yetki._dene) { document.body.insertAdjacentHTML('beforeend', `<div class="yetki-serit" role="status"><span><b>${esc(yetki._ad)}</b> profiliyle bakıyorsunuz</span><button type="button" class="btn btn--sm">Kendi profilime dön</button></div>`); document.querySelector('.yetki-serit button').addEventListener('click', () => { localStorage.removeItem('girus.profilDene'); localStorage.removeItem(KEY_YETKI); location.reload(); }); }
+  }
+  const uyar = () => toast(`Bu modülde yalnız görüntüleme yetkiniz var (${yetki._ad || 'profil'})`);
+  document.addEventListener('click', (e) => { sonTik = Date.now(); const b = e.target.closest && e.target.closest('button, a.btn'); if (b && seviye(MODULUM) !== 'Tam yetki' && yasak(b)) { e.preventDefault(); e.stopImmediatePropagation(); uyar(); } }, true);
+  // Son güvence: yalnız görüntüleme yetkisinde kayıt verisi yazılmaz; ekran tercihleri yazılabilir
+  const TERCIH = /^girus\.(nav|sekme|sira|kolon|lineCols|planAcik|genelBakis|favori|etiketAyar|yetkiM|profilDene|raporSablon|matbuHiza|kullaniciSorgu)/, yazE = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (this === localStorage && seviye(MODULUM) === 'Görüntüle' && /^girus\./.test(k) && !TERCIH.test(k)) { if (Date.now() - sonTik < 1500) setTimeout(uyar, 80); return; } yazE.call(this, k, v); };
+  window.YETKI = { uygula(y) { const a = JSON.stringify(y), f = a !== JSON.stringify(yetki); if (f) { yetki = y; try { yazE.call(localStorage, KEY_YETKI, a); } catch (e) { /* yoksay */ } render(); yetkiUygula(); } }, seviye, modul: MODULUM };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', yetkiUygula); else setTimeout(yetkiUygula, 0);
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const norm = (s) => String(s).toLocaleLowerCase('tr-TR');
   const page = location.pathname.split('/').pop() || 'index.html';
@@ -561,7 +597,7 @@
   const uyan = (it) => matches(it) || (it.items || []).some(uyan);
 
   function render() {
-    const html = MENU.map(ciz1).join('');
+    const html = menuGor().map(ciz1).join('');
     menu.innerHTML = html || '<li class="side-empty side-empty--search">Eşleşen menü yok</li>';
   }
   function ciz1(g) {

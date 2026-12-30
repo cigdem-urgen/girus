@@ -63,6 +63,7 @@
     return kod;
   }
   function nextNo(list, year) {
+    const T = window.TANIM, t = window.ORTAK ? window.ORTAK.today() : ''; if (T && T.numara && t) { const n = T.numara('Müstahsil Makbuzu', 'MSB', t.startsWith(year) ? t : `${year}-12-31`, list.map((x) => x.no)); if (n) return n; }
     const max = list.filter((x) => x.no.startsWith('MSB' + year)).reduce((m, x) => Math.max(m, +x.no.slice(7) || 0), 0);
     return `MSB${year}${String(max + 1).padStart(9, '0')}`;
   }

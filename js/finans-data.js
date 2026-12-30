@@ -176,7 +176,8 @@
      iskonto → İskonto Entegrasyon (tanımlıysa ayrı satır) · yuvarlama → Muhasebe Entegrasyon (hareket kodundan) */
   function entegre() {
     const yk = (d) => T.load(d).filter((x) => x.aktif !== false), ES = yk('entStok'), EV = yk('entVergi'), EI = yk('entIskonto'), EM = yk('entMuh'), VR = yk('vergi'), HK = yk('hareketKod').filter((x) => x.modul === 'Fatura'), SB = yk('acikSablon'), st = new Map(T.load('stok').map((x) => [x.kod, x])), hz = new Map(T.load('hizmet').map((x) => [x.kod, x])), planda = new Set(PLAN.map((p) => p.kod));
-    const hk = (r) => HK.find((x) => x.kod === r.hareket) || {}, ent = (l, r) => { const k = st.get(l.code); return k ? ES.find((x) => x.tur === 'Stok' && x.kod === (k.entS || (r.para !== 'TRY' ? 'IHR' : 'TM'))) : null; };
+    const ihr = (r) => !!F.kod && F.kod(r.hareket).ftip === 'İhracat';
+    const hk = (r) => HK.find((x) => x.kod === r.hareket) || {}, ent = (l, r) => { const k = st.get(l.code); return k ? ES.find((x) => x.tur === 'Stok' && x.kod === (k.entS || (r.para !== 'TRY' || ihr(r) ? 'IHR' : 'TM'))) : null; };
     const malHesap = (l, yon, r) => {
       const k = st.get(l.code), h = !k && hz.get(l.code), e = ent(l, r) || {}, sat = yon.startsWith('satis'); if (!sat && planda.has(l.code)) return l.code; if (sat && planda.has(l.code) && /^6/.test(l.code)) return l.code;
       if (yon === 'alis') return (k && k.ent) || e.alis || (h && h.ent && !/^6/.test(h.ent) ? h.ent : '') || '153 01 001'; if (yon === 'alisIade') return e.alisIade || (k && k.ent) || '153 01 001'; if (yon === 'satisIade') return e.satisIade || '610 01 001';
