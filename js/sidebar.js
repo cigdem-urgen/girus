@@ -168,7 +168,7 @@
         { t: 'Talep Form Kapama', href: 'talep-form-kapama.html' },
       ] },
       { t: 'Teklif Yönetimi', items: [
-        { t: 'Satınalma Teklifleri', href: 'alis-teklif.html' },
+        { t: 'Satınalma Teklifleri', href: 'alis-teklif.html', also: ['alis-teklif-karti.html'] },
         { t: 'Talepten Teklif Oluşturma', href: 'talepten-teklif.html' },
         { t: 'Teklif Değerlendirme / Sipariş Oluşturma', href: 'teklif-degerlendirme.html' },
         { t: 'Satınalma Teklif Kapama', href: 'alis-teklif-kapama.html' },
@@ -176,7 +176,7 @@
         { t: 'Matbuu Teklif Dökümü', href: 'matbuu-teklif.html' },
       ] },
       { t: 'Satınalma Siparişleri', items: [
-        { t: 'Satınalma Siparişleri', href: 'alis-siparis.html' },
+        { t: 'Satınalma Siparişleri', href: 'alis-siparis.html', also: ['alis-siparis-karti.html'] },
         { t: 'Satınalma Siparişi Kapama', href: 'alis-siparis-kapama.html' },
         { t: 'Matbuu Sipariş Dökümü', href: 'matbuu-siparis.html' },
       ] },

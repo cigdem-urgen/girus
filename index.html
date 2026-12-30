@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20270112b">
+  <link rel="stylesheet" href="css/styles.css?v=20270113a">
 </head>
 <body>
 
@@ -68,7 +68,7 @@
       <svg class="ic"><use href="#i-chevrons-left"/></svg>
     </button>
   </nav>
-  <script src="js/sidebar.js?v=20270112a"></script>
+  <script src="js/sidebar.js?v=20270113a"></script>
   <script src="js/sekme-hatirla.js?v=20270109c"></script>
 
   <div class="main">
@@ -199,7 +199,7 @@
                 <label class="form__label is-required" for="hareketKodu">Hareket Kodu</label>
                 <div class="form__fields">
                   <div class="input-group">
-                    <input class="input req" id="hareketKodu" type="text" value="SAT" required>
+                    <input class="input req" id="hareketKodu" type="text" value="FTS-101" required>
                     <button type="button" class="input-group__btn" aria-label="Hareket kodu seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button>
                   </div>
                   <input class="input" id="hareketAdi" type="text" value="Satış Faturası" readonly aria-label="Hareket Adı">
@@ -248,7 +248,7 @@
                     <option>Cari</option><option>Banka</option><option>Kasa</option>
                   </select></div>
                   <div class="input-group">
-                    <input class="input req" id="hesapKodu" type="text" value="CR0001" required>
+                    <input class="input req" id="hesapKodu" type="text" value="" required>
                     <button type="button" class="input-group__btn" aria-label="Cari seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button>
                   </div>
                 </div>
@@ -256,14 +256,14 @@
               <div class="frow">
                 <label class="form__label" for="cariAdi">Cari Adı</label>
                 <div class="form__fields form__fields--1">
-                  <input class="input" id="cariAdi" type="text" value="ABC Ltd. Şti." readonly>
+                  <input class="input" id="cariAdi" type="text" value="" readonly>
                 </div>
               </div>
               <div class="frow">
                 <label class="form__label" for="vergiNo">Vergi No / Dairesi</label>
                 <div class="form__fields">
-                  <input class="input" id="vergiNo" type="text" value="1234567890" inputmode="numeric">
-                  <input class="input" id="vergiDairesi" type="text" value="Kadıköy" aria-label="Vergi Dairesi">
+                  <input class="input" id="vergiNo" type="text" value="" inputmode="numeric">
+                  <input class="input" id="vergiDairesi" type="text" value="" aria-label="Vergi Dairesi">
                 </div>
               </div>
               <div class="frow">
@@ -323,6 +323,10 @@
                   </select></div>
                   <input class="input num" id="kur" type="text" value="1,000000" inputmode="decimal" aria-label="Kur">
                 </div>
+              </div>
+              <div class="frow" id="farkParaSatir" hidden>
+                <label class="form__label is-required" for="farkPara">Kur Farkı Para Birimi</label>
+                <div class="form__fields form__fields--1"><div class="select"><select id="farkPara"><option value="">Seçin</option><option>USD</option><option>EUR</option></select></div></div>
               </div>
               <div class="frow frow--switch">
                 <div class="form__switch">
@@ -473,7 +477,7 @@
                 <label class="field">
                   <span class="field__label">Açıklama1</span>
                   <span class="textarea">
-                    <textarea maxlength="150" rows="2" data-share="aciklama">2026 yılı ofis mobilyası alımı.</textarea>
+                    <textarea maxlength="150" rows="2" data-share="aciklama"></textarea>
                     <span class="textarea__count">0/250</span>
                   </span>
                 </label>
@@ -528,30 +532,30 @@
 
               <label class="form__label" for="sevkCari">Sevk Cari Kodu</label>
               <div class="form__fields form__fields--1">
-                <div class="input-group"><input class="input" id="sevkCari" type="text" value="CR0001" data-sync="cari"><button type="button" class="input-group__btn" aria-label="Sevk cari seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="sevkCari" type="text" value="" data-sync="cari"><button type="button" class="input-group__btn" aria-label="Sevk cari seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="sevkAdresTipi">Sevk Adres Tipi</label>
               <div class="form__fields form__fields--1">
-                <div class="input-group"><input class="input" id="sevkAdresTipi" type="text" value="MERKEZ"><button type="button" class="input-group__btn" aria-label="Sevk adres tipi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="sevkAdresTipi" type="text" value=""><button type="button" class="input-group__btn" aria-label="Sevk adres tipi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label form__label--adres" for="sevkAdres1">Sevk Adresi</label>
-              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="sevkAdres1" type="text" value="Caferağa Mah. Moda Cad. No:12" data-addr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres2" type="text" data-addr="adres2" aria-label="Sevk Adresi 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres3" type="text" data-addr="adres3" aria-label="Sevk Adresi 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
+              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="sevkAdres1" type="text" value="" data-addr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres2" type="text" data-addr="adres2" aria-label="Sevk Adresi 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="sevkAdres3" type="text" data-addr="adres3" aria-label="Sevk Adresi 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Sevk Adresi 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
 
               <label class="form__label" for="sevkUlke">Sevk Ülkesi</label>
               <div class="form__fields form__fields--1">
-                <div class="input-group"><input class="input" id="sevkUlke" type="text" value="Türkiye" data-addr="ulke"><button type="button" class="input-group__btn" aria-label="Sevk ülkesi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="sevkUlke" type="text" value="" data-addr="ulke"><button type="button" class="input-group__btn" aria-label="Sevk ülkesi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="sevkIl">Sevk İli / İlçesi</label>
               <div class="form__fields">
-                <div class="input-group"><input class="input" id="sevkIl" type="text" value="İstanbul" data-addr="il"><button type="button" class="input-group__btn" aria-label="Sevk ili seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
-                <div class="input-group"><input class="input" id="sevkIlce" type="text" value="Kadıköy" data-addr="ilce" aria-label="Sevk İlçesi"><button type="button" class="input-group__btn" aria-label="Sevk ilçesi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="sevkIl" type="text" value="" data-addr="il"><button type="button" class="input-group__btn" aria-label="Sevk ili seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="sevkIlce" type="text" value="" data-addr="ilce" aria-label="Sevk İlçesi"><button type="button" class="input-group__btn" aria-label="Sevk ilçesi seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="sevkPosta">Sevk Posta Kodu</label>
-              <div class="form__fields form__fields--half"><input class="input" id="sevkPosta" type="text" value="34710" inputmode="numeric" data-addr="posta"></div>
+              <div class="form__fields form__fields--half"><input class="input" id="sevkPosta" type="text" value="" inputmode="numeric" data-addr="posta"></div>
             </div>
 
             <div class="form">
@@ -598,23 +602,23 @@
             </header>
             <div class="card__body form">
               <label class="form__label form__label--adres" for="fAdres1">Adres</label>
-              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="fAdres1" type="text" value="Caferağa Mah. Moda Cad. No:12" data-faddr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres2" type="text" data-faddr="adres2" aria-label="Adres 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres3" type="text" data-faddr="adres3" aria-label="Adres 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
+              <div class="form__fields adres" data-adres><div class="adres__s"><input class="input" id="fAdres1" type="text" value="" data-faddr="adres1"><button class="btn btn--icon btn--sm adres__ekle" type="button" title="Adres satırı ekle" aria-label="Adres satırı ekle"><svg class="ic ic--sm"><use href="#i-plus"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres2" type="text" data-faddr="adres2" aria-label="Adres 2. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 2. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div><div class="adres__s" hidden><input class="input" id="fAdres3" type="text" data-faddr="adres3" aria-label="Adres 3. satır"><button class="btn btn--icon btn--sm adres__sil" type="button" title="Satırı kaldır" aria-label="Adres 3. satırı kaldır"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div></div>
 
               <label class="form__label" for="fUlke">Ülke</label>
               <div class="form__fields form__fields--1">
-                <div class="input-group"><input class="input" id="fUlke" type="text" value="Türkiye" data-faddr="ulke"><button type="button" class="input-group__btn" aria-label="Ülke seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="fUlke" type="text" value="" data-faddr="ulke"><button type="button" class="input-group__btn" aria-label="Ülke seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="fIl">İl / İlçe</label>
               <div class="form__fields">
-                <div class="input-group"><input class="input" id="fIl" type="text" value="İstanbul" data-faddr="il"><button type="button" class="input-group__btn" aria-label="İl seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
-                <div class="input-group"><input class="input" id="fIlce" type="text" value="Kadıköy" data-faddr="ilce" aria-label="İlçe"><button type="button" class="input-group__btn" aria-label="İlçe seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="fIl" type="text" value="" data-faddr="il"><button type="button" class="input-group__btn" aria-label="İl seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="fIlce" type="text" value="" data-faddr="ilce" aria-label="İlçe"><button type="button" class="input-group__btn" aria-label="İlçe seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="fPosta">Posta Kodu / VKN</label>
               <div class="form__fields">
-                <input class="input" id="fPosta" type="text" value="34710" inputmode="numeric" data-faddr="posta">
-                <input class="input" id="fVkn" type="text" value="1234567890" inputmode="numeric" aria-label="VKN">
+                <input class="input" id="fPosta" type="text" value="" inputmode="numeric" data-faddr="posta">
+                <input class="input" id="fVkn" type="text" value="" inputmode="numeric" aria-label="VKN">
               </div>
             </div>
           </section>
@@ -633,7 +637,7 @@
 
               <label class="form__label" for="eCariUnvan">Cari Unvanı</label>
               <div class="form__fields form__fields--1">
-                <div class="input-group"><input class="input" id="eCariUnvan" type="text" value="ABC Ltd. Şti."><button type="button" class="input-group__btn" aria-label="Cari unvanı seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
+                <div class="input-group"><input class="input" id="eCariUnvan" type="text" value=""><button type="button" class="input-group__btn" aria-label="Cari unvanı seç"><svg class="ic ic--sm"><use href="#i-more"/></svg></button></div>
               </div>
 
               <label class="form__label" for="eCariUnvan2">Cari Unvan2</label>
@@ -641,8 +645,8 @@
 
               <label class="form__label" for="eVergiDairesi">Vergi Dairesi / No</label>
               <div class="form__fields">
-                <input class="input" id="eVergiDairesi" type="text" value="Kadıköy">
-                <input class="input" id="eVergiNo" type="text" value="1234567890" inputmode="numeric" aria-label="Vergi No">
+                <input class="input" id="eVergiDairesi" type="text" value="">
+                <input class="input" id="eVergiNo" type="text" value="" inputmode="numeric" aria-label="Vergi No">
               </div>
 
               <div class="form__group">Kapalı Fatura</div>
@@ -928,13 +932,13 @@
 <script src="js/adres.js?v=20270109b"></script>
 <script src="js/ortak.js?v=20270108u"></script>
 <script src="js/kart-modu.js?v=20270110a"></script>
-<script src="js/irsaliye-data.js?v=20270110a"></script>
-<script src="js/fatura-data.js?v=20270110a"></script>
-<script src="js/siparis-data.js?v=20270112b"></script>
+<script src="js/irsaliye-data.js?v=20270113a"></script>
+<script src="js/fatura-data.js?v=20270113a"></script>
+<script src="js/siparis-data.js?v=20270113a"></script>
 <script src="js/tanim-data.js?v=20270108u"></script>
-<script src="js/sistem-data.js?v=20270108u"></script>
-<script src="js/e-belge-data.js?v=20270109a"></script>
+<script src="js/sistem-data.js?v=20270113a"></script>
+<script src="js/e-belge-data.js?v=20270113a"></script>
 <script src="js/stok-data.js?v=20270108u"></script>
-<script src="js/app.js?v=20270110a"></script>
+<script src="js/app.js?v=20270113a"></script>
 </body>
 </html>

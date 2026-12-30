@@ -70,6 +70,9 @@
   function kilit(tur, r) {
     if (r.durum === 'İptal') return 'İptal edilmiş kayıt değiştirilemez';
     if (tur === 'irsaliye' && r.durum === 'Faturalandı') return 'Faturalanmış irsaliye değiştirilemez';
+    const P = window.TANIM && window.TANIM.param;
+    if (P && tur === 'irsaliye' && r.siparis && !P('irs.duzelt')) return 'Siparişten gelen irsaliye değiştirilemez (modül parametresi)';
+    if (P && tur === 'fatura' && r.irs && !P('fat.duzelt')) return 'İrsaliyeden gelen fatura değiştirilemez (modül parametresi)';
     if ((tur === 'fatura' || tur === 'irsaliye') && yon(r.hareket) === 'Alış') return '';
     return ['Hazır', 'Hatalı'].includes(durum(tur, r)) ? '' : 'GİB’e gönderildiği için değiştirilemez';
   }
@@ -115,8 +118,8 @@
     A({ id: 7002, no: 'TDR2026000000377', tarih: gun(-16), vkn: '1111113201', satici: 'Tedarikçi 1', il: 'İstanbul', onay: 'Red', mesaj: 'Birim fiyat anlaşmaya uygun değil', lines: [g('Kolye ucu zirkon', 'KU-07', 'Adet', 100, 96)] }),
     A({ id: 7001, no: 'BLL2026000000051', tarih: gun(-21), vkn: '1111111103', satici: 'Mavi Takı Ltd. Şti.', il: 'İzmir', tip: 'İade', senaryo: 'Temel Fatura', onay: '', lines: [g('Gümüş halka küpe iadesi', 'KUP-005', 'Çift', 4, 180)] }),
   ];
-  const lnTutar = (l) => round2(l.qty * l.price * (1 - (l.isk || 0) / 100));
-  function hesap(r) { const brut = round2(r.lines.reduce((s, l) => s + round2(l.qty * l.price), 0)), net = round2(r.lines.reduce((s, l) => s + lnTutar(l), 0)), kdv = round2(r.lines.reduce((s, l) => s + round2(lnTutar(l) * l.kdv / 100), 0)); return { brut, isk: round2(brut - net), net, kdv, top: round2(net + kdv) }; }
+  const lnTutar = (l) => round2((l.mal || l.qty * l.price) * (1 - (l.isk || 0) / 100));
+  function hesap(r) { const brut = round2(r.lines.reduce((s, l) => s + round2((l.mal || l.qty * l.price)), 0)), net = round2(r.lines.reduce((s, l) => s + lnTutar(l), 0)), kdv = round2(r.lines.reduce((s, l) => s + round2(lnTutar(l) * l.kdv / 100), 0)); return { brut, isk: round2(brut - net), net, kdv, top: round2(net + kdv) }; }
   const alinan = { load: () => read(K.fatura, null) || ALINAN(), save: (l) => write(K.fatura, l) };
   const vknCari = (v) => (Object.entries(CK).find(([, x]) => x.vkn === v) || [''])[0];
 

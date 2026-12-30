@@ -170,7 +170,7 @@
     $('#kalemCount').textContent = r ? `${r.no} · ${r.lines.length} kalem` : '—';
     $('#kalemBody').innerHTML = r ? r.lines.map((l, i) => `
       <tr><td class="num">${(i + 1) * 10}</td><td>${l.muh ? 'Muhasebe' : 'Stok'}</td><td>${esc(l.depot || '')}</td><td>${esc(l.code)}</td><td title="${esc(l.name)}">${esc(l.name)}</td><td>${esc(l.unit)}</td>
-      <td class="num">${fmt2.format(l.qty)}</td><td class="num">${fmt2.format(l.price)}</td><td class="num">${money(l.qty * l.price, r.para)}</td><td>${esc(r.para)}</td></tr>`).join('')
+      <td class="num">${fmt2.format(l.qty)}</td><td class="num">${fmt2.format(l.price)}</td><td class="num">${money((l.mal || l.qty * l.price), r.para)}</td><td>${esc(r.para)}</td></tr>`).join('')
       : `<tr class="empty"><td colspan="10"><div class="empty-state"><strong>Fatura seçilmedi</strong></div></td></tr>`;
   }
 

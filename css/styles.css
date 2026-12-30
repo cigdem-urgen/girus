@@ -2476,3 +2476,14 @@ html { scrollbar-gutter: stable; }
 
 .sk-isk .sk-isec { width: 210px; }
 .sk-kalem ~ * .sk-isec select { width: 100%; }
+/* Satınalma kartı: talepten getirme */
+.sk-kbtn { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-kbtn [hidden] { display: none; }
+.sk-tlp { display: block; font-size: 11px; color: var(--gray-500); }
+.sk-tsec { display: grid; gap: 2px; max-height: min(360px, 50vh); overflow: auto; margin: 0 -8px; }
+.sk-tsec label { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; }
+.sk-tsec label:hover { background: var(--gray-50); }
+.sk-tsec b, .sk-tsec small { display: block; }
+.sk-tsec b { font-size: 13px; font-weight: 600; }
+.sk-tsec small { font-size: 12px; color: var(--gray-500); }
+.sk-tsec em { font-style: normal; font-size: 13px; white-space: nowrap; }

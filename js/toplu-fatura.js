@@ -41,6 +41,7 @@
 
   const asOf = (r) => (ALIS_HAREKET.includes(r.hareket) ? 'Alış' : 'Satış');
   const sums = (r) => {
+    if (r.matrah != null && r.total != null) return { mal: r.matrah, miktar: r.lines.reduce((s, l) => s + l.qty, 0), isk: 0, kdv: r.total - r.matrah, top: r.total };
     const mal = r.lines.reduce((s, l) => s + l.qty * l.price, 0);
     const miktar = r.lines.reduce((s, l) => s + l.qty, 0);
     return { mal, miktar, isk: 0, kdv: mal * KDV, top: mal * (1 + KDV) };
@@ -374,6 +375,8 @@
     const tooEarly = picked.filter((r) => r.tarih > $('#fatTarih').value);
     if (tooEarly.length) { $('#fatTarih').classList.add('is-invalid'); return toast(`Fatura tarihi irsaliye tarihinden önce olamaz (${tooEarly[0].no} · ${fmtDate(tooEarly[0].tarih)})`, 'error'); }
 
+    const en = picked.map((r) => D.faturaEngel(r, $('#fatTarih').value)).find(Boolean); if (en) { $('#fatTarih').classList.add('is-invalid'); return toast(en, 'error'); }
+
     const separate = $('#ayriFatura').checked;
     let groups;
     if (separate) groups = picked.map((r) => [r]);
@@ -395,7 +398,7 @@
       const f = { no: manualNo || '', cari: g[0].cari, para: g[0].para, irs: g.map((r) => r.no), top };
       // Fatura İşlemleri listesine kaydedilir
       if (FT) {
-        const rec = FT.add({ no: f.no, hareket, tip: as, tarih, vade: vade || tarih, cari: f.cari, para: f.para, kur: g[0].kur || 1, kaynak: 'İrsaliye', irs: f.irs.join(', '), total: top, files: files.length,
+        const rec = FT.add({ no: f.no, hareket, tip: as, tarih, matrah: g.reduce((s, r) => s + sums(r).mal, 0), vade: (!$('#fatVade').disabled && vade) || g.map((r) => (r.form && r.form.vadeTarihi) || '').sort().pop() || tarih, cari: f.cari, para: f.para, kur: g[0].kur || 1, kaynak: 'İrsaliye', irs: f.irs.join(', '), total: top, files: files.length,
           lines: g.flatMap((r) => r.lines.map((l) => ({ ...l }))) });
         f.no = rec.no; f.id = rec.id;
       } else f.no = f.no || nextFatNo();
@@ -442,6 +445,7 @@
   // Başlangıç: işyeri varsayılanı ZDTEST, Satış
   setPicked($('#isyeri'), ISYERI[0]);
   setAs('Satış');
+  if (window.TANIM && window.TANIM.param && window.TANIM.param('fat.vade') === false) { const v = $('#fatVade'); v.disabled = true; v.title = 'Vade irsaliyeden gelir (modül parametresi)'; }
   applyKapali(null);
   search(true);
 })();

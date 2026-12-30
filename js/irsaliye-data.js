@@ -66,5 +66,14 @@
   // Siler; siparişten geldiyse sevk edilen miktar siparişe geri döner
   function sil(id) { const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id)); if (r.siparis && window.SIPARIS && window.SIPARIS.sevkFark) window.SIPARIS.sevkFark(r.siparis, r.lines, []); }
 
-  window.IRSALIYE = { sil, load, save, total, CARI, HAREKET, KEY };
+  // Modül parametreleri: irsaliye ne zamana kadar faturalanabilir? Engel yoksa boş döner
+  function faturaEngel(r, t) {
+    const p = (k) => window.TANIM && window.TANIM.param && window.TANIM.param(k), gun = Math.round((new Date(t) - new Date(r.tarih)) / 864e5), sure = parseInt(p('irs.sure'), 10);
+    if (t < r.tarih) return `${r.no}: fatura tarihi irsaliye tarihinden önce olamaz`;
+    if (p('irs.yil') && t.slice(0, 4) !== r.tarih.slice(0, 4)) return `${r.no} başka yıla ait; yıl atlayan irsaliye faturalanamaz (modül parametresi)`;
+    if (p('irs.ay') && t.slice(0, 7) !== r.tarih.slice(0, 7)) return `${r.no} başka aya ait; ay atlayan irsaliye faturalanamaz (modül parametresi)`;
+    return sure && gun > sure ? `${r.no} üzerinden ${gun} gün geçti; en geç ${sure} günde faturalanabilir (modül parametresi)` : '';
+  }
+
+  window.IRSALIYE = { faturaEngel, sil, load, save, total, CARI, HAREKET, KEY };
 })();

@@ -43,8 +43,8 @@
 
   const HAREKET = {
     'FTS-101': 'Satış Faturası', 'FTS-101-01': 'Satış Faturası (İhracat Kayıtlı)', 'FTS-102': 'İnternet Satış Faturası',
-    'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
-    'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)',
+    'FTS-103': 'Satış Vade Farkı', 'FTS-104': 'Satış Kur Farkı', 'FTS-106': 'Satış Fiyat Farkı', 'FTS-107': 'Perakende Satış Faturası', 'FTS-110': 'Kapalı Satış Faturası (Kasa)',
+    'FTA-201': 'Alış Faturası', 'FTA-202': 'Kapalı Alış Faturası (Banka)', 'FTA-203': 'Gider Pusulası', 'FTA-206': 'Alış Fiyat Farkı',
   };
   const tipOf = (hareket) => (String(hareket).startsWith('FTA') ? 'Alış' : 'Satış');
   const CARI = (window.IRSALIYE && window.IRSALIYE.CARI) || {};
@@ -61,7 +61,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
   }
   // Formdan kaydedilen faturada matrah hazırdır (iskonto, KDV dahil fiyat düşülmüş)
-  const net = (r) => (r.matrah != null ? r.matrah : r.lines.reduce((s, l) => s + l.qty * l.price, 0));
+  const net = (r) => (r.matrah != null ? r.matrah : r.lines.reduce((s, l) => s + (l.mal || l.qty * l.price), 0));
   // Siler; irsaliyeden geldiyse irsaliyesi yeniden faturalanabilir olur
   function sil(id) {
     const l = load(), r = l.find((x) => x.id === id); if (!r) return; save(l.filter((x) => x.id !== id));

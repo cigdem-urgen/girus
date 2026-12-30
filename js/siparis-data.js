@@ -127,11 +127,22 @@
     const g = (window.FINANS && window.FINANS.KUR) || {}; // Sevk tarihindeki kur seçiliyse sipariş kendi tarihinin kuruyla açılır
     return SATIS.ekle({ ...b, kur: t.para === 'TRY' ? 1 : t.kurSec === 'siparis' ? t.kur : g[t.para] || t.kur, hareket: t.hareket === 'TKL-102' ? 'SSP-102' : 'SSP-101', tarih: window.ORTAK.today(), teslim: t.teslim || '', depo: t.depo || lines[0].depot || 'DP001', vade: t.vade ?? 30, acik: t.acik || '', teklif: no, durum: 'Açık', lines: lines.filter((l) => !l.kapali).map((l) => ({ ...l, depot: l.depot || 'DP001', sevk: 0, teklif: no })), ...ek });
   }
+  // Siparişe bağlanan miktar satınalma talebine işlenir (q eksi olabilir)
+  function talebeIsle(no, code, q) { const t = TALEP.load().find((x) => x.no === no); if (t && q) TALEP.guncelle(t.id, (x) => { const l = x.lines.find((y) => y.code === code); if (l) l.sip = Math.max(0, Math.min(l.qty, (l.sip || 0) + q)); }); }
+  // Alış siparişinin eski ve yeni satırları arasındaki fark taleplere yansır
+  function talepFark(eski, yeni) { const m = {}; [[eski, -1], [yeni, 1]].forEach(([L, k]) => (L || []).filter((l) => l.talep).forEach((l) => { const a = `${l.talep}|${l.code}`; m[a] = (m[a] || 0) + k * l.qty; })); Object.entries(m).forEach(([a, q]) => { const [no, code] = a.split('|'); talebeIsle(no, code, q); }); }
+  ALIS.tekliften = (t, ek = {}) => {
+    const { id, no, durum, rev, revTar, gecmis, gecer, siparis, neden, ref, lines, ...b } = t, g = (window.FINANS && window.FINANS.KUR) || {};
+    const y = ALIS.ekle({ ...b, kur: t.para === 'TRY' ? 1 : t.kurSec === 'siparis' ? t.kur : g[t.para] || t.kur, hareket: t.hareket === 'ATK-102' ? 'SAS-102' : 'SAS-101', tarih: window.ORTAK.today(), teslim: t.teslim || '', depo: t.depo || lines[0].depot || 'DP001', vade: t.vade ?? 30, acik: t.acik || '', teklif: no, durum: 'Açık', lines: lines.filter((l) => !l.kapali).map((l) => ({ ...l, depot: l.depot || 'DP001', sevk: 0, teklif: no })), ...ek });
+    talepFark([], y.lines); return y;
+  };
+  // Alış siparişi silinince teklifi yeniden açılır, talepteki miktar serbest kalır
+  ALIS.sil = (id) => { const r = ALIS.load().find((x) => x.id === id); if (!r) return; ALIS.save(ALIS.load().filter((x) => x.id !== id)); ALISTEKLIF.load().filter((t) => t.siparis === r.no).forEach((t) => ALISTEKLIF.guncelle(t.id, (x) => { x.durum = 'Açık'; delete x.siparis; })); talepFark(r.lines, []); };
   // Siparişi siler; geldiği teklif yeniden açılır
   function sil(id) { const l = SATIS.load(), r = l.find((x) => x.id === id); if (!r) return; SATIS.save(l.filter((x) => x.id !== id)); SATISTEKLIF.load().filter((t) => t.siparis === r.no).forEach((t) => SATISTEKLIF.guncelle(t.id, (x) => { x.durum = 'Açık'; delete x.siparis; })); }
   function yazdirHtml(r, baslik) {
     const { esc, fmtDate, money, fmt2 } = window.ORTAK, h = hesap(r), ad = (n) => fmt2.format(n).replace(/,00$/, '');
     return `<article class="ek-belge"><header><div><b>ZD TEST FİRMASI</b><span>${esc(r.isyeri)}</span></div><div><b>${esc(baslik)}</b><span>${esc(r.no)}</span><span>${fmtDate(r.tarih)}</span></div></header><p><b>Sayın</b> ${esc(window.EBELGE.cariAd(r.cari))}${r.teslim ? `<br>Teslim: ${fmtDate(r.teslim)}` : ''}${r.gecer ? `<br>Geçerlilik: ${fmtDate(r.gecer)}` : ''}</p><table><thead><tr><th>Kod</th><th>Ad</th><th class="num">Miktar</th><th class="num">Birim Fiyat${r.kdvDahil ? ' (KDV dahil)' : ''}</th><th class="num">İsk.</th><th class="num">Tutar</th></tr></thead><tbody>${r.lines.map((l, i) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="num">${ad(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price, r.para)}</td><td class="num">%${ad(l.isk || 0)}</td><td class="num">${money(h.satir[i].net, r.para)}</td></tr>`).join('')}</tbody></table><p class="num">Mal tutarı ${money(h.brut, r.para)}${h.isk ? `<br>İskonto −${money(h.isk, r.para)}` : ''}${h.alt ? `<br>Belge altı iskonto −${money(h.alt, r.para)}` : ''}<br>KDV ${money(h.kdv, r.para)}<br><b>Genel toplam ${money(h.genel, r.para)}</b></p></article>`;
   }
-  window.SIPARIS = { ...SATIS, fiyat, sevkFark, sevkFazla, tekliften, sil, yazdirHtml }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
+  window.SIPARIS = { ...SATIS, fiyat, sevkFark, sevkFazla, talebeIsle, talepFark, tekliften, sil, yazdirHtml }; window.ALISSIPARIS = ALIS; window.SATISTEKLIF = SATISTEKLIF; window.ALISTEKLIF = ALISTEKLIF; window.TALEP = TALEP; window.TALEPFORM = FORM;
 })();
